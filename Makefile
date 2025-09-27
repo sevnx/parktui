@@ -6,10 +6,27 @@ BUILD_DIR ?= build
 OBJDIR := objdir
 
 # Compiler
+# https://www.gnu.org/software/make/manual/html_node/Implicit-Variables.html
 CC = gcc
-CC_CFLAGS = -Wall
-CC_LFLAGS =
-CC_LDLIBS = -lncurses
+CFLAGS = -Wall \
+		 -Wextra \
+		 -Wfloat-equal \
+		 -Wundef \
+		 -Wshadow \
+		 -Wpointer-arith \
+		 -Wcast-align \
+		 -Wstrict-prototypes \
+		 -Wstrict-overflow=5 \
+		 -Wwrite-strings \
+		 -Waggregate-return \
+		 -Wcast-qual \
+		 -Wswitch-default \
+		 -Wswitch-enum \
+		 -Wconversion \
+		 -Wunreachable-code
+		 -std=C23
+LDFLAGS =
+LDLIBS = -lncurses
 
 SOURCES := \
 	main.c
@@ -20,19 +37,18 @@ SOURCES := $(addprefix ${SRC_DIR}/,${SOURCES})
 OBJECTS := $(patsubst ${SRC_DIR}/%.c,${BUILD_DIR}/${OBJDIR}/%.o,${SOURCES})
 
 PHONY := all
-
 all: compile
 	@echo ${OBJECTS}
 
 PHONY += compile
 compile: ${OBJECTS}
-	${CC} ${CC_CFLAGS} -o ${BUILD_DIR}/${TARGET} ${OBJECTS} ${CC_LDLIBS}
+	${CC} ${CFLAGS} -o ${BUILD_DIR}/${TARGET} ${OBJECTS} ${LDFLAGS} ${LDLIBS}
 
 # https://www.gnu.org/software/make/manual/html_node/Automatic-Variables.html
 # https://www.gnu.org/software/make/manual/html_node/Prerequisite-Types.html
 ${BUILD_DIR}/${OBJDIR}/%.o: ${SRC_DIR}/%.c | ${BUILD_DIR}
 	mkdir -p $(dir $@)
-	${CC} ${CC_CFLAGS} --embed-dir=${RESOURCES_DIR} -c -o $@ $<
+	${CC} ${CFLAGS} --embed-dir=${RESOURCES_DIR} -c -o $@ $<
 
 ${OBJDIR}: | ${BUILD_DIR}
 	mkdir -p ${OBJDIR}
