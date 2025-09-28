@@ -1,0 +1,70 @@
+TARGET ?= parking-simulator
+
+SRC_DIR ?= src
+RESOURCES_DIR ?= src/resources
+BUILD_DIR ?= build
+OBJDIR := objdir
+
+# Compiler
+# https://www.gnu.org/software/make/manual/html_node/Implicit-Variables.html
+CC = gcc
+CFLAGS = -Wall \
+		 -Wextra \
+		 -Wfloat-equal \
+		 -Wundef \
+		 -Wshadow \
+		 -Wpointer-arith \
+		 -Wcast-align \
+		 -Wstrict-prototypes \
+		 -Wstrict-overflow=5 \
+		 -Wwrite-strings \
+		 -Waggregate-return \
+		 -Wcast-qual \
+		 -Wswitch-default \
+		 -Wswitch-enum \
+		 -Wconversion \
+		 -Wunreachable-code
+		 -std=C23
+LDFLAGS =
+LDLIBS = -lncurses
+
+SOURCES := \
+	main.c
+
+# https://www.gnu.org/software/make/manual/html_node/Text-Functions.html
+# https://www.gnu.org/software/make/manual/html_node/File-Name-Functions.html
+SOURCES := $(addprefix ${SRC_DIR}/,${SOURCES})
+OBJECTS := $(patsubst ${SRC_DIR}/%.c,${BUILD_DIR}/${OBJDIR}/%.o,${SOURCES})
+
+PHONY := all
+all: compile
+	@echo ${OBJECTS}
+
+PHONY += compile
+compile: ${OBJECTS}
+	${CC} ${CFLAGS} -o ${BUILD_DIR}/${TARGET} ${OBJECTS} ${LDFLAGS} ${LDLIBS}
+
+# https://www.gnu.org/software/make/manual/html_node/Automatic-Variables.html
+# https://www.gnu.org/software/make/manual/html_node/Prerequisite-Types.html
+${BUILD_DIR}/${OBJDIR}/%.o: ${SRC_DIR}/%.c | ${BUILD_DIR}
+	mkdir -p $(dir $@)
+	${CC} ${CFLAGS} --embed-dir=${RESOURCES_DIR} -c -o $@ $<
+
+${OBJDIR}: | ${BUILD_DIR}
+	mkdir -p ${OBJDIR}
+
+${BUILD_DIR}:
+	mkdir -p ${BUILD_DIR}
+
+PHONY += clean
+clean:
+	rm -dr ${BUILD_DIR}
+
+# ---
+#  Dev utils
+# ---
+PHONY += reload
+reload: clean compile
+	./${BUILD_DIR}/${TARGET}
+
+.PHONY: ${PHONY}
