@@ -16,3 +16,14 @@ jobs:
 
     - name: Build
       run: make all
+      
+  format-check:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - uses: jidicula/clang-format-action@v4.15.0
+      with:
+        clang-format-version: '20'
+        check-path: 'src'
+
