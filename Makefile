@@ -29,11 +29,17 @@ CFLAGS ?= -Wall \
 LDFLAGS ?=
 LDLIBS ?= -lncurses
 
-SOURCES := \
-	main.c
-
 # https://www.gnu.org/software/make/manual/html_node/Text-Functions.html
 # https://www.gnu.org/software/make/manual/html_node/File-Name-Functions.html
+SOURCES := \
+	main.c \
+	interface/terminal.c \
+	interface/window.c \
+	interface/screen.c \
+	interface/game_screen.c \
+	interface/error_term_size_screen.c \
+	core/game.c \
+
 SOURCES := $(addprefix ${SRC_DIR}/,${SOURCES})
 OBJECTS := $(patsubst ${SRC_DIR}/%.c,${BUILD_DIR}/${OBJDIR}/%.o,${SOURCES})
 

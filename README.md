@@ -1,1 +1,3 @@
-# parking-simulator
+# ParkTui
+
+A terminal-based parking simulator.

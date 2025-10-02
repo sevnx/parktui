@@ -1,0 +1,51 @@
+#include "error_term_size_screen.h"
+#include "screen_list.h"
+#include <ncurses.h>
+
+void init_error_term_size_screen(ErrorTermSizeScreen *screen, int term_min_x,
+				 int term_min_y, int current_x, int current_y)
+{
+	init_window(&screen->window, current_y, current_x, 0, 0, 2, "Error",
+		    TERM_COLOR_RED);
+	screen->term_min_x = term_min_x;
+	screen->term_min_y = term_min_y;
+	screen->current_x = current_x;
+	screen->current_y = current_y;
+}
+
+void draw_error_term_size_screen(void *screen_ptr)
+{
+	ErrorTermSizeScreen *screen = (ErrorTermSizeScreen *)screen_ptr;
+	draw_window(&screen->window);
+	mvwprintw(screen->window.content_win, 0, 0,
+		  "Terminal size (%dx%d) too small. Required size: (%dx%d)",
+		  screen->current_x, screen->current_y, screen->term_min_x,
+		  screen->term_min_y);
+	wrefresh(screen->window.content_win);
+}
+
+void cleanup_error_term_size_screen(void *screen_ptr)
+{
+	ErrorTermSizeScreen *screen = (ErrorTermSizeScreen *)screen_ptr;
+	destroy_window(&screen->window);
+}
+
+Action handle_error_term_size_screen_input(void *screen_ptr, int ch)
+{
+	ErrorTermSizeScreen *screen = (ErrorTermSizeScreen *)screen_ptr;
+	Action action;
+	action.tag = ACTION_NOOP;
+	switch (ch) {
+	case KEY_RESIZE:
+		getmaxyx(stdscr, screen->current_y, screen->current_x);
+		if (screen->current_x >= screen->term_min_x &&
+		    screen->current_y >= screen->term_min_y) {
+			action.tag = ACTION_CHANGE_SCREEN;
+			action.data.change_screen.screen = SCREEN_LAST_SELECTED;
+		}
+		break;
+	default:
+		break;
+	}
+	return action;
+}
