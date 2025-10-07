@@ -18,7 +18,7 @@ typedef struct {
 	GameScreenTopBar top_bar;
 	ParkTuiWindow middle;
 	ParkTuiWindow status_bar;
-	int count;
+	int count; 
 } GameScreen;
 
 static const char *top_bar_labels[] = { "FIRST", "SECOND", "THIRD", "FOURTH" };

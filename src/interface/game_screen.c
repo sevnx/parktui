@@ -24,12 +24,13 @@ void init_game_screen_top_bar(GameScreenTopBar *top_bar, const char *labels[],
 	top_bar->sections =
 		(ParkTuiWindow *)malloc(section_count * sizeof(ParkTuiWindow));
 
-    int section_width = width / section_count;
+	int section_width = width / section_count;
 
 	for (int i = 0; i < section_count; i++) {
 		int x_pos = start_x + (i * section_width);
 		init_window(&top_bar->sections[i], TOP_BAR_HEIGHT,
-			    section_width, start_y, x_pos, 2, top_bar->labels[i],
+			    section_width, start_y, x_pos, 2,
+			    top_bar->labels[i], strlen(top_bar->labels[i]),
 			    TERM_COLOR_WHITE);
 	}
 }
@@ -37,23 +38,28 @@ void init_game_screen_top_bar(GameScreenTopBar *top_bar, const char *labels[],
 void update_game_screen_top_bar(GameScreenTopBar *top_bar, const char *values[])
 {
 	for (int i = 0; i < top_bar->section_count; i++) {
-        strcpy(top_bar->values[i], values[i]);
+		strcpy(top_bar->values[i], values[i]);
 	}
 }
 
 void init_game_screen(GameScreen *screen, const char *top_bar_values[],
 		      int width, int height, int start_x, int start_y)
 {
-
-
-    init_game_screen_top_bar(&screen->top_bar, top_bar_labels, top_bar_values, TOP_BAR_SECTION_COUNT, width, start_x, start_y);
+	screen->count = 0;
+	init_game_screen_top_bar(&screen->top_bar, top_bar_values,
+				 top_bar_values, TOP_BAR_SECTION_COUNT, width,
+				 start_x, start_y);
 
 	// Middle bar
 	const int middle_height = height - TOP_BAR_HEIGHT - STATUS_BAR_HEIGHT;
-	init_window(&screen->middle, middle_height, width, start_y + TOP_BAR_HEIGHT, start_x, 0, "", TERM_COLOR_WHITE);
+	init_window(&screen->middle, middle_height, width,
+		    start_y + TOP_BAR_HEIGHT, start_x, 0, "", 0,
+		    TERM_COLOR_WHITE);
 
 	// Bottom status bar
-	init_window(&screen->status_bar, STATUS_BAR_HEIGHT, width, start_y + TOP_BAR_HEIGHT + middle_height, start_x, 2, "STATUS", TERM_COLOR_WHITE);
+	init_window(&screen->status_bar, STATUS_BAR_HEIGHT, width,
+		    start_y + TOP_BAR_HEIGHT + middle_height, start_x, 2,
+		    "STATUS", 0, TERM_COLOR_WHITE);
 }
 
 void cleanup_game_screen(void *screen_ptr)
@@ -73,8 +79,11 @@ void draw_game_screen_top_bar(GameScreenTopBar *top_bar)
 {
 	for (int i = 0; i < top_bar->section_count; i++) {
 		draw_window(&top_bar->sections[i]);
-		int start_x = (top_bar->sections[i].width - 2 - strlen(top_bar->values[i])) / 2;
-		mvwprintw(top_bar->sections[i].content_win, 0, start_x, "%s", top_bar->values[i]);
+		int start_x = (top_bar->sections[i].width - 2 -
+			       strlen(top_bar->values[i])) /
+			      2;
+		mvwprintw(top_bar->sections[i].content_win, 0, start_x, "%s",
+			  top_bar->values[i]);
 		wrefresh(top_bar->sections[i].content_win);
 	}
 }

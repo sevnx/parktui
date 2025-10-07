@@ -9,12 +9,10 @@ typedef enum {
 
 typedef union {
     struct { ScreenKind screen; } change_screen;
-    struct { } noop;
+    struct { char unused; } noop;
 } ActionData;
 
 typedef struct {
     ActionTag tag;
     ActionData data;
 } Action;
-
-void init_action(Action* action, ActionTag tag);

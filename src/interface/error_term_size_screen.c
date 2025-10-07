@@ -1,12 +1,15 @@
 #include "error_term_size_screen.h"
 #include "screen_list.h"
 #include <ncurses.h>
+#include <string.h>
+
+static const char *window_title = "Error";
 
 void init_error_term_size_screen(ErrorTermSizeScreen *screen, int term_min_x,
 				 int term_min_y, int current_x, int current_y)
 {
-	init_window(&screen->window, current_y, current_x, 0, 0, 2, "Error",
-		    TERM_COLOR_RED);
+	init_window(&screen->window, current_y, current_x, 0, 0, 2,
+		    window_title, strlen(window_title), TERM_COLOR_RED);
 	screen->term_min_x = term_min_x;
 	screen->term_min_y = term_min_y;
 	screen->current_x = current_x;
@@ -42,6 +45,12 @@ Action handle_error_term_size_screen_input(void *screen_ptr, int ch)
 		    screen->current_y >= screen->term_min_y) {
 			action.tag = ACTION_CHANGE_SCREEN;
 			action.data.change_screen.screen = SCREEN_LAST_SELECTED;
+		} else {
+			destroy_window(&screen->window);
+			init_error_term_size_screen(screen, screen->term_min_x,
+						    screen->term_min_y,
+						    screen->current_x,
+						    screen->current_y);
 		}
 		break;
 	default:

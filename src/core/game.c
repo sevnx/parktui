@@ -30,15 +30,19 @@ void switch_game_screen(Game *game, ScreenKind next_screen)
 	switch (next_screen) {
 	case SCREEN_CURRENT:
 		return switch_game_screen(game, current_screen_kind);
-		break;
 	case SCREEN_NONE:
 		assert(false);
-		break;
 	case SCREEN_GAME:
 		centered_x = get_centered_offset(game->term_x, SCREEN_WIDTH);
 		centered_y = get_centered_offset(game->term_y, SCREEN_HEIGHT);
 
 		GameScreen *game_screen = malloc(sizeof(GameScreen));
+		if (game_screen == NULL) {
+			fprintf(stderr,
+				"Failed to allocate memory for game screen\n");
+			exit(EXIT_FAILURE);
+		}
+
 		static const char *top_bar_values[] = { "1", "2", "3", "4" };
 		init_game_screen(game_screen, top_bar_values, SCREEN_WIDTH,
 				 SCREEN_HEIGHT, centered_x, centered_y);
@@ -48,17 +52,17 @@ void switch_game_screen(Game *game, ScreenKind next_screen)
 			    handle_game_screen_input);
 		break;
 	case SCREEN_LAST_SELECTED:
-		centered_x = get_centered_offset(game->term_x, SCREEN_WIDTH);
-		centered_y = get_centered_offset(game->term_y, SCREEN_HEIGHT);
-
 		assert(game->previous_screen_kind != SCREEN_LAST_SELECTED);
-
 		return switch_game_screen(game, game->previous_screen_kind);
-
-		break;
 	case SCREEN_ERROR_TERM_SIZE:;
 		ErrorTermSizeScreen *error_term_size_screen =
 			malloc(sizeof(ErrorTermSizeScreen));
+		if (error_term_size_screen == NULL) {
+			fprintf(stderr,
+				"Failed to allocate memory for error term size screen\n");
+			exit(EXIT_FAILURE);
+		}
+
 		init_error_term_size_screen(error_term_size_screen,
 					    SCREEN_WIDTH, SCREEN_HEIGHT,
 					    game->term_x, game->term_y);
@@ -126,6 +130,7 @@ void start_game(Game *game)
 	while ((input_ch = getch()) != 'q') {
 		Action action = handle_global_input(game, input_ch);
 
+		// Term size error screen overrides the global input handler
 		if (action.tag == ACTION_NOOP ||
 		    game->current_screen->screen_kind ==
 			    SCREEN_ERROR_TERM_SIZE) {
@@ -140,10 +145,7 @@ void start_game(Game *game)
 				switch_game_screen(game, SCREEN_CURRENT);
 				break;
 			case SCREEN_NONE:
-				assert(false);
-				break;
 			case SCREEN_GAME:
-				// This actually should never happen, it is the default screen and as such we don't want to switch to it
 				assert(false);
 				break;
 			case SCREEN_LAST_SELECTED:
@@ -155,6 +157,7 @@ void start_game(Game *game)
 						   SCREEN_ERROR_TERM_SIZE);
 				break;
 			}
+			break;
 		case ACTION_NOOP:
 			break;
 		}
@@ -166,5 +169,11 @@ void start_game(Game *game)
 
 void cleanup_game(Game *game)
 {
+	assert(game != NULL);
+	assert(game->current_screen != NULL);
+	assert(game->current_screen->screen_ptr != NULL);
+
+	game->current_screen->cleanup_screen(game->current_screen->screen_ptr);
+	free(game->current_screen->screen_ptr);
 	free(game->current_screen);
 }

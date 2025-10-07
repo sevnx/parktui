@@ -16,7 +16,7 @@ void init_color_pairs()
 
 void setup_ncurses()
 {
-	WINDOW* scr = initscr();
+	WINDOW *scr = initscr();
 	if (scr == NULL) {
 		fprintf(stderr, "Error initializing ncurses\n");
 		exit(EXIT_FAILURE);
@@ -24,15 +24,14 @@ void setup_ncurses()
 
 	if (has_colors()) {
 		start_color();
+		use_default_colors();
+		init_color_pairs();
 	}
-	
-	use_default_colors();
 	cbreak();
 	noecho();
 	keypad(stdscr, TRUE);
 	curs_set(0);
 	wtimeout(stdscr, 1000);
-	init_color_pairs();
 }
 
 void cleanup_ncurses()
