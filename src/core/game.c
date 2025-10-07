@@ -19,11 +19,9 @@ void switch_game_screen(Game *game, ScreenKind next_screen)
 		game->current_screen->cleanup_screen(
 			game->current_screen->screen_ptr);
 		free(game->current_screen->screen_ptr);
-		game->current_screen->screen_ptr = NULL;
-		game->current_screen->screen_kind = SCREEN_NONE;
-		game->current_screen->cleanup_screen = NULL;
-		game->current_screen->draw_screen = NULL;
-		game->current_screen->handle_input = NULL;
+
+		init_screen(game->current_screen, current_screen_kind, NULL,
+			    NULL, NULL, NULL);
 	}
 
 	int centered_x, centered_y;
@@ -45,12 +43,9 @@ void switch_game_screen(Game *game, ScreenKind next_screen)
 		init_game_screen(game_screen, top_bar_values, SCREEN_WIDTH,
 				 SCREEN_HEIGHT, centered_x, centered_y);
 
-		game->current_screen->screen_ptr = game_screen;
-		game->current_screen->draw_screen = draw_game_screen;
-		game->current_screen->handle_input = handle_game_screen_input;
-		game->current_screen->cleanup_screen = cleanup_game_screen;
-		game->current_screen->screen_kind = SCREEN_GAME;
-		
+		init_screen(game->current_screen, SCREEN_GAME, game_screen,
+			    cleanup_game_screen, draw_game_screen,
+			    handle_game_screen_input);
 		break;
 	case SCREEN_LAST_SELECTED:
 		centered_x = get_centered_offset(game->term_x, SCREEN_WIDTH);
@@ -68,13 +63,11 @@ void switch_game_screen(Game *game, ScreenKind next_screen)
 					    SCREEN_WIDTH, SCREEN_HEIGHT,
 					    game->term_x, game->term_y);
 
-		game->current_screen->screen_ptr = error_term_size_screen;
-		game->current_screen->draw_screen = draw_error_term_size_screen;
-		game->current_screen->handle_input =
-			handle_error_term_size_screen_input;
-		game->current_screen->cleanup_screen =
-			cleanup_error_term_size_screen;
-		game->current_screen->screen_kind = SCREEN_ERROR_TERM_SIZE;
+		init_screen(game->current_screen, SCREEN_ERROR_TERM_SIZE,
+			    error_term_size_screen,
+			    cleanup_error_term_size_screen,
+			    draw_error_term_size_screen,
+			    handle_error_term_size_screen_input);
 		break;
 	}
 
@@ -116,11 +109,7 @@ Action handle_global_input(Game *game, int ch)
 void start_game(Game *game)
 {
 	game->current_screen = malloc(sizeof(ParkTuiScreen));
-	game->current_screen->screen_kind = SCREEN_NONE;
-	game->current_screen->screen_ptr = NULL;
-	game->current_screen->cleanup_screen = NULL;
-	game->current_screen->draw_screen = NULL;
-	game->current_screen->handle_input = NULL;
+	init_screen(game->current_screen, SCREEN_NONE, NULL, NULL, NULL, NULL);
 	game->previous_screen_kind = SCREEN_NONE;
 	getmaxyx(stdscr, game->term_y, game->term_x);
 
