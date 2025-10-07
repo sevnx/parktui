@@ -4,7 +4,6 @@
 int main()
 {
 	setup_ncurses();
-	setup_termcolor();
 
 	Game game;
 	start_game(&game);
