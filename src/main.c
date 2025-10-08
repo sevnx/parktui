@@ -1,14 +1,13 @@
 #include "core/game.h"
 #include "interface/terminal.h"
 
-int main()
-{
-	setup_ncurses();
+int main() {
+    setup_ncurses();
 
-	Game game;
-	start_game(&game);
-	cleanup_game(&game);
+    Game game;
+    start_game(&game);
+    cleanup_game(&game);
 
-	cleanup_ncurses();
-	return 0;
+    cleanup_ncurses();
+    return 0;
 }

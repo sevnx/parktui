@@ -4,17 +4,18 @@
 #include "window.h"
 
 typedef struct {
-	ParkTuiWindow window;
+    ParkTuiWindow window;
     int term_min_x;
     int term_min_y;
     int current_x;
     int current_y;
 } ErrorTermSizeScreen;
 
-void init_error_term_size_screen(ErrorTermSizeScreen *screen, int term_min_x, int term_min_y, int current_x, int current_y);
+void init_error_term_size_screen(
+  ErrorTermSizeScreen* screen, int term_min_x, int term_min_y, int current_x, int current_y);
 
-void draw_error_term_size_screen(void *screen_ptr);
+void draw_error_term_size_screen(void* screen_ptr);
 
-void cleanup_error_term_size_screen(void *screen_ptr);
+void cleanup_error_term_size_screen(void* screen_ptr);
 
-Action handle_error_term_size_screen_input(void *screen_ptr, int ch);
+Action handle_error_term_size_screen_input(void* screen_ptr, int ch);

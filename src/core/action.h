@@ -8,8 +8,12 @@ typedef enum {
 } ActionTag;
 
 typedef union {
-    struct { ScreenKind screen; } change_screen;
-    struct { char unused; } noop;
+    struct {
+        ScreenKind screen;
+    } change_screen;
+    struct {
+        char unused;
+    } noop;
 } ActionData;
 
 typedef struct {
