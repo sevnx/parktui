@@ -14,7 +14,9 @@ typedef struct {
 	Action (*handle_input)(void *screen_ptr, int ch);
 } ParkTuiScreen;
 
-void init_screen(ParkTuiScreen *screen, ScreenKind screen_kind, void *screen_ptr,
-		 void (*cleanup_screen)(void *screen_ptr),
+void init_screen(ParkTuiScreen *screen, ScreenKind screen_kind,
+		 void *screen_ptr, void (*cleanup_screen)(void *screen_ptr),
 		 void (*draw_screen)(void *screen_ptr),
 		 Action (*handle_input)(void *screen_ptr, int ch));
+
+void draw_screen(ParkTuiScreen *screen);

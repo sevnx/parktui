@@ -1,7 +1,9 @@
 #include "error_term_size_screen.h"
-#include "screen_list.h"
+
 #include <ncurses.h>
 #include <string.h>
+
+#include "screen_list.h"
 
 static const char *window_title = "Error";
 
@@ -25,6 +27,7 @@ void draw_error_term_size_screen(void *screen_ptr)
 		  screen->current_x, screen->current_y, screen->term_min_x,
 		  screen->term_min_y);
 	wrefresh(screen->window.content_win);
+	wrefresh(screen->window.outer_win);
 }
 
 void cleanup_error_term_size_screen(void *screen_ptr)
@@ -46,7 +49,7 @@ Action handle_error_term_size_screen_input(void *screen_ptr, int ch)
 			action.tag = ACTION_CHANGE_SCREEN;
 			action.data.change_screen.screen = SCREEN_LAST_SELECTED;
 		} else {
-			destroy_window(&screen->window);
+			cleanup_error_term_size_screen(screen_ptr);
 			init_error_term_size_screen(screen, screen->term_min_x,
 						    screen->term_min_y,
 						    screen->current_x,
