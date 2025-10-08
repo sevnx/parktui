@@ -38,6 +38,7 @@ SOURCES := \
 	interface/screen.c \
 	interface/game_screen.c \
 	interface/error_term_size_screen.c \
+	interface/layout_utils.c \
 	core/game.c \
 
 SOURCES := $(addprefix ${SRC_DIR}/,${SOURCES})
@@ -91,5 +92,9 @@ build-static: container | ${BUILD_DIR}
 PHONY += reload
 reload: clean compile
 	./${BUILD_DIR}/${TARGET}
+
+PHONY += format
+format:
+	clang-format -i --style=file src/**/*.c src/**/*.h src/*.c
 
 .PHONY: ${PHONY}
