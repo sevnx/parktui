@@ -6,11 +6,71 @@
 
 #include "../interface/error_term_size_screen.h"
 #include "../interface/game_screen.h"
+#include "../interface/layout_utils.h"
 #include "../interface/screen_list.h"
 
-int get_centered_offset(int total, int required) {
-    assert(total >= required);
-    return (total - required) / 2;
+void switch_game_screen(Game* game, ScreenKind next_screen);
+Action handle_global_input(Game* game, int ch);
+
+void start_game(Game* game) {
+    game->current_screen = malloc(sizeof(ParkTuiScreen));
+    init_screen(game->current_screen, SCREEN_NONE, NULL, NULL, NULL, NULL);
+    game->previous_screen_kind = SCREEN_NONE;
+    getmaxyx(stdscr, game->term_y, game->term_x);
+
+    if (game->term_x < SCREEN_WIDTH || game->term_y < SCREEN_HEIGHT) {
+        switch_game_screen(game, SCREEN_ERROR_TERM_SIZE);
+        game->previous_screen_kind = SCREEN_GAME;
+    } else {
+        switch_game_screen(game, SCREEN_GAME);
+    }
+
+    draw_screen(game->current_screen);
+
+    int input_ch;
+    while ((input_ch = getch()) != 'q') {
+        Action action = handle_global_input(game, input_ch);
+
+        // Term size error screen overrides the global input handler
+        if (action.tag == ACTION_NOOP ||
+            game->current_screen->screen_kind == SCREEN_ERROR_TERM_SIZE) {
+            action = game->current_screen->handle_input(game->current_screen->screen_ptr, input_ch);
+        }
+
+        switch (action.tag) {
+            case ACTION_CHANGE_SCREEN:
+                switch (action.data.change_screen.screen) {
+                    case SCREEN_CURRENT:
+                        switch_game_screen(game, SCREEN_CURRENT);
+                        break;
+                    case SCREEN_NONE:
+                    case SCREEN_GAME:
+                        assert(false);
+                        break;
+                    case SCREEN_LAST_SELECTED:
+                        switch_game_screen(game, game->previous_screen_kind);
+                        break;
+                    case SCREEN_ERROR_TERM_SIZE:;
+                        switch_game_screen(game, SCREEN_ERROR_TERM_SIZE);
+                        break;
+                }
+                break;
+            case ACTION_NOOP:
+                break;
+        }
+
+        draw_screen(game->current_screen);
+    }
+}
+
+void cleanup_game(Game* game) {
+    assert(game != NULL);
+    assert(game->current_screen != NULL);
+    assert(game->current_screen->screen_ptr != NULL);
+
+    game->current_screen->cleanup_screen(game->current_screen->screen_ptr);
+    free(game->current_screen->screen_ptr);
+    free(game->current_screen);
 }
 
 void switch_game_screen(Game* game, ScreenKind next_screen) {
@@ -100,65 +160,4 @@ Action handle_global_input(Game* game, int ch) {
             break;
     }
     return action;
-}
-
-void start_game(Game* game) {
-    game->current_screen = malloc(sizeof(ParkTuiScreen));
-    init_screen(game->current_screen, SCREEN_NONE, NULL, NULL, NULL, NULL);
-    game->previous_screen_kind = SCREEN_NONE;
-    getmaxyx(stdscr, game->term_y, game->term_x);
-
-    if (game->term_x < SCREEN_WIDTH || game->term_y < SCREEN_HEIGHT) {
-        switch_game_screen(game, SCREEN_ERROR_TERM_SIZE);
-        game->previous_screen_kind = SCREEN_GAME;
-    } else {
-        switch_game_screen(game, SCREEN_GAME);
-    }
-
-    draw_screen(game->current_screen);
-
-    int input_ch;
-    while ((input_ch = getch()) != 'q') {
-        Action action = handle_global_input(game, input_ch);
-
-        // Term size error screen overrides the global input handler
-        if (action.tag == ACTION_NOOP ||
-            game->current_screen->screen_kind == SCREEN_ERROR_TERM_SIZE) {
-            action = game->current_screen->handle_input(game->current_screen->screen_ptr, input_ch);
-        }
-
-        switch (action.tag) {
-            case ACTION_CHANGE_SCREEN:
-                switch (action.data.change_screen.screen) {
-                    case SCREEN_CURRENT:
-                        switch_game_screen(game, SCREEN_CURRENT);
-                        break;
-                    case SCREEN_NONE:
-                    case SCREEN_GAME:
-                        assert(false);
-                        break;
-                    case SCREEN_LAST_SELECTED:
-                        switch_game_screen(game, game->previous_screen_kind);
-                        break;
-                    case SCREEN_ERROR_TERM_SIZE:;
-                        switch_game_screen(game, SCREEN_ERROR_TERM_SIZE);
-                        break;
-                }
-                break;
-            case ACTION_NOOP:
-                break;
-        }
-
-        draw_screen(game->current_screen);
-    }
-}
-
-void cleanup_game(Game* game) {
-    assert(game != NULL);
-    assert(game->current_screen != NULL);
-    assert(game->current_screen->screen_ptr != NULL);
-
-    game->current_screen->cleanup_screen(game->current_screen->screen_ptr);
-    free(game->current_screen->screen_ptr);
-    free(game->current_screen);
 }

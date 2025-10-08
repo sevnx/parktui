@@ -109,14 +109,12 @@ void draw_game_screen_top_bar(GameScreenTopBar* top_bar) {
 }
 
 void draw_game_screen_middle(GameScreen* screen) {
-    wclear(screen->middle.content_win);
     draw_window(&screen->middle);
     mvwprintw(screen->middle.content_win, 0, 0, "%d", screen->count);
     wrefresh(screen->middle.content_win);
 }
 
 void draw_game_screen_status_bar(GameScreen* screen) {
-    wclear(screen->status_bar.content_win);
     draw_window(&screen->status_bar);
     mvwprintw(screen->status_bar.content_win, 0, 0, "Status");
     wrefresh(screen->status_bar.content_win);

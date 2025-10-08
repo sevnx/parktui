@@ -36,7 +36,6 @@ void draw_error_term_size_screen(void* screen_ptr) {
               screen->term_min_x,
               screen->term_min_y);
     wrefresh(screen->window.content_win);
-    wrefresh(screen->window.outer_win);
 }
 
 void cleanup_error_term_size_screen(void* screen_ptr) {
