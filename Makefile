@@ -7,8 +7,8 @@ OBJDIR := objdir
 
 # Compiler
 # https://www.gnu.org/software/make/manual/html_node/Implicit-Variables.html
-CC = gcc
-CFLAGS = -Wall \
+CC ?= gcc
+CFLAGS ?= -Wall \
 		 -Wextra \
 		 -Wfloat-equal \
 		 -Wundef \
@@ -25,8 +25,8 @@ CFLAGS = -Wall \
 		 -Wconversion \
 		 -Wunreachable-code
 		 -std=C23
-LDFLAGS =
-LDLIBS = -lncurses
+LDFLAGS ?=
+LDLIBS ?= -lncurses
 
 SOURCES := \
 	main.c
