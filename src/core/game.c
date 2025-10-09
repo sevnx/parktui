@@ -158,7 +158,7 @@ void switch_game_screen(Game* game, ScreenKind next_screen) {
             }
 
             init_error_term_size_screen(
-              error_term_size_screen, SCREEN_WIDTH, SCREEN_HEIGHT, game->term_x, game->term_y);
+              error_term_size_screen, SCREEN_WIDTH, SCREEN_HEIGHT, &game->term_x, &game->term_y);
 
             init_screen(game->current_screen,
                         SCREEN_ERROR_TERM_SIZE,

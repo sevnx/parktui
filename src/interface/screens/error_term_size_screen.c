@@ -8,10 +8,10 @@
 static const char* window_title = "Error";
 
 void init_error_term_size_screen(
-  ErrorTermSizeScreen* screen, int term_min_x, int term_min_y, int current_x, int current_y) {
+  ErrorTermSizeScreen* screen, int term_min_x, int term_min_y, int* current_x, int* current_y) {
     init_window(&screen->window,
-                current_y,
-                current_x,
+                *current_y,
+                *current_x,
                 0,
                 0,
                 2,
@@ -31,8 +31,8 @@ void draw_error_term_size_screen(void* screen_ptr) {
               0,
               0,
               "Terminal size (%dx%d) too small. Required size: (%dx%d)",
-              screen->current_x,
-              screen->current_y,
+              *screen->current_x,
+              *screen->current_y,
               screen->term_min_x,
               screen->term_min_y);
     wrefresh(screen->window.content_win);
@@ -47,8 +47,8 @@ void handle_error_term_size_screen_input(void* screen_ptr, Action* action, int c
     ErrorTermSizeScreen* screen = (ErrorTermSizeScreen*)screen_ptr;
     switch (ch) {
         case KEY_RESIZE:
-            if (screen->current_x >= screen->term_min_x &&
-                screen->current_y >= screen->term_min_y) {
+            if (*screen->current_x >= screen->term_min_x &&
+                *screen->current_y >= screen->term_min_y) {
                 action->tag = ACTION_CHANGE_SCREEN;
                 action->data.change_screen.screen = SCREEN_LAST_SELECTED;
             } else {
