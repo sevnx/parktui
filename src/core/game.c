@@ -33,7 +33,6 @@ void start_game(Game* game) {
     while ((input_ch = getch())) {
         handle_global_input(game, &action, input_ch);
 
-
         // Term size error screen overrides the global input handler
         if (action.tag == ACTION_NOOP ||
             game->current_screen->screen_kind == SCREEN_ERROR_TERM_SIZE) {
@@ -149,8 +148,7 @@ void switch_game_screen(Game* game, ScreenKind next_screen) {
                         draw_welcome_screen,
                         handle_welcome_screen_input);
             break;
-        case SCREEN_ERROR_TERM_SIZE:
-            ;
+        case SCREEN_ERROR_TERM_SIZE:;
             ErrorTermSizeScreen* error_term_size_screen = malloc(sizeof(ErrorTermSizeScreen));
             if (error_term_size_screen == NULL) {
                 fprintf(stderr, "Failed to allocate memory for error term size screen\n");
