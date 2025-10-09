@@ -21,7 +21,6 @@ CFLAGS ?= -Wall \
 		 -Wwrite-strings \
 		 -Waggregate-return \
 		 -Wcast-qual \
-		 -Wswitch-default \
 		 -Wswitch-enum \
 		 -Wconversion \
 		 -Wunreachable-code
