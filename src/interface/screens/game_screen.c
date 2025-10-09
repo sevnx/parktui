@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "window.h"
+#include "../window.h"
 
 void init_game_screen_top_bar(GameScreenTopBar* top_bar,
                               const char* labels[],

@@ -3,7 +3,7 @@
 #include <ncurses.h>
 #include <string.h>
 
-#include "screen_list.h"
+#include "../screen_list.h"
 
 static const char* window_title = "Error";
 

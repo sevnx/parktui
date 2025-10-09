@@ -4,8 +4,8 @@
 #include <ncurses.h>
 #include <stdlib.h>
 
-#include "../interface/error_term_size_screen.h"
-#include "../interface/game_screen.h"
+#include "../interface/screens/error_term_size_screen.h"
+#include "../interface/screens/game_screen.h"
 #include "../interface/layout_utils.h"
 #include "../interface/screen_list.h"
 

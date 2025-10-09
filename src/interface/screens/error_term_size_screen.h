@@ -1,7 +1,7 @@
 #pragma once
 
-#include "screen.h"
-#include "window.h"
+#include "../screen.h"
+#include "../window.h"
 
 typedef struct {
     ParkTuiWindow window;

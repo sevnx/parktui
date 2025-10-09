@@ -1,7 +1,7 @@
 #pragma once
 
-#include "screen.h"
-#include "window.h"
+#include "../screen.h"
+#include "../window.h"
 
 #define TOP_BAR_SECTION_COUNT 4
 #define TOP_BAR_HEIGHT 3
