@@ -40,7 +40,7 @@ void draw_window_border(ParkTuiWindow* window, TermColor color, const char* titl
         wattroff(window->outer_win, COLOR_PAIR(color));
     }
 
-    if (title) {
+    if (title != NULL && strlen(title) > 0) {
         wattron(window->outer_win, A_BOLD);
         mvwprintw(window->outer_win, 0, window->border_width, "[ %s ]", title);
         wattroff(window->outer_win, A_BOLD);

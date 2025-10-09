@@ -47,7 +47,6 @@ void handle_error_term_size_screen_input(void* screen_ptr, Action* action, int c
     ErrorTermSizeScreen* screen = (ErrorTermSizeScreen*)screen_ptr;
     switch (ch) {
         case KEY_RESIZE:
-            getmaxyx(stdscr, screen->current_y, screen->current_x);
             if (screen->current_x >= screen->term_min_x &&
                 screen->current_y >= screen->term_min_y) {
                 action->tag = ACTION_CHANGE_SCREEN;

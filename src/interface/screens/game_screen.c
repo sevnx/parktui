@@ -4,8 +4,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "../window.h"
-
 void init_game_screen_top_bar(GameScreenTopBar* top_bar,
                               const char* labels[],
                               const char* values[],
@@ -87,10 +85,12 @@ void handle_game_screen_input(void* screen_ptr, Action* action, int ch) {
         case '-':
             screen->count--;
             break;
+        case 'q':
+            action->tag = ACTION_QUIT;
+            break;
         default:
             break;
     }
-    action->tag = ACTION_NOOP;
 }
 
 void init_game_screen_top_bar(GameScreenTopBar* top_bar,

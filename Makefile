@@ -36,9 +36,10 @@ SOURCES := \
 	interface/terminal.c \
 	interface/window.c \
 	interface/screen.c \
-	interface/game_screen.c \
-	interface/error_term_size_screen.c \
 	interface/layout_utils.c \
+	interface/screens/welcome_screen.c \
+	interface/screens/game_screen.c \
+	interface/screens/error_term_size_screen.c \
 	core/game.c \
 
 SOURCES := $(addprefix ${SRC_DIR}/,${SOURCES})

@@ -4,13 +4,14 @@
 #include <ncurses.h>
 #include <stdlib.h>
 
-#include "../interface/screens/error_term_size_screen.h"
-#include "../interface/screens/game_screen.h"
 #include "../interface/layout_utils.h"
 #include "../interface/screen_list.h"
+#include "../interface/screens/error_term_size_screen.h"
+#include "../interface/screens/game_screen.h"
+#include "../interface/screens/welcome_screen.h"
 
 void switch_game_screen(Game* game, ScreenKind next_screen);
-Action handle_global_input(Game* game, int ch);
+void handle_global_input(Game* game, Action* action, int ch);
 
 void start_game(Game* game) {
     game->current_screen = malloc(sizeof(ParkTuiScreen));
@@ -20,16 +21,18 @@ void start_game(Game* game) {
 
     if (game->term_x < SCREEN_WIDTH || game->term_y < SCREEN_HEIGHT) {
         switch_game_screen(game, SCREEN_ERROR_TERM_SIZE);
-        game->previous_screen_kind = SCREEN_GAME;
+        game->previous_screen_kind = SCREEN_WELCOME;
     } else {
-        switch_game_screen(game, SCREEN_GAME);
+        switch_game_screen(game, SCREEN_WELCOME);
     }
 
     draw_screen(game->current_screen);
 
+    Action action;
     int input_ch;
-    while ((input_ch = getch()) != 'q') {
-        Action action = handle_global_input(game, input_ch);
+    while ((input_ch = getch())) {
+        handle_global_input(game, &action, input_ch);
+
 
         // Term size error screen overrides the global input handler
         if (action.tag == ACTION_NOOP ||
@@ -37,25 +40,37 @@ void start_game(Game* game) {
             game->current_screen->handle_input(game->current_screen->screen_ptr, &action, input_ch);
         }
 
+        if (action.tag == ACTION_QUIT) {
+            break;
+        }
+
         switch (action.tag) {
             case ACTION_CHANGE_SCREEN:
                 switch (action.data.change_screen.screen) {
+                    // Special cases
                     case SCREEN_CURRENT:
                         switch_game_screen(game, SCREEN_CURRENT);
                         break;
                     case SCREEN_NONE:
-                    case SCREEN_GAME:
-                        assert(false);
-                        break;
                     case SCREEN_LAST_SELECTED:
                         switch_game_screen(game, game->previous_screen_kind);
+                        break;
+                    // Regular cases
+                    case SCREEN_GAME:
+                        switch_game_screen(game, SCREEN_GAME);
                         break;
                     case SCREEN_ERROR_TERM_SIZE:;
                         switch_game_screen(game, SCREEN_ERROR_TERM_SIZE);
                         break;
+                    case SCREEN_WELCOME:
+                        switch_game_screen(game, SCREEN_WELCOME);
+                        break;
                 }
                 break;
             case ACTION_NOOP:
+                break;
+            case ACTION_QUIT:
+                assert(false);
                 break;
         }
 
@@ -83,13 +98,16 @@ void switch_game_screen(Game* game, ScreenKind next_screen) {
     }
 
     int centered_x, centered_y;
-    getmaxyx(stdscr, game->term_y, game->term_x);
-
     switch (next_screen) {
+        // Special cases
         case SCREEN_CURRENT:
             return switch_game_screen(game, current_screen_kind);
         case SCREEN_NONE:
             assert(false);
+        case SCREEN_LAST_SELECTED:
+            assert(game->previous_screen_kind != SCREEN_LAST_SELECTED);
+            return switch_game_screen(game, game->previous_screen_kind);
+        // Regular cases
         case SCREEN_GAME:
             centered_x = get_centered_offset(game->term_x, SCREEN_WIDTH);
             centered_y = get_centered_offset(game->term_y, SCREEN_HEIGHT);
@@ -111,10 +129,28 @@ void switch_game_screen(Game* game, ScreenKind next_screen) {
                         draw_game_screen,
                         handle_game_screen_input);
             break;
-        case SCREEN_LAST_SELECTED:
-            assert(game->previous_screen_kind != SCREEN_LAST_SELECTED);
-            return switch_game_screen(game, game->previous_screen_kind);
-        case SCREEN_ERROR_TERM_SIZE:;
+        case SCREEN_WELCOME:
+            centered_x = get_centered_offset(game->term_x, SCREEN_WIDTH);
+            centered_y = get_centered_offset(game->term_y, SCREEN_HEIGHT);
+
+            WelcomeScreen* welcome_screen = malloc(sizeof(WelcomeScreen));
+            if (welcome_screen == NULL) {
+                fprintf(stderr, "Failed to allocate memory for welcome screen\n");
+                exit(EXIT_FAILURE);
+            }
+
+            init_welcome_screen(
+              welcome_screen, SCREEN_WIDTH, SCREEN_HEIGHT, centered_x, centered_y);
+
+            init_screen(game->current_screen,
+                        SCREEN_WELCOME,
+                        welcome_screen,
+                        cleanup_welcome_screen,
+                        draw_welcome_screen,
+                        handle_welcome_screen_input);
+            break;
+        case SCREEN_ERROR_TERM_SIZE:
+            ;
             ErrorTermSizeScreen* error_term_size_screen = malloc(sizeof(ErrorTermSizeScreen));
             if (error_term_size_screen == NULL) {
                 fprintf(stderr, "Failed to allocate memory for error term size screen\n");
@@ -133,7 +169,6 @@ void switch_game_screen(Game* game, ScreenKind next_screen) {
             break;
     }
 
-    // Handle cleanup of the previous screen
     if (game->previous_screen_kind == SCREEN_NONE) {
         game->previous_screen_kind = current_screen_kind;
     } else if (game->previous_screen_kind == next_screen) {
@@ -143,21 +178,19 @@ void switch_game_screen(Game* game, ScreenKind next_screen) {
     }
 }
 
-Action handle_global_input(Game* game, int ch) {
-    Action action;
-    action.tag = ACTION_NOOP;
+void handle_global_input(Game* game, Action* action, int ch) {
+    action->tag = ACTION_NOOP;
     switch (ch) {
-        case KEY_RESIZE:;
+        case KEY_RESIZE:
             getmaxyx(stdscr, game->term_y, game->term_x);
-            action.tag = ACTION_CHANGE_SCREEN;
+            action->tag = ACTION_CHANGE_SCREEN;
             if (game->term_x < SCREEN_WIDTH || game->term_y < SCREEN_HEIGHT) {
-                action.data.change_screen.screen = SCREEN_ERROR_TERM_SIZE;
+                action->data.change_screen.screen = SCREEN_ERROR_TERM_SIZE;
             } else {
-                action.data.change_screen.screen = SCREEN_CURRENT;
+                action->data.change_screen.screen = SCREEN_CURRENT;
             }
             break;
         default:
             break;
     }
-    return action;
 }
