@@ -34,7 +34,7 @@ void start_game(Game* game) {
         // Term size error screen overrides the global input handler
         if (action.tag == ACTION_NOOP ||
             game->current_screen->screen_kind == SCREEN_ERROR_TERM_SIZE) {
-            action = game->current_screen->handle_input(game->current_screen->screen_ptr, input_ch);
+            game->current_screen->handle_input(game->current_screen->screen_ptr, &action, input_ch);
         }
 
         switch (action.tag) {

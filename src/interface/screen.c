@@ -9,7 +9,7 @@ void init_screen(ParkTuiScreen* screen,
                  void* screen_ptr,
                  void (*cleanup_screen)(void* screen_ptr),
                  void (*draw_screen)(void* screen_ptr),
-                 Action (*handle_input)(void* screen_ptr, int ch)) {
+                 void (*handle_input)(void* screen_ptr, Action* action, int ch)) {
     assert(screen != NULL);
 
     screen->screen_kind = screen_kind;

@@ -18,4 +18,4 @@ void draw_error_term_size_screen(void* screen_ptr);
 
 void cleanup_error_term_size_screen(void* screen_ptr);
 
-Action handle_error_term_size_screen_input(void* screen_ptr, int ch);
+void handle_error_term_size_screen_input(void* screen_ptr, Action* action, int ch);
