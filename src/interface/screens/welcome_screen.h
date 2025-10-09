@@ -5,7 +5,9 @@
 #include <string.h>
 
 typedef struct {
-    ParkTuiWindow window;
+    ParkTuiWindow title_window;
+    ParkTuiWindow prompt_window;
+    ParkTuiWindow copyright_window;
 } WelcomeScreen;
 
 void init_welcome_screen(WelcomeScreen* screen, int width, int height, int start_x, int start_y);
