@@ -12,7 +12,9 @@ typedef struct {
 
 void init_welcome_screen(WelcomeScreen* screen, int width, int height, int start_x, int start_y);
 
-void draw_welcome_screen(void* screen_ptr);
+void initital_draw_welcome_screen(void* screen_ptr);
+
+void refresh_draw_welcome_screen(void* screen_ptr);
 
 void cleanup_welcome_screen(void* screen_ptr);
 

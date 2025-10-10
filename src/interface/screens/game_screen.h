@@ -42,6 +42,8 @@ void init_game_screen(GameScreen* screen,
 
 void cleanup_game_screen(void* screen_ptr);
 
-void draw_game_screen(void* screen_ptr);
+void initital_draw_game_screen(void* screen_ptr);
+
+void refresh_draw_game_screen(void* screen_ptr);
 
 void handle_game_screen_input(void* screen_ptr, Action* action, int ch);

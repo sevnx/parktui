@@ -24,7 +24,7 @@ void init_error_term_size_screen(
     screen->current_y = current_y;
 }
 
-void draw_error_term_size_screen(void* screen_ptr) {
+void initital_draw_error_term_size_screen(void* screen_ptr) {
     ErrorTermSizeScreen* screen = (ErrorTermSizeScreen*)screen_ptr;
     draw_window(&screen->window);
     mvwprintw(screen->window.content_win,
@@ -36,6 +36,10 @@ void draw_error_term_size_screen(void* screen_ptr) {
               screen->term_min_x,
               screen->term_min_y);
     wrefresh(screen->window.content_win);
+}
+
+void refresh_draw_error_term_size_screen(void* screen_ptr) {
+    return;
 }
 
 void cleanup_error_term_size_screen(void* screen_ptr) {

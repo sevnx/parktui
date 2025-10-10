@@ -15,7 +15,7 @@ void handle_global_input(Game* game, Action* action, int ch);
 
 void start_game(Game* game) {
     game->current_screen = malloc(sizeof(ParkTuiScreen));
-    init_screen(game->current_screen, SCREEN_NONE, NULL, NULL, NULL, NULL);
+    init_screen(game->current_screen, SCREEN_NONE, NULL, NULL, NULL, NULL, NULL);
     game->previous_screen_kind = SCREEN_NONE;
     getmaxyx(stdscr, game->term_y, game->term_x);
 
@@ -26,7 +26,7 @@ void start_game(Game* game) {
         switch_game_screen(game, SCREEN_WELCOME);
     }
 
-    draw_screen(game->current_screen);
+    initial_draw_screen(game->current_screen);
 
     Action action;
     int input_ch;
@@ -65,6 +65,7 @@ void start_game(Game* game) {
                         switch_game_screen(game, SCREEN_WELCOME);
                         break;
                 }
+                initial_draw_screen(game->current_screen);
                 break;
             case ACTION_NOOP:
                 break;
@@ -73,7 +74,7 @@ void start_game(Game* game) {
                 break;
         }
 
-        draw_screen(game->current_screen);
+        refresh_draw_screen(game->current_screen);
     }
 }
 
@@ -93,7 +94,7 @@ void switch_game_screen(Game* game, ScreenKind next_screen) {
         game->current_screen->cleanup_screen(game->current_screen->screen_ptr);
         free(game->current_screen->screen_ptr);
 
-        init_screen(game->current_screen, current_screen_kind, NULL, NULL, NULL, NULL);
+        init_screen(game->current_screen, current_screen_kind, NULL, NULL, NULL, NULL, NULL);
     }
 
     int centered_x, centered_y;
@@ -125,7 +126,8 @@ void switch_game_screen(Game* game, ScreenKind next_screen) {
                         SCREEN_GAME,
                         game_screen,
                         cleanup_game_screen,
-                        draw_game_screen,
+                        initital_draw_game_screen,
+                        refresh_draw_game_screen,
                         handle_game_screen_input);
             break;
         case SCREEN_WELCOME:
@@ -145,7 +147,8 @@ void switch_game_screen(Game* game, ScreenKind next_screen) {
                         SCREEN_WELCOME,
                         welcome_screen,
                         cleanup_welcome_screen,
-                        draw_welcome_screen,
+                        initital_draw_welcome_screen,
+                        refresh_draw_welcome_screen,
                         handle_welcome_screen_input);
             break;
         case SCREEN_ERROR_TERM_SIZE:;
@@ -162,7 +165,8 @@ void switch_game_screen(Game* game, ScreenKind next_screen) {
                         SCREEN_ERROR_TERM_SIZE,
                         error_term_size_screen,
                         cleanup_error_term_size_screen,
-                        draw_error_term_size_screen,
+                        initital_draw_error_term_size_screen,
+                        refresh_draw_error_term_size_screen,
                         handle_error_term_size_screen_input);
             break;
     }

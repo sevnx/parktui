@@ -14,6 +14,7 @@ void init_game_screen_top_bar(GameScreenTopBar* top_bar,
 void update_game_screen_top_bar(GameScreenTopBar* top_bar, const char* values[]);
 void clear_game_screen_content(GameScreen* screen);
 void draw_game_screen_top_bar(GameScreenTopBar* top_bar);
+void update_game_screen_middle(GameScreen* screen);
 void draw_game_screen_middle(GameScreen* screen);
 void draw_game_screen_status_bar(GameScreen* screen);
 
@@ -68,12 +69,17 @@ void cleanup_game_screen(void* screen_ptr) {
     destroy_window(&screen->status_bar);
 }
 
-void draw_game_screen(void* screen_ptr) {
+void initital_draw_game_screen(void* screen_ptr) {
     GameScreen* screen = (GameScreen*)screen_ptr;
     clear_game_screen_content(screen);
     draw_game_screen_top_bar(&screen->top_bar);
     draw_game_screen_middle(screen);
     draw_game_screen_status_bar(screen);
+}
+
+void refresh_draw_game_screen(void* screen_ptr) {
+    GameScreen* screen = (GameScreen*)screen_ptr;
+    update_game_screen_middle(screen);
 }
 
 void handle_game_screen_input(void* screen_ptr, Action* action, int ch) {
@@ -144,7 +150,14 @@ void draw_game_screen_top_bar(GameScreenTopBar* top_bar) {
     }
 }
 
+void update_game_screen_middle(GameScreen* screen) {
+    wclear(screen->middle.content_win);
+    mvwprintw(screen->middle.content_win, 0, 0, "%d", screen->count);
+    wrefresh(screen->middle.content_win);
+}
+
 void draw_game_screen_middle(GameScreen* screen) {
+    wclear(screen->middle.content_win);
     draw_window(&screen->middle);
     mvwprintw(screen->middle.content_win, 0, 0, "%d", screen->count);
     wrefresh(screen->middle.content_win);

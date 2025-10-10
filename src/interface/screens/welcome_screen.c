@@ -42,7 +42,7 @@ void init_welcome_screen(WelcomeScreen* screen, int width, int height, int start
                 copyright_y, start_x, 2, "", 0, TERM_COLOR_WHITE);
 }
 
-void draw_welcome_screen(void* screen_ptr) {
+void initital_draw_welcome_screen(void* screen_ptr) {
     WelcomeScreen* screen = (WelcomeScreen*)screen_ptr;
     
     // Draw title window
@@ -70,6 +70,10 @@ void draw_welcome_screen(void* screen_ptr) {
     int copyright_offset = get_centered_offset(copyright_content_width, copyright_len);
     mvwprintw(screen->copyright_window.content_win, 0, copyright_offset, "%s", copyright);
     wrefresh(screen->copyright_window.content_win);
+}
+
+void refresh_draw_welcome_screen(void* screen_ptr) {
+    return;
 }
 
 void cleanup_welcome_screen(void* screen_ptr) {
