@@ -9,6 +9,8 @@ typedef struct {
     ScreenKind previous_screen_kind;
 } Game;
 
+void init_game(Game* game);
+
 void start_game(Game* game);
 
 void cleanup_game(Game* game);
