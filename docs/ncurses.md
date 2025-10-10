@@ -16,9 +16,13 @@ Elements that need to keep up with the value of the terminal size are passed as 
 the terminal error screen needs that information to be able to display the correct message and decide
 if a normal screen should be displayed or not.
 
+## Colors
+
+We assume that the terminal supports colors. If it does not, we exit the program, as there is no sense in running the program without colors.
+
 ## Best practices
 
 ## Known issues
 
-- The current handling of borders makes it so we need a +4 to fit all the content in the window.
-- Other border widths have not been tested.
+- [x] The current handling of borders makes it so we need a +4 to fit all the content in the window.
+- [ ] Other border widths have not been tested.

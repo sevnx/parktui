@@ -20,11 +20,15 @@ void setup_ncurses() {
         exit(EXIT_FAILURE);
     }
 
-    if (has_colors()) {
-        start_color();
-        use_default_colors();
-        init_color_pairs();
+    if (!has_colors()) {
+        fprintf(stderr, "Terminal does not support colors\n");
+        exit(EXIT_FAILURE);
     }
+
+    start_color();
+    use_default_colors();
+    init_color_pairs();
+    
     cbreak();
     noecho();
     keypad(stdscr, TRUE);

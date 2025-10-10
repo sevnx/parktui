@@ -10,8 +10,12 @@ typedef enum {
     TERM_COLOR_WHITE,
 } TermColor;
 
-/// Initializes ncurses and color pairs
+/**
+ * Initializes ncurses and color pairs
+ */
 void setup_ncurses();
 
-/// Cleans up ncurses
+/**
+ * Cleans up ncurses
+ */
 void cleanup_ncurses();
