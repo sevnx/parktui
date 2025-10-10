@@ -9,15 +9,16 @@ static const char* window_title = "Error";
 
 void init_error_term_size_screen(
   ErrorTermSizeScreen* screen, int term_min_x, int term_min_y, int* current_x, int* current_y) {
+    BorderConfig border_config;
+    init_border_config(&border_config, 1, TERM_COLOR_RED);
     init_window(&screen->window,
                 *current_y,
                 *current_x,
                 0,
                 0,
-                2,
+                border_config,
                 window_title,
-                strlen(window_title),
-                TERM_COLOR_RED);
+                strlen(window_title));
     screen->term_min_x = term_min_x;
     screen->term_min_y = term_min_y;
     screen->current_x = current_x;

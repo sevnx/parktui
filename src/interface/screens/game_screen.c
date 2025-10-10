@@ -35,26 +35,28 @@ void init_game_screen(GameScreen* screen,
 
     // Middle bar
     const int middle_height = height - TOP_BAR_HEIGHT - STATUS_BAR_HEIGHT;
+    BorderConfig middle_border_config;
+    init_border_config(&middle_border_config, 0, TERM_COLOR_WHITE);
     init_window(&screen->middle,
                 middle_height,
                 width,
                 start_y + TOP_BAR_HEIGHT,
                 start_x,
-                0,
+                middle_border_config,
                 "",
-                0,
-                TERM_COLOR_WHITE);
+                0);
 
     // Bottom status bar
+    BorderConfig bottom_border_config;
+    init_border_config(&bottom_border_config, 1, TERM_COLOR_WHITE);
     init_window(&screen->status_bar,
                 STATUS_BAR_HEIGHT,
                 width,
                 start_y + TOP_BAR_HEIGHT + middle_height,
                 start_x,
-                2,
+                bottom_border_config,
                 "STATUS",
-                0,
-                TERM_COLOR_WHITE);
+                0);
 }
 
 void cleanup_game_screen(void* screen_ptr) {
@@ -123,15 +125,16 @@ void init_game_screen_top_bar(GameScreenTopBar* top_bar,
 
     for (int i = 0; i < section_count; i++) {
         int x_pos = start_x + (i * section_width);
+        BorderConfig border_config;
+        init_border_config(&border_config, 1, TERM_COLOR_WHITE);
         init_window(&top_bar->sections[i],
                     TOP_BAR_HEIGHT,
                     section_width,
                     start_y,
                     x_pos,
-                    2,
+                    border_config,
                     top_bar->labels[i],
-                    strlen(top_bar->labels[i]),
-                    TERM_COLOR_WHITE);
+                    strlen(top_bar->labels[i]));
     }
 }
 

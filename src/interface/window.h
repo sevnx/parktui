@@ -7,15 +7,21 @@
 #define WINDOW_TITLE_MAX_LENGTH 16 // 15 characters + null terminator
 
 typedef struct {
+    int width;
+    TermColor color;
+} BorderConfig;
+
+void init_border_config(BorderConfig* border_config, int width, TermColor color);
+
+typedef struct {
     WINDOW* outer_win;
     WINDOW* content_win;
-    int border_width;
     int height;
     int width;
     int start_y;
     int start_x;
     char title[WINDOW_TITLE_MAX_LENGTH];
-    TermColor color;
+    BorderConfig border_config;
 } ParkTuiWindow;
 
 void init_window(ParkTuiWindow* window,
@@ -23,10 +29,9 @@ void init_window(ParkTuiWindow* window,
                  int width,
                  int start_y,
                  int start_x,
-                 int border_width,
+                 BorderConfig border_config,
                  const char* title,
-                 const int title_length,
-                 TermColor color);
+                 const int title_length);
 
 void draw_window(ParkTuiWindow* window);
 
