@@ -93,8 +93,6 @@ void switch_game_screen(Game* game, ScreenKind next_screen) {
     if (game->current_screen->screen_ptr != NULL) {
         game->current_screen->cleanup_screen(game->current_screen->screen_ptr);
         free(game->current_screen->screen_ptr);
-
-        init_screen(game->current_screen, current_screen_kind, NULL, NULL, NULL, NULL, NULL);
     }
 
     int centered_x, centered_y;
