@@ -28,7 +28,7 @@ void setup_ncurses() {
     start_color();
     use_default_colors();
     init_color_pairs();
-    
+
     cbreak();
     noecho();
     keypad(stdscr, TRUE);

@@ -8,9 +8,8 @@ void init_game_screen_top_bar(GameScreenTopBar* top_bar,
                               const char* labels[],
                               const char* values[],
                               int section_count,
-                              int width,
-                              int start_x,
-                              int start_y);
+                              ParkTuiSize size,
+                              ParkTuiPosition start_position);
 void update_game_screen_top_bar(GameScreenTopBar* top_bar, const char* values[]);
 void clear_game_screen_content(GameScreen* screen);
 void draw_game_screen_top_bar(GameScreenTopBar* top_bar);
@@ -20,28 +19,24 @@ void draw_game_screen_status_bar(GameScreen* screen);
 
 void init_game_screen(GameScreen* screen,
                       const char* top_bar_values[],
-                      int width,
-                      int height,
-                      int start_x,
-                      int start_y) {
+                      ParkTuiSize size,
+                      ParkTuiPosition start_position) {
     screen->count = 0;
     init_game_screen_top_bar(&screen->top_bar,
                              top_bar_values,
                              top_bar_values,
                              TOP_BAR_SECTION_COUNT,
-                             width,
-                             start_x,
-                             start_y);
+                             size,
+                             start_position);
 
     // Middle bar
-    const int middle_height = height - TOP_BAR_HEIGHT - STATUS_BAR_HEIGHT;
+    const int middle_height = size.height - TOP_BAR_HEIGHT - STATUS_BAR_HEIGHT;
     BorderConfig middle_border_config;
     init_border_config(&middle_border_config, 0, TERM_COLOR_WHITE);
+
     init_window(&screen->middle,
-                middle_height,
-                width,
-                start_y + TOP_BAR_HEIGHT,
-                start_x,
+                (ParkTuiSize){ .width = size.width, .height = middle_height },
+                (ParkTuiPosition){ .x = start_position.x, .y = start_position.y + TOP_BAR_HEIGHT },
                 middle_border_config,
                 "",
                 0);
@@ -50,10 +45,9 @@ void init_game_screen(GameScreen* screen,
     BorderConfig bottom_border_config;
     init_border_config(&bottom_border_config, 1, TERM_COLOR_WHITE);
     init_window(&screen->status_bar,
-                STATUS_BAR_HEIGHT,
-                width,
-                start_y + TOP_BAR_HEIGHT + middle_height,
-                start_x,
+                (ParkTuiSize){ .width = size.width, .height = STATUS_BAR_HEIGHT },
+                (ParkTuiPosition){ .x = start_position.x,
+                                   .y = start_position.y + TOP_BAR_HEIGHT + middle_height },
                 bottom_border_config,
                 "STATUS",
                 0);
@@ -107,9 +101,8 @@ void init_game_screen_top_bar(GameScreenTopBar* top_bar,
                               const char* labels[],
                               const char* values[],
                               int section_count,
-                              int width,
-                              int start_x,
-                              int start_y) {
+                              ParkTuiSize size,
+                              ParkTuiPosition start_position) {
     top_bar->section_count = section_count;
     top_bar->labels = (char**)malloc(section_count * sizeof(char*));
     top_bar->values = (char**)malloc(section_count * sizeof(char*));
@@ -123,17 +116,15 @@ void init_game_screen_top_bar(GameScreenTopBar* top_bar,
 
     top_bar->sections = (ParkTuiWindow*)malloc(section_count * sizeof(ParkTuiWindow));
 
-    int section_width = width / section_count;
+    int section_width = size.width / section_count;
 
     for (int i = 0; i < section_count; i++) {
-        int x_pos = start_x + (i * section_width);
+        int x_pos = start_position.x + (i * section_width);
         BorderConfig border_config;
         init_border_config(&border_config, 1, TERM_COLOR_WHITE);
         init_window(&top_bar->sections[i],
-                    TOP_BAR_HEIGHT,
-                    section_width,
-                    start_y,
-                    x_pos,
+                    (ParkTuiSize){ .width = section_width, .height = TOP_BAR_HEIGHT },
+                    (ParkTuiPosition){ .x = x_pos, .y = start_position.y },
                     border_config,
                     top_bar->labels[i],
                     strlen(top_bar->labels[i]));
@@ -149,7 +140,7 @@ void update_game_screen_top_bar(GameScreenTopBar* top_bar, const char* values[])
 void draw_game_screen_top_bar(GameScreenTopBar* top_bar) {
     for (int i = 0; i < top_bar->section_count; i++) {
         draw_window(&top_bar->sections[i]);
-        int start_x = (top_bar->sections[i].width - 2 - strlen(top_bar->values[i])) / 2;
+        int start_x = (top_bar->sections[i].size.width - 2 - strlen(top_bar->values[i])) / 2;
         mvwprintw(top_bar->sections[i].content_win, 0, start_x, "%s", top_bar->values[i]);
         wrefresh(top_bar->sections[i].content_win);
     }

@@ -5,14 +5,13 @@
 
 typedef struct {
     ParkTuiWindow window;
-    int term_min_x;
-    int term_min_y;
-    int* current_x;
-    int* current_y;
+    ParkTuiSize term_min_size;
+    ParkTuiSize* current_size;
 } ErrorTermSizeScreen;
 
-void init_error_term_size_screen(
-  ErrorTermSizeScreen* screen, int term_min_x, int term_min_y, int* current_x, int* current_y);
+void init_error_term_size_screen(ErrorTermSizeScreen* screen,
+                                 ParkTuiSize term_min_size,
+                                 ParkTuiSize* current_size);
 
 void initial_draw_error_term_size_screen(void* screen_ptr);
 

@@ -10,7 +10,7 @@ typedef struct {
     ParkTuiWindow copyright_window;
 } WelcomeScreen;
 
-void init_welcome_screen(WelcomeScreen* screen, int width, int height, int start_x, int start_y);
+void init_welcome_screen(WelcomeScreen* screen, ParkTuiSize size, ParkTuiPosition position);
 
 void initial_draw_welcome_screen(void* screen_ptr);
 

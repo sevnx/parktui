@@ -6,6 +6,11 @@
 #define SCREEN_WIDTH 140
 #define SCREEN_HEIGHT 45
 
+#define SCREEN_SIZE                                                                                \
+    (ParkTuiSize) {                                                                                \
+        .width = SCREEN_WIDTH, .height = SCREEN_HEIGHT                                             \
+    }
+
 typedef struct {
     ScreenKind screen_kind;
     void* screen_ptr;

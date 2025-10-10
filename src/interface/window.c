@@ -4,7 +4,7 @@
 #include <ncurses.h>
 #include <string.h>
 
-#define MIN(a, b) ((a) < (b) ? (a) : (b))
+#include "../utils/math.h"
 
 void init_border_config(BorderConfig* border_config, int width, TermColor color) {
     border_config->width = width;
@@ -12,23 +12,19 @@ void init_border_config(BorderConfig* border_config, int width, TermColor color)
 }
 
 void init_window(ParkTuiWindow* window,
-                 int height,
-                 int width,
-                 int start_y,
-                 int start_x,
+                 ParkTuiSize size,
+                 ParkTuiPosition position,
                  BorderConfig border_config,
                  const char* title,
                  const int title_length) {
-    window->height = height;
-    window->width = width;
-    window->start_y = start_y;
-    window->start_x = start_x;
+    window->size = size;
+    window->position = position;
     window->border_config = border_config;
-    window->outer_win = newwin(height, width, start_y, start_x);
+    window->outer_win = newwin(size.height, size.width, position.y, position.x);
 
     window->content_win = derwin(window->outer_win,
-                                 height - 2 * border_config.width,
-                                 width - 2 * border_config.width,
+                                 size.height - 2 * border_config.width,
+                                 size.width - 2 * border_config.width,
                                  border_config.width,
                                  border_config.width);
 
@@ -40,22 +36,18 @@ void init_window(ParkTuiWindow* window,
     window->border_config.width = border_config.width;
 }
 
-void draw_window_border(ParkTuiWindow* window, TermColor color, const char* title) {
-    wattron(window->outer_win, COLOR_PAIR(color));
-    box(window->outer_win, 0, 0);
-    wattroff(window->outer_win, COLOR_PAIR(color));
-
-    if (title != NULL && strlen(title) > 0) {
-        wattron(window->outer_win, A_BOLD);
-        mvwprintw(window->outer_win, 0, window->border_config.width, "[ %s ]", title);
-        wattroff(window->outer_win, A_BOLD);
-    }
-    wrefresh(window->outer_win);
-}
-
 void draw_window(ParkTuiWindow* window) {
     if (window->border_config.width > 0) {
-        draw_window_border(window, window->border_config.color, window->title);
+        wattron(window->outer_win, COLOR_PAIR(window->border_config.color));
+        box(window->outer_win, 0, 0);
+        wattroff(window->outer_win, COLOR_PAIR(window->border_config.color));
+
+        if (strlen(window->title) > 0) {
+            wattron(window->outer_win, A_BOLD);
+            mvwprintw(window->outer_win, 0, window->border_config.width, "[ %s ]", window->title);
+            wattroff(window->outer_win, A_BOLD);
+        }
+        wrefresh(window->outer_win);
     }
 }
 

@@ -2,6 +2,8 @@
 
 #include <ncurses.h>
 
+#include "position.h"
+#include "size.h"
 #include "terminal.h"
 
 #define WINDOW_TITLE_MAX_LENGTH 16 // 15 characters + null terminator
@@ -16,19 +18,15 @@ void init_border_config(BorderConfig* border_config, int width, TermColor color)
 typedef struct {
     WINDOW* outer_win;
     WINDOW* content_win;
-    int height;
-    int width;
-    int start_y;
-    int start_x;
+    ParkTuiPosition position;
+    ParkTuiSize size;
     char title[WINDOW_TITLE_MAX_LENGTH];
     BorderConfig border_config;
 } ParkTuiWindow;
 
 void init_window(ParkTuiWindow* window,
-                 int height,
-                 int width,
-                 int start_y,
-                 int start_x,
+                 ParkTuiSize size,
+                 ParkTuiPosition position,
                  BorderConfig border_config,
                  const char* title,
                  const int title_length);

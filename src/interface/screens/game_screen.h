@@ -25,18 +25,15 @@ void init_game_screen_top_bar(GameScreenTopBar* top_bar,
                               const char* labels[],
                               const char* values[],
                               int section_count,
-                              int width,
-                              int start_x,
-                              int start_y);
+                              ParkTuiSize size,
+                              ParkTuiPosition position);
 
 void update_game_screen_top_bar(GameScreenTopBar* top_bar, const char* values[]);
 
 void init_game_screen(GameScreen* screen,
                       const char* top_bar_values[],
-                      int width,
-                      int height,
-                      int start_x,
-                      int start_y);
+                      ParkTuiSize size,
+                      ParkTuiPosition position);
 
 void cleanup_game_screen(void* screen_ptr);
 

@@ -1,10 +1,10 @@
 #pragma once
 
 #include "../interface/screen.h"
+#include "../interface/size.h"
 
 typedef struct {
-    int term_x;
-    int term_y;
+    ParkTuiSize term_size;
     ParkTuiScreen* current_screen;
     ScreenKind previous_screen_kind;
 } Game;
