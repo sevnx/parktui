@@ -25,7 +25,7 @@ void init_window(ParkTuiWindow* window,
     window->start_x = start_x;
     window->border_config = border_config;
     window->outer_win = newwin(height, width, start_y, start_x);
-    
+
     window->content_win = derwin(window->outer_win,
                                  height - 2 * border_config.width,
                                  width - 2 * border_config.width,
@@ -35,7 +35,7 @@ void init_window(ParkTuiWindow* window,
     int length = MAX(strlen(title), WINDOW_TITLE_MAX_LENGTH - 1);
     strncpy(window->title, title, length);
     window->title[WINDOW_TITLE_MAX_LENGTH - 1] = '\0';
-    
+
     window->border_config.color = border_config.color;
     window->border_config.width = border_config.width;
 }

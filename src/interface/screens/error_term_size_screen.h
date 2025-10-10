@@ -7,8 +7,8 @@ typedef struct {
     ParkTuiWindow window;
     int term_min_x;
     int term_min_y;
-    int *current_x;
-    int *current_y;
+    int* current_x;
+    int* current_y;
 } ErrorTermSizeScreen;
 
 void init_error_term_size_screen(

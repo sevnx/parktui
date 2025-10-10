@@ -95,6 +95,6 @@ reload: clean compile
 
 PHONY += format
 format:
-	clang-format -i --style=file src/**/*.c src/**/*.h src/*.c
+	find src/ -iname '*.c' -o -iname '*.h' | xargs clang-format -i --style=file
 
 .PHONY: ${PHONY}
