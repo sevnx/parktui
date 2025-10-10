@@ -53,7 +53,7 @@ void init_welcome_screen(WelcomeScreen* screen, int width, int height, int start
                 0);
 }
 
-void initital_draw_welcome_screen(void* screen_ptr) {
+void initial_draw_welcome_screen(void* screen_ptr) {
     WelcomeScreen* screen = (WelcomeScreen*)screen_ptr;
 
     // Draw title window
@@ -95,7 +95,7 @@ void cleanup_welcome_screen(void* screen_ptr) {
 }
 
 void handle_welcome_screen_input(void* screen_ptr, Action* action, int ch) {
-    (void)screen_ptr; // Unused parameter
+    (void)screen_ptr;
     switch (ch) {
         case '\n':
             action->tag = ACTION_CHANGE_SCREEN;

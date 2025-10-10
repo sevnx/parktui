@@ -10,7 +10,7 @@ typedef struct {
     ScreenKind screen_kind;
     void* screen_ptr;
     void (*cleanup_screen)(void* screen_ptr);
-    void (*initital_draw_screen)(void* screen_ptr);
+    void (*initial_draw_screen)(void* screen_ptr);
     void (*refresh_draw_screen)(void* screen_ptr);
     void (*handle_input)(void* screen_ptr, Action* action, int ch);
 } ParkTuiScreen;
@@ -19,7 +19,7 @@ void init_screen(ParkTuiScreen* screen,
                  ScreenKind screen_kind,
                  void* screen_ptr,
                  void (*cleanup_screen)(void* screen_ptr),
-                 void (*initital_draw_screen)(void* screen_ptr),
+                 void (*initial_draw_screen)(void* screen_ptr),
                  void (*refresh_draw_screen)(void* screen_ptr),
                  void (*handle_input)(void* screen_ptr, Action* action, int ch));
 

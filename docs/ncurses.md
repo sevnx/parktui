@@ -21,4 +21,4 @@ if a normal screen should be displayed or not.
 ## Known issues
 
 - The current handling of borders makes it so we need a +4 to fit all the content in the window.
-- Other border width have not been tested.
+- Other border widths have not been tested.

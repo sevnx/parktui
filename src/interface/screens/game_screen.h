@@ -21,8 +21,6 @@ typedef struct {
     int count;
 } GameScreen;
 
-static const char* top_bar_labels[] = { "FIRST", "SECOND", "THIRD", "FOURTH" };
-
 void init_game_screen_top_bar(GameScreenTopBar* top_bar,
                               const char* labels[],
                               const char* values[],
@@ -42,7 +40,7 @@ void init_game_screen(GameScreen* screen,
 
 void cleanup_game_screen(void* screen_ptr);
 
-void initital_draw_game_screen(void* screen_ptr);
+void initial_draw_game_screen(void* screen_ptr);
 
 void refresh_draw_game_screen(void* screen_ptr);
 

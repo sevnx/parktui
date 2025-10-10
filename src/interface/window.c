@@ -4,7 +4,7 @@
 #include <ncurses.h>
 #include <string.h>
 
-#define MAX(a, b) ((a) > (b) ? (a) : (b))
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
 
 void init_border_config(BorderConfig* border_config, int width, TermColor color) {
     border_config->width = width;
@@ -32,7 +32,7 @@ void init_window(ParkTuiWindow* window,
                                  border_config.width,
                                  border_config.width);
 
-    int length = MAX(strlen(title), WINDOW_TITLE_MAX_LENGTH - 1);
+    int length = MIN(strlen(title), WINDOW_TITLE_MAX_LENGTH - 1);
     strncpy(window->title, title, length);
     window->title[WINDOW_TITLE_MAX_LENGTH - 1] = '\0';
 
@@ -60,9 +60,7 @@ void draw_window_border(ParkTuiWindow* window, TermColor color, const char* titl
 void draw_window(ParkTuiWindow* window) {
     if (window->border_config.width > 0) {
         draw_window_border(window, window->border_config.color, window->title);
-        wrefresh(window->outer_win);
     }
-    wrefresh(window->content_win);
 }
 
 void destroy_window(ParkTuiWindow* window) {

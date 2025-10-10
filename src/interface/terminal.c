@@ -3,14 +3,14 @@
 #include <ncurses.h>
 #include <stdlib.h>
 
-void init_color_pairs() {
-    init_pair(1, COLOR_RED, -1);
-    init_pair(2, COLOR_GREEN, -1);
-    init_pair(3, COLOR_BLUE, -1);
-    init_pair(4, COLOR_YELLOW, -1);
-    init_pair(5, COLOR_CYAN, -1);
-    init_pair(6, COLOR_MAGENTA, -1);
-    init_pair(7, COLOR_WHITE, -1);
+static void init_color_pairs() {
+    init_pair(TERM_COLOR_RED, COLOR_RED, -1);
+    init_pair(TERM_COLOR_GREEN, COLOR_GREEN, -1);
+    init_pair(TERM_COLOR_BLUE, COLOR_BLUE, -1);
+    init_pair(TERM_COLOR_YELLOW, COLOR_YELLOW, -1);
+    init_pair(TERM_COLOR_CYAN, COLOR_CYAN, -1);
+    init_pair(TERM_COLOR_MAGENTA, COLOR_MAGENTA, -1);
+    init_pair(TERM_COLOR_WHITE, COLOR_WHITE, -1);
 }
 
 void setup_ncurses() {

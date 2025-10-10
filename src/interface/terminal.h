@@ -1,7 +1,7 @@
 #pragma once
 
 typedef enum {
-    TERM_COLOR_RED,
+    TERM_COLOR_RED = 1,
     TERM_COLOR_GREEN,
     TERM_COLOR_BLUE,
     TERM_COLOR_YELLOW,

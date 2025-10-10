@@ -5,6 +5,7 @@ int main() {
     setup_ncurses();
 
     Game game;
+    init_game(&game);
     start_game(&game);
     cleanup_game(&game);
 

@@ -28,18 +28,7 @@ void init_game(Game* game) {
     game->term_y = 0;
 }
 
-void start_game(Game* game) {
-    getmaxyx(stdscr, game->term_y, game->term_x);
-
-    if (game->term_x < SCREEN_WIDTH || game->term_y < SCREEN_HEIGHT) {
-        switch_game_screen(game, SCREEN_ERROR_TERM_SIZE);
-        game->previous_screen_kind = SCREEN_WELCOME;
-    } else {
-        switch_game_screen(game, SCREEN_WELCOME);
-    }
-
-    initial_draw_screen(game->current_screen);
-
+void run_game_loop(Game* game) {
     Action action;
     int input_ch;
     while ((input_ch = getch())) {
@@ -87,6 +76,21 @@ void start_game(Game* game) {
 
         refresh_draw_screen(game->current_screen);
     }
+}
+
+void start_game(Game* game) {
+    getmaxyx(stdscr, game->term_y, game->term_x);
+
+    if (game->term_x < SCREEN_WIDTH || game->term_y < SCREEN_HEIGHT) {
+        switch_game_screen(game, SCREEN_ERROR_TERM_SIZE);
+        game->previous_screen_kind = SCREEN_WELCOME;
+    } else {
+        switch_game_screen(game, SCREEN_WELCOME);
+    }
+
+    initial_draw_screen(game->current_screen);
+    
+    run_game_loop(game);
 }
 
 void cleanup_game(Game* game) {

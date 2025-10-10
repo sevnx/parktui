@@ -63,6 +63,8 @@ void cleanup_game_screen(void* screen_ptr) {
     GameScreen* screen = (GameScreen*)screen_ptr;
     for (int i = 0; i < screen->top_bar.section_count; i++) {
         destroy_window(&screen->top_bar.sections[i]);
+        free(screen->top_bar.labels[i]);
+        free(screen->top_bar.values[i]);
     }
     free(screen->top_bar.sections);
     screen->top_bar.sections = NULL;
@@ -71,7 +73,7 @@ void cleanup_game_screen(void* screen_ptr) {
     destroy_window(&screen->status_bar);
 }
 
-void initital_draw_game_screen(void* screen_ptr) {
+void initial_draw_game_screen(void* screen_ptr) {
     GameScreen* screen = (GameScreen*)screen_ptr;
     clear_game_screen_content(screen);
     draw_game_screen_top_bar(&screen->top_bar);
