@@ -1,21 +1,19 @@
 #include "layout_utils.h"
 
 #include <assert.h>
-#include <stdio.h>
 
-int get_centered_offset(int total, int required) {
-    if (total < required) {
-        fprintf(stderr, "Total size is less than required size (%d < %d)\n", total, required);	
-        assert(total >= required);
+int get_centered_offset(int available, int required) {
+    if (available < required) {
+        assert(available >= required);
     }
-    return (total - required) / 2;
+    return (available - required) / 2;
 }
 
-bool size_can_fit_in(ParkTuiSize size, ParkTuiSize required) {
-    return size.width >= required.width && size.height >= required.height;
+bool size_can_fit_in(ParkTuiSize available, ParkTuiSize required) {
+    return available.width >= required.width && available.height >= required.height;
 }
 
-ParkTuiPosition get_centered_position(ParkTuiSize total, ParkTuiSize required) {
-    return (ParkTuiPosition){ .x = (total.width - required.width) / 2,
-                              .y = (total.height - required.height) / 2 };
+ParkTuiPosition get_centered_position(ParkTuiSize available, ParkTuiSize required) {
+    return (ParkTuiPosition){ .x = (available.width - required.width) / 2,
+                              .y = (available.height - required.height) / 2 };
 }

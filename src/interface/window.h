@@ -19,6 +19,7 @@ typedef struct {
     WINDOW* outer_win;
     WINDOW* content_win;
     ParkTuiPosition position;
+    ParkTuiSize content_size;
     ParkTuiSize size;
     char title[WINDOW_TITLE_MAX_LENGTH];
     BorderConfig border_config;

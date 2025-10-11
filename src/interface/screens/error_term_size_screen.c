@@ -5,6 +5,7 @@
 
 #include "../layout_utils.h"
 #include "../screen_list.h"
+#include "../text.h"
 
 static const char* window_title = "Error";
 
@@ -26,15 +27,17 @@ void init_error_term_size_screen(ErrorTermSizeScreen* screen,
 void initial_draw_error_term_size_screen(void* screen_ptr) {
     ErrorTermSizeScreen* screen = (ErrorTermSizeScreen*)screen_ptr;
     draw_window(&screen->window);
-    mvwprintw(screen->window.content_win,
-              0,
-              0,
-              "Terminal size (%dx%d) too small. Required size: (%dx%d)",
-              screen->current_size->width,
-              screen->current_size->height,
-              screen->term_min_size.width,
-              screen->term_min_size.height);
-    wrefresh(screen->window.content_win);
+
+    TextConfig text_config = (TextConfig){ .vertical_position = TEXT_VERTICAL_CENTER,
+                                           .alignment = TEXT_LINE_CENTERED,
+                                           .absolute = { .x = -1, .y = -1 } };
+    window_draw_text(&screen->window,
+                     &text_config,
+                     "Terminal size (%dx%d) too small. Required size: (%dx%d)",
+                     screen->current_size->width,
+                     screen->current_size->height,
+                     screen->term_min_size.width,
+                     screen->term_min_size.height);
 }
 
 void refresh_draw_error_term_size_screen(void* screen_ptr) {

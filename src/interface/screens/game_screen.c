@@ -1,5 +1,6 @@
 #include "game_screen.h"
 
+#include "../text.h"
 #include <assert.h>
 #include <stdlib.h>
 #include <string.h>
@@ -141,27 +142,39 @@ void draw_game_screen_top_bar(GameScreenTopBar* top_bar) {
     for (int i = 0; i < top_bar->section_count; i++) {
         draw_window(&top_bar->sections[i]);
         int start_x = (top_bar->sections[i].size.width - 2 - strlen(top_bar->values[i])) / 2;
-        mvwprintw(top_bar->sections[i].content_win, 0, start_x, "%s", top_bar->values[i]);
-        wrefresh(top_bar->sections[i].content_win);
+
+        TextConfig text_config = (TextConfig){ .vertical_position = TEXT_VERTICAL_CENTER,
+                                               .alignment = TEXT_LINE_CENTERED,
+                                               .absolute = { .x = -1, .y = -1 } };
+        window_draw_text(&top_bar->sections[i], &text_config, "%s", top_bar->values[i]);
     }
 }
 
 void update_game_screen_middle(GameScreen* screen) {
     wclear(screen->middle.content_win);
-    mvwprintw(screen->middle.content_win, 0, 0, "%d", screen->count);
+    TextConfig text_config = (TextConfig){ .vertical_position = TEXT_VERTICAL_CENTER,
+                                           .alignment = TEXT_LINE_CENTERED,
+                                           .absolute = { .x = -1, .y = -1 } };
+    window_draw_text(&screen->middle, &text_config, "%d", screen->count);
     wrefresh(screen->middle.content_win);
 }
 
 void draw_game_screen_middle(GameScreen* screen) {
     wclear(screen->middle.content_win);
     draw_window(&screen->middle);
-    mvwprintw(screen->middle.content_win, 0, 0, "%d", screen->count);
+    TextConfig text_config = (TextConfig){ .vertical_position = TEXT_VERTICAL_CENTER,
+                                           .alignment = TEXT_LINE_CENTERED,
+                                           .absolute = { .x = -1, .y = -1 } };
+    window_draw_text(&screen->middle, &text_config, "%d", screen->count);
     wrefresh(screen->middle.content_win);
 }
 
 void draw_game_screen_status_bar(GameScreen* screen) {
     draw_window(&screen->status_bar);
-    mvwprintw(screen->status_bar.content_win, 0, 0, "Status");
+    TextConfig text_config = (TextConfig){ .vertical_position = TEXT_VERTICAL_CENTER,
+                                           .alignment = TEXT_LINE_CENTERED,
+                                           .absolute = { .x = -1, .y = -1 } };
+    window_draw_text(&screen->status_bar, &text_config, "Status");
     wrefresh(screen->status_bar.content_win);
 }
 

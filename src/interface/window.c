@@ -20,6 +20,8 @@ void init_window(ParkTuiWindow* window,
     window->size = size;
     window->position = position;
     window->border_config = border_config;
+    window->content_size = (ParkTuiSize){ .width = size.width - 2 * border_config.width,
+                                          .height = size.height - 2 * border_config.width };
     window->outer_win = newwin(size.height, size.width, position.y, position.x);
 
     window->content_win = derwin(window->outer_win,
