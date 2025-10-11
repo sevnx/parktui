@@ -33,8 +33,7 @@ void init_welcome_screen(WelcomeScreen* screen, ParkTuiSize size, ParkTuiPositio
                                .height = welcome_title_height + border_config.width * 2 },
                 (ParkTuiPosition){ .x = position.x, .y = title_y },
                 border_config,
-                "",
-                0);
+                "");
 
     init_window(&screen->prompt_window,
                 (ParkTuiSize){ .width = size.width, .height = 1 + border_config.width * 2 },
@@ -42,16 +41,14 @@ void init_welcome_screen(WelcomeScreen* screen, ParkTuiSize size, ParkTuiPositio
                                    .y = title_y + screen->title_window.size.height +
                                         gap_between_title_and_prompt },
                 border_config,
-                "",
-                0);
+                "");
 
     init_window(
       &screen->copyright_window,
       (ParkTuiSize){ .width = size.width, .height = 1 + border_config.width * 2 },
       (ParkTuiPosition){ .x = position.x, .y = size.height - 1 - border_config.width * 2 },
       border_config,
-      "",
-      0);
+      "");
 }
 
 void initial_draw_welcome_screen(void* screen_ptr) {
@@ -60,8 +57,8 @@ void initial_draw_welcome_screen(void* screen_ptr) {
     // Draw title window
     draw_window(&screen->title_window);
     TextConfig title_text_config = (TextConfig){ .vertical_position = TEXT_VERTICAL_ABSOLUTE,
-                                     .alignment = TEXT_LINE_CENTERED,
-                                     .absolute = { .x = -1, .y = -1 } };
+                                                 .alignment = TEXT_LINE_CENTERED,
+                                                 .absolute = { .x = -1, .y = -1 } };
     for (int i = 0; i < welcome_title_count; i++) {
         title_text_config.absolute.y = i;
         window_draw_text(&screen->title_window, &title_text_config, "%s", welcome_title[i]);
@@ -71,16 +68,16 @@ void initial_draw_welcome_screen(void* screen_ptr) {
     // Draw prompt window
     draw_window(&screen->prompt_window);
     TextConfig prompt_text_config = (TextConfig){ .vertical_position = TEXT_VERTICAL_CENTER,
-                                     .alignment = TEXT_LINE_CENTERED,
-                                     .absolute = { .x = -1, .y = -1 } };
+                                                  .alignment = TEXT_LINE_CENTERED,
+                                                  .absolute = { .x = -1, .y = -1 } };
     window_draw_text(&screen->prompt_window, &prompt_text_config, "%s", prompt);
     wrefresh(screen->prompt_window.content_win);
 
     // Draw copyright window
     draw_window(&screen->copyright_window);
     TextConfig copyright_text_config = (TextConfig){ .vertical_position = TEXT_VERTICAL_CENTER,
-                                     .alignment = TEXT_LINE_CENTERED,
-                                     .absolute = { .x = -1, .y = -1 } };
+                                                     .alignment = TEXT_LINE_CENTERED,
+                                                     .absolute = { .x = -1, .y = -1 } };
     window_draw_text(&screen->copyright_window, &copyright_text_config, "%s", copyright);
 }
 

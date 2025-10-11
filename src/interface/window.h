@@ -29,8 +29,7 @@ void init_window(ParkTuiWindow* window,
                  ParkTuiSize size,
                  ParkTuiPosition position,
                  BorderConfig border_config,
-                 const char* title,
-                 const int title_length);
+                 const char* title);
 
 void draw_window(ParkTuiWindow* window);
 

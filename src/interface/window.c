@@ -15,8 +15,7 @@ void init_window(ParkTuiWindow* window,
                  ParkTuiSize size,
                  ParkTuiPosition position,
                  BorderConfig border_config,
-                 const char* title,
-                 const int title_length) {
+                 const char* title) {
     window->size = size;
     window->position = position;
     window->border_config = border_config;
@@ -30,9 +29,9 @@ void init_window(ParkTuiWindow* window,
                                  border_config.width,
                                  border_config.width);
 
-    int length = MIN(strlen(title), WINDOW_TITLE_MAX_LENGTH - 1);
+    int length = MIN(strlen(title), WINDOW_TITLE_MAX_LENGTH);
     strncpy(window->title, title, length);
-    window->title[WINDOW_TITLE_MAX_LENGTH - 1] = '\0';
+    window->title[length] = '\0';
 
     window->border_config.color = border_config.color;
     window->border_config.width = border_config.width;

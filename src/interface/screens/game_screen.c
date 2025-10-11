@@ -39,8 +39,7 @@ void init_game_screen(GameScreen* screen,
                 (ParkTuiSize){ .width = size.width, .height = middle_height },
                 (ParkTuiPosition){ .x = start_position.x, .y = start_position.y + TOP_BAR_HEIGHT },
                 middle_border_config,
-                "",
-                0);
+                "");
 
     // Bottom status bar
     BorderConfig bottom_border_config;
@@ -50,8 +49,7 @@ void init_game_screen(GameScreen* screen,
                 (ParkTuiPosition){ .x = start_position.x,
                                    .y = start_position.y + TOP_BAR_HEIGHT + middle_height },
                 bottom_border_config,
-                "STATUS",
-                0);
+                "STATUS");
 }
 
 void cleanup_game_screen(void* screen_ptr) {
@@ -127,8 +125,7 @@ void init_game_screen_top_bar(GameScreenTopBar* top_bar,
                     (ParkTuiSize){ .width = section_width, .height = TOP_BAR_HEIGHT },
                     (ParkTuiPosition){ .x = x_pos, .y = start_position.y },
                     border_config,
-                    top_bar->labels[i],
-                    strlen(top_bar->labels[i]));
+                    top_bar->labels[i]);
     }
 }
 
