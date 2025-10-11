@@ -1,4 +1,4 @@
-TARGET ?= parking-simulator
+TARGET ?= parktui
 VERSION ?= latest
 
 SRC_DIR ?= src

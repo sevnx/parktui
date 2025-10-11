@@ -2,7 +2,9 @@ FROM gcc:15.2.0-trixie AS builder
 WORKDIR /parking-simulator
 COPY . .
 
-RUN BUILD_DIR=build TARGET=app LDFLAGS="-static" make
+# Add libtinfo because in debian libncurses depend on it and libtinfo was not included.
+RUN BUILD_DIR=build TARGET=app LDFLAGS="-static" LDLIBS="-lncurses -ltinfo" make
+
 
 FROM scratch
 COPY --from=builder /parking-simulator/build/app /app
