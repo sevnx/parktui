@@ -1,7 +1,14 @@
-#include <stdio.h>
+#include "core/game.h"
+#include "ui/terminal.h"
 
-int main()
-{
-	printf("Hellow World !\n");
-	return 0;
+int main() {
+    setup_ncurses();
+
+    Game game;
+    game_init(&game);
+    game_start(&game);
+    game_cleanup(&game);
+
+    cleanup_ncurses();
+    return 0;
 }

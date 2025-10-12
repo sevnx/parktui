@@ -21,7 +21,6 @@ CFLAGS ?= -Wall \
 		 -Wwrite-strings \
 		 -Waggregate-return \
 		 -Wcast-qual \
-		 -Wswitch-default \
 		 -Wswitch-enum \
 		 -Wconversion \
 		 -Wunreachable-code
@@ -29,11 +28,20 @@ CFLAGS ?= -Wall \
 LDFLAGS ?=
 LDLIBS ?= -lncurses
 
-SOURCES := \
-	main.c
-
 # https://www.gnu.org/software/make/manual/html_node/Text-Functions.html
 # https://www.gnu.org/software/make/manual/html_node/File-Name-Functions.html
+SOURCES := \
+	main.c \
+	ui/terminal.c \
+	ui/window.c \
+	ui/view.c \
+	ui/layout_utils.c \
+	ui/text.c \
+	views/welcome_view.c \
+	views/game_view.c \
+	views/error_view.c \
+	core/game.c \
+
 SOURCES := $(addprefix ${SRC_DIR}/,${SOURCES})
 OBJECTS := $(patsubst ${SRC_DIR}/%.c,${BUILD_DIR}/${OBJDIR}/%.o,${SOURCES})
 
@@ -85,5 +93,9 @@ build-static: container | ${BUILD_DIR}
 PHONY += reload
 reload: clean compile
 	./${BUILD_DIR}/${TARGET}
+
+PHONY += format
+format:
+	find src/ -iname '*.c' -o -iname '*.h' | xargs clang-format -i --style=file
 
 .PHONY: ${PHONY}
