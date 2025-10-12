@@ -8,4 +8,5 @@ RUN BUILD_DIR=build TARGET=app LDFLAGS="-static" LDLIBS="-lncurses -ltinfo" make
 
 FROM scratch
 COPY --from=builder /parking-simulator/build/app /app
+COPY --from=builder /usr/share/terminfo /usr/share/terminfo
 ENTRYPOINT ["/app"]

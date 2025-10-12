@@ -18,8 +18,9 @@ This command create a image named `parktui:latest` with podman.
 
 Run it with:
 ```bash
-docker run -it --rm parktui:latest
+docker run -it --rm -e TERM parktui:latest
 ```
+You must pass through your `TERM` environnement variable with `-e TERM`
 
 #### Static
 
