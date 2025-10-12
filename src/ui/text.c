@@ -54,10 +54,18 @@ void text_draw(ParkTuiWindow* window, TextConfig* config, const char* text, ...)
             break;
     }
 
-    assert(x >= 0);
-    assert(y >= 0);
-    assert(x < window->content_size.width);
-    assert(y < window->content_size.height);
+    if (x < 0) {
+        x = 0;
+    }
+    if (y < 0) {
+        y = 0;
+    }
+    if (x >= window->content_size.width) {
+        x = window->content_size.width - 1;
+    }
+    if (y >= window->content_size.height) {
+        y = window->content_size.height - 1;
+    }
 
     mvwprintw(window->content_win, y, x, "%s", formatted_text);
     va_end(args);
