@@ -157,13 +157,13 @@ void game_screen_switch(Game* game, ViewKind next_screen) {
 
             char message[ERROR_VIEW_MESSAGE_MAX_LENGTH];
             snprintf(message,
-                     sizeof(message),
+                     ERROR_VIEW_MESSAGE_MAX_LENGTH * sizeof(char),
                      "Terminal size (%dx%d) too small. Required size: (%dx%d)",
                      game->term_size.width,
                      game->term_size.height,
                      SCREEN_SIZE.width,
                      SCREEN_SIZE.height);
-            error_view_init(error_term_size_screen, message);
+            error_view_init(error_term_size_screen, game->term_size, message);
 
             view_init(game->current,
                       next_screen,
