@@ -10,7 +10,7 @@ void view_init(ParkTuiView* view,
                  void (*cleanup)(void* view_ptr),
                  void (*draw)(void* view_ptr),
                  void (*redraw)(void* view_ptr),
-                 void (*handle_input)(void* view_ptr, Action* action, int ch)) {
+                 void (*handle_input)(void* view_ptr, Action* action, bool* needs_redraw, int ch)) {
     assert(view != NULL);
 
     view->screen_kind = screen_kind;
@@ -19,7 +19,10 @@ void view_init(ParkTuiView* view,
     view->draw = draw;
     view->redraw = redraw;
     view->handle_input = handle_input;
+    view->needs_redraw = false;
 }
+
+
 
 void view_draw(ParkTuiView* view) {
     assert(view != NULL);

@@ -34,7 +34,7 @@ void run_game_loop(Game* game) {
         game_handle_global_input(game, &action, input_ch);
 
         if (action.tag == ACTION_NOOP) {
-            game->current->handle_input(game->current->view_ptr, &action, input_ch);
+            game->current->handle_input(game->current->view_ptr, &action, &game->current->needs_redraw, input_ch);
         }
 
         if (action.tag == ACTION_QUIT) {
@@ -68,7 +68,10 @@ void run_game_loop(Game* game) {
                 break;
         }
 
-        view_redraw(game->current);
+        if (game->current->needs_redraw) {
+            view_redraw(game->current);
+            game->current->needs_redraw = false;
+        }
     }
 }
 

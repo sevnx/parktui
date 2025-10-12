@@ -80,14 +80,16 @@ void game_view_redraw(void* view_ptr) {
     game_view_update_middle(view);
 }
 
-void game_view_handle_input(void* view_ptr, Action* action, int ch) {
+void game_view_handle_input(void* view_ptr, Action* action, bool* needs_redraw, int ch) {
     GameView* view = (GameView*)view_ptr;
     switch (ch) {
         case '+':
             view->count++;
+            *needs_redraw = true;
             break;
         case '-':
             view->count--;
+            *needs_redraw = true;
             break;
         case 'q':
             action->tag = ACTION_QUIT;

@@ -38,9 +38,10 @@ void error_view_cleanup(void* view_ptr) {
     window_destroy(&view->window);
 }
 
-void error_view_handle_input(void* view_ptr, Action* action, int ch) {
+void error_view_handle_input(void* view_ptr, Action* action, bool* needs_redraw, int ch) {
     // Nothing to handle
     (void)view_ptr;
     (void)action;
+    (void)needs_redraw;
     (void)ch;
 }

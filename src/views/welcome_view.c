@@ -93,7 +93,7 @@ void welcome_view_cleanup(void* view_ptr) {
     window_destroy(&view->copyright_window);
 }
 
-void welcome_view_handle_input(void* view_ptr, Action* action, int ch) {
+void welcome_view_handle_input(void* view_ptr, Action* action, bool* needs_redraw, int ch) {
     (void)view_ptr;
     switch (ch) {
         case '\n':

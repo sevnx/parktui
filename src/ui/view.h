@@ -3,6 +3,8 @@
 #include "../core/action.h"
 #include "../views/list.h"
 
+#include <stdbool.h>
+
 #define SCREEN_WIDTH 140
 #define SCREEN_HEIGHT 45
 
@@ -11,13 +13,14 @@
         .width = SCREEN_WIDTH, .height = SCREEN_HEIGHT                                             \
     }
 
-typedef struct {
+typedef struct ParkTuiView {
     ViewKind screen_kind;
     void* view_ptr;
     void (*cleanup)(void* view_ptr);
     void (*draw)(void* view_ptr);
     void (*redraw)(void* view_ptr);
-    void (*handle_input)(void* view_ptr, Action* action, int ch);
+    void (*handle_input)(void* view_ptr, Action* action, bool* needs_redraw, int ch);
+    bool needs_redraw;
 } ParkTuiView;
 
 void view_init(ParkTuiView* view,
@@ -26,7 +29,7 @@ void view_init(ParkTuiView* view,
                  void (*cleanup)(void* view_ptr),
                  void (*draw)(void* view_ptr),
                  void (*redraw)(void* view_ptr),
-                 void (*handle_input)(void* view_ptr, Action* action, int ch));
+                 void (*handle_input)(void* view_ptr, Action* action, bool* needs_redraw, int ch));
 
 void view_draw(ParkTuiView* view);
 

@@ -18,4 +18,4 @@ void welcome_view_redraw(void* view_ptr);
 
 void welcome_view_cleanup(void* view_ptr);
 
-void welcome_view_handle_input(void* view_ptr, Action* action, int ch);
+void welcome_view_handle_input(void* view_ptr, Action* action, bool* needs_redraw, int ch);
