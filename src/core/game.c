@@ -5,9 +5,9 @@
 #include <stdlib.h>
 
 #include "../ui/layout_utils.h"
-#include "../views/list.h"
 #include "../views/error_view.h"
 #include "../views/game_view.h"
+#include "../views/list.h"
 #include "../views/welcome_view.h"
 #include "action.h"
 
@@ -127,12 +127,12 @@ void game_screen_switch(Game* game, ViewKind next_screen) {
             game_view_init(game_screen, top_bar_values, SCREEN_SIZE, game_screen_position);
 
             view_init(game->current,
-                        next_screen,
-                        game_screen,
-                        game_view_cleanup,
-                        game_view_draw,
-                        game_view_redraw,
-                        game_view_handle_input);
+                      next_screen,
+                      game_screen,
+                      game_view_cleanup,
+                      game_view_draw,
+                      game_view_redraw,
+                      game_view_handle_input);
             break;
         case SCREEN_WELCOME:;
             ParkTuiPosition welcome_screen_position =
@@ -147,12 +147,12 @@ void game_screen_switch(Game* game, ViewKind next_screen) {
             welcome_view_init(welcome_screen, SCREEN_SIZE, welcome_screen_position);
 
             view_init(game->current,
-                        next_screen,
-                        welcome_screen,
-                        welcome_view_cleanup,
-                        welcome_view_draw,
-                        welcome_view_redraw,
-                        welcome_view_handle_input);
+                      next_screen,
+                      welcome_screen,
+                      welcome_view_cleanup,
+                      welcome_view_draw,
+                      welcome_view_redraw,
+                      welcome_view_handle_input);
             break;
         case SCREEN_ERROR_TERM_SIZE:;
             ErrorTermSizeView* error_term_size_screen = malloc(sizeof(ErrorTermSizeView));
@@ -161,15 +161,23 @@ void game_screen_switch(Game* game, ViewKind next_screen) {
                 exit(EXIT_FAILURE);
             }
 
-            error_term_size_view_init(error_term_size_screen, SCREEN_SIZE, &game->term_size);
+            char message[ERROR_VIEW_MESSAGE_MAX_LENGTH];
+            snprintf(message,
+                     sizeof(message),
+                     "Terminal size (%dx%d) too small. Required size: (%dx%d)",
+                     game->term_size.width,
+                     game->term_size.height,
+                     SCREEN_SIZE.width,
+                     SCREEN_SIZE.height);
+            error_view_init(error_term_size_screen, message);
 
             view_init(game->current,
-                        next_screen,
-                        error_term_size_screen,
-                        error_term_size_view_cleanup,
-                        error_term_size_view_draw,
-                        error_term_size_view_redraw,
-                        error_term_size_view_handle_input);
+                      next_screen,
+                      error_term_size_screen,
+                      error_view_cleanup,
+                      error_view_draw,
+                      error_view_redraw,
+                      error_view_handle_input);
             break;
     }
 }
