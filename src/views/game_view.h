@@ -22,18 +22,18 @@ typedef struct {
 } GameView;
 
 void game_view_top_bar_init(GameViewTopBar* top_bar,
-                              const char* labels[],
-                              const char* values[],
-                              int section_count,
-                              ParkTuiSize size,
-                              ParkTuiPosition position);
+                            const char* labels[],
+                            const char* values[],
+                            int section_count,
+                            ParkTuiSize size,
+                            ParkTuiPosition position);
 
 void game_view_top_bar_update(GameViewTopBar* top_bar, const char* values[]);
 
 void game_view_init(GameView* view,
-                      const char* top_bar_values[],
-                      ParkTuiSize size,
-                      ParkTuiPosition position);
+                    const char* top_bar_values[],
+                    ParkTuiSize size,
+                    ParkTuiPosition position);
 
 void game_view_cleanup(void* view_ptr);
 

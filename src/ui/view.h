@@ -24,12 +24,12 @@ typedef struct ParkTuiView {
 } ParkTuiView;
 
 void view_init(ParkTuiView* view,
-                 ViewKind screen_kind,
-                 void* view_ptr,
-                 void (*cleanup)(void* view_ptr),
-                 void (*draw)(void* view_ptr),
-                 void (*redraw)(void* view_ptr),
-                 void (*handle_input)(void* view_ptr, Action* action, bool* needs_redraw, int ch));
+               ViewKind screen_kind,
+               void* view_ptr,
+               void (*cleanup)(void* view_ptr),
+               void (*draw)(void* view_ptr),
+               void (*redraw)(void* view_ptr),
+               void (*handle_input)(void* view_ptr, Action* action, bool* needs_redraw, int ch));
 
 void view_draw(ParkTuiView* view);
 

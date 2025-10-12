@@ -6,11 +6,11 @@
 #include <string.h>
 
 void game_view_top_bar_init(GameViewTopBar* top_bar,
-                              const char* labels[],
-                              const char* values[],
-                              int section_count,
-                              ParkTuiSize size,
-                              ParkTuiPosition start_position);
+                            const char* labels[],
+                            const char* values[],
+                            int section_count,
+                            ParkTuiSize size,
+                            ParkTuiPosition start_position);
 
 void game_view_top_bar_update(GameViewTopBar* top_bar, const char* values[]);
 void game_view_clear_content(GameView* view);
@@ -20,16 +20,12 @@ void game_view_draw_middle(GameView* view);
 void game_view_draw_status_bar(GameView* view);
 
 void game_view_init(GameView* view,
-                      const char* top_bar_values[],
-                      ParkTuiSize size,
-                      ParkTuiPosition start_position) {
+                    const char* top_bar_values[],
+                    ParkTuiSize size,
+                    ParkTuiPosition start_position) {
     view->count = 0;
-    game_view_top_bar_init(&view->top_bar,
-                           top_bar_values,
-                           top_bar_values,
-                           TOP_BAR_SECTION_COUNT,
-                           size,
-                           start_position);
+    game_view_top_bar_init(
+      &view->top_bar, top_bar_values, top_bar_values, TOP_BAR_SECTION_COUNT, size, start_position);
 
     // Middle bar
     const int middle_height = size.height - TOP_BAR_HEIGHT - STATUS_BAR_HEIGHT;
@@ -100,11 +96,11 @@ void game_view_handle_input(void* view_ptr, Action* action, bool* needs_redraw, 
 }
 
 void game_view_top_bar_init(GameViewTopBar* top_bar,
-                              const char* labels[],
-                              const char* values[],
-                              int section_count,
-                              ParkTuiSize size,
-                              ParkTuiPosition start_position) {
+                            const char* labels[],
+                            const char* values[],
+                            int section_count,
+                            ParkTuiSize size,
+                            ParkTuiPosition start_position) {
     top_bar->section_count = section_count;
     top_bar->labels = (char**)malloc(section_count * sizeof(char*));
     top_bar->values = (char**)malloc(section_count * sizeof(char*));

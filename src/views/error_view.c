@@ -3,8 +3,8 @@
 #include <ncurses.h>
 #include <string.h>
 
-#include "../utils/math.h"
 #include "../ui/text.h"
+#include "../utils/math.h"
 
 static const char* window_title = "Error";
 

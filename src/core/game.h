@@ -1,7 +1,7 @@
 #pragma once
 
-#include "../ui/view.h"
 #include "../ui/size.h"
+#include "../ui/view.h"
 
 typedef struct {
     ParkTuiSize term_size;
