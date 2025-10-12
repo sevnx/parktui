@@ -1,7 +1,7 @@
 #pragma once
 
-#include "../screen.h"
-#include "../window.h"
+#include "../ui/view.h"
+#include "../ui/window.h"
 
 #define TOP_BAR_SECTION_COUNT 4
 #define TOP_BAR_HEIGHT 3
@@ -12,33 +12,33 @@ typedef struct {
     char** labels;
     char** values;
     int section_count;
-} GameScreenTopBar;
+} GameViewTopBar;
 
 typedef struct {
-    GameScreenTopBar top_bar;
+    GameViewTopBar top_bar;
     ParkTuiWindow middle;
     ParkTuiWindow status_bar;
     int count;
-} GameScreen;
+} GameView;
 
-void init_game_screen_top_bar(GameScreenTopBar* top_bar,
+void game_view_top_bar_init(GameViewTopBar* top_bar,
                               const char* labels[],
                               const char* values[],
                               int section_count,
                               ParkTuiSize size,
                               ParkTuiPosition position);
 
-void update_game_screen_top_bar(GameScreenTopBar* top_bar, const char* values[]);
+void game_view_top_bar_update(GameViewTopBar* top_bar, const char* values[]);
 
-void init_game_screen(GameScreen* screen,
+void game_view_init(GameView* view,
                       const char* top_bar_values[],
                       ParkTuiSize size,
                       ParkTuiPosition position);
 
-void cleanup_game_screen(void* screen_ptr);
+void game_view_cleanup(void* view_ptr);
 
-void initial_draw_game_screen(void* screen_ptr);
+void game_view_draw(void* view_ptr);
 
-void refresh_draw_game_screen(void* screen_ptr);
+void game_view_redraw(void* view_ptr);
 
-void handle_game_screen_input(void* screen_ptr, Action* action, int ch);
+void game_view_handle_input(void* view_ptr, Action* action, int ch);

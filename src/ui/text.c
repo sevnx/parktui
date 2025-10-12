@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void window_draw_text(ParkTuiWindow* window, TextConfig* config, const char* text, ...) {
+void text_draw(ParkTuiWindow* window, TextConfig* config, const char* text, ...) {
     assert(window != NULL);
     assert(text != NULL);
     assert(config != NULL);

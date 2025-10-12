@@ -23,4 +23,4 @@ typedef struct {
     ParkTuiPosition absolute;
 } TextConfig;
 
-void window_draw_text(ParkTuiWindow* window, TextConfig* config, const char* text, ...);
+void text_draw(ParkTuiWindow* window, TextConfig* config, const char* text, ...);

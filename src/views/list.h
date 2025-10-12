@@ -5,4 +5,4 @@ typedef enum {
     SCREEN_GAME,
     SCREEN_WELCOME,
     SCREEN_ERROR_TERM_SIZE,
-} ScreenKind;
+} ViewKind;

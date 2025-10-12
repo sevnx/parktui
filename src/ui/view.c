@@ -1,0 +1,37 @@
+#include "view.h"
+
+#include <assert.h>
+#include <ncurses.h>
+#include <stddef.h>
+
+void view_init(ParkTuiView* view,
+                 ViewKind screen_kind,
+                 void* view_ptr,
+                 void (*cleanup)(void* view_ptr),
+                 void (*draw)(void* view_ptr),
+                 void (*redraw)(void* view_ptr),
+                 void (*handle_input)(void* view_ptr, Action* action, int ch)) {
+    assert(view != NULL);
+
+    view->screen_kind = screen_kind;
+    view->view_ptr = view_ptr;
+    view->cleanup = cleanup;
+    view->draw = draw;
+    view->redraw = redraw;
+    view->handle_input = handle_input;
+}
+
+void view_draw(ParkTuiView* view) {
+    assert(view != NULL);
+
+    clear();
+    refresh();
+
+    view->draw(view->view_ptr);
+}
+
+void view_redraw(ParkTuiView* view) {
+    assert(view != NULL);
+
+    view->redraw(view->view_ptr);
+}

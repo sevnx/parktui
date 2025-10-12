@@ -1,4 +1,6 @@
 #pragma once
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Waggregate-return"
 
 #include "position.h"
 #include "size.h"

@@ -13,7 +13,7 @@ typedef struct {
     TermColor color;
 } BorderConfig;
 
-void init_border_config(BorderConfig* border_config, int width, TermColor color);
+void border_config_init(BorderConfig* border_config, int width, TermColor color);
 
 typedef struct {
     WINDOW* outer_win;
@@ -25,12 +25,12 @@ typedef struct {
     BorderConfig border_config;
 } ParkTuiWindow;
 
-void init_window(ParkTuiWindow* window,
+void window_init(ParkTuiWindow* window,
                  ParkTuiSize size,
                  ParkTuiPosition position,
                  BorderConfig border_config,
                  const char* title);
 
-void draw_window(ParkTuiWindow* window);
+void window_draw(ParkTuiWindow* window);
 
-void destroy_window(ParkTuiWindow* window);
+void window_destroy(ParkTuiWindow* window);

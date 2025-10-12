@@ -6,12 +6,12 @@
 
 #include "../utils/math.h"
 
-void init_border_config(BorderConfig* border_config, int width, TermColor color) {
+void border_config_init(BorderConfig* border_config, int width, TermColor color) {
     border_config->width = width;
     border_config->color = color;
 }
 
-void init_window(ParkTuiWindow* window,
+void window_init(ParkTuiWindow* window,
                  ParkTuiSize size,
                  ParkTuiPosition position,
                  BorderConfig border_config,
@@ -37,7 +37,7 @@ void init_window(ParkTuiWindow* window,
     window->border_config.width = border_config.width;
 }
 
-void draw_window(ParkTuiWindow* window) {
+void window_draw(ParkTuiWindow* window) {
     if (window->border_config.width > 0) {
         wattron(window->outer_win, COLOR_PAIR(window->border_config.color));
         box(window->outer_win, 0, 0);
@@ -52,7 +52,7 @@ void draw_window(ParkTuiWindow* window) {
     }
 }
 
-void destroy_window(ParkTuiWindow* window) {
+void window_destroy(ParkTuiWindow* window) {
     if (window->content_win != NULL) {
         wclear(window->content_win);
         wrefresh(window->content_win);

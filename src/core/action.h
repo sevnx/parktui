@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../interface/screen_list.h"
+#include "../views/list.h"
 
 typedef enum {
     ACTION_NOOP,
@@ -10,7 +10,7 @@ typedef enum {
 
 typedef union {
     struct {
-        ScreenKind screen;
+        ViewKind screen;
     } change_screen;
     struct {
         char unused;

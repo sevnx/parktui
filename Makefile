@@ -32,14 +32,14 @@ LDLIBS ?= -lncurses
 # https://www.gnu.org/software/make/manual/html_node/File-Name-Functions.html
 SOURCES := \
 	main.c \
-	interface/terminal.c \
-	interface/window.c \
-	interface/screen.c \
-	interface/layout_utils.c \
-	interface/screens/welcome_screen.c \
-	interface/screens/game_screen.c \
-	interface/screens/error_term_size_screen.c \
-	interface/text.c \
+	ui/terminal.c \
+	ui/window.c \
+	ui/view.c \
+	ui/layout_utils.c \
+	ui/text.c \
+	views/welcome_view.c \
+	views/game_view.c \
+	views/error_view.c \
 	core/game.c \
 
 SOURCES := $(addprefix ${SRC_DIR}/,${SOURCES})

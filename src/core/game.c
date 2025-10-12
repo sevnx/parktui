@@ -4,26 +4,26 @@
 #include <ncurses.h>
 #include <stdlib.h>
 
-#include "../interface/layout_utils.h"
-#include "../interface/screen_list.h"
-#include "../interface/screens/error_term_size_screen.h"
-#include "../interface/screens/game_screen.h"
-#include "../interface/screens/welcome_screen.h"
+#include "../ui/layout_utils.h"
+#include "../views/list.h"
+#include "../views/error_view.h"
+#include "../views/game_view.h"
+#include "../views/welcome_view.h"
 #include "action.h"
 
-void switch_game_screen(Game* game, ScreenKind next_screen);
-void handle_global_input(Game* game, Action* action, int ch);
+void game_screen_switch(Game* game, ViewKind next_screen);
+void game_handle_global_input(Game* game, Action* action, int ch);
 
-void init_game(Game* game) {
-    game->current_screen = malloc(sizeof(ParkTuiScreen));
-    if (game->current_screen == NULL) {
+void game_init(Game* game) {
+    game->current = malloc(sizeof(ParkTuiView));
+    if (game->current == NULL) {
         fprintf(stderr, "Failed to allocate memory for current screen\n");
         exit(EXIT_FAILURE);
     }
 
-    init_screen(game->current_screen, SCREEN_NONE, NULL, NULL, NULL, NULL, NULL);
+    view_init(game->current, SCREEN_NONE, NULL, NULL, NULL, NULL, NULL);
 
-    game->previous_screen_kind = SCREEN_NONE;
+    game->previous_kind = SCREEN_NONE;
     game->term_size = (ParkTuiSize){ .width = 0, .height = 0 };
 }
 
@@ -31,10 +31,10 @@ void run_game_loop(Game* game) {
     Action action;
     int input_ch;
     while ((input_ch = getch())) {
-        handle_global_input(game, &action, input_ch);
+        game_handle_global_input(game, &action, input_ch);
 
         if (action.tag == ACTION_NOOP) {
-            game->current_screen->handle_input(game->current_screen->screen_ptr, &action, input_ch);
+            game->current->handle_input(game->current->view_ptr, &action, input_ch);
         }
 
         if (action.tag == ACTION_QUIT) {
@@ -50,16 +50,16 @@ void run_game_loop(Game* game) {
                         break;
                     // Regular cases
                     case SCREEN_GAME:
-                        switch_game_screen(game, SCREEN_GAME);
+                        game_screen_switch(game, SCREEN_GAME);
                         break;
                     case SCREEN_ERROR_TERM_SIZE:;
-                        switch_game_screen(game, SCREEN_ERROR_TERM_SIZE);
+                        game_screen_switch(game, SCREEN_ERROR_TERM_SIZE);
                         break;
                     case SCREEN_WELCOME:
-                        switch_game_screen(game, SCREEN_WELCOME);
+                        game_screen_switch(game, SCREEN_WELCOME);
                         break;
                 }
-                initial_draw_screen(game->current_screen);
+                view_draw(game->current);
                 break;
             case ACTION_NOOP:
                 break;
@@ -68,44 +68,44 @@ void run_game_loop(Game* game) {
                 break;
         }
 
-        refresh_draw_screen(game->current_screen);
+        view_redraw(game->current);
     }
 }
 
-void start_game(Game* game) {
+void game_start(Game* game) {
     getmaxyx(stdscr, game->term_size.height, game->term_size.width);
 
     if (!size_can_fit_in(game->term_size, SCREEN_SIZE)) {
-        switch_game_screen(game, SCREEN_ERROR_TERM_SIZE);
-        game->previous_screen_kind = SCREEN_WELCOME;
+        game_screen_switch(game, SCREEN_ERROR_TERM_SIZE);
+        game->previous_kind = SCREEN_WELCOME;
     } else {
-        switch_game_screen(game, SCREEN_WELCOME);
+        game_screen_switch(game, SCREEN_WELCOME);
     }
 
-    initial_draw_screen(game->current_screen);
+    view_draw(game->current);
 
     run_game_loop(game);
 }
 
-void cleanup_game(Game* game) {
+void game_cleanup(Game* game) {
     assert(game != NULL);
-    assert(game->current_screen != NULL);
-    assert(game->current_screen->screen_ptr != NULL);
+    assert(game->current != NULL);
+    assert(game->current->view_ptr != NULL);
 
-    game->current_screen->cleanup_screen(game->current_screen->screen_ptr);
-    free(game->current_screen->screen_ptr);
-    free(game->current_screen);
+    game->current->cleanup(game->current->view_ptr);
+    free(game->current->view_ptr);
+    free(game->current);
 }
 
-void switch_game_screen(Game* game, ScreenKind next_screen) {
+void game_screen_switch(Game* game, ViewKind next_screen) {
     // Cleanup current screen
-    if (game->current_screen->screen_ptr != NULL) {
-        game->current_screen->cleanup_screen(game->current_screen->screen_ptr);
-        free(game->current_screen->screen_ptr);
+    if (game->current->view_ptr != NULL) {
+        game->current->cleanup(game->current->view_ptr);
+        free(game->current->view_ptr);
     }
 
-    if (game->current_screen->screen_kind != next_screen) {
-        game->previous_screen_kind = game->current_screen->screen_kind;
+    if (game->current->screen_kind != next_screen) {
+        game->previous_kind = game->current->screen_kind;
     }
 
     switch (next_screen) {
@@ -117,75 +117,75 @@ void switch_game_screen(Game* game, ScreenKind next_screen) {
             ParkTuiPosition game_screen_position =
               get_centered_position(game->term_size, SCREEN_SIZE);
 
-            GameScreen* game_screen = malloc(sizeof(GameScreen));
+            GameView* game_screen = malloc(sizeof(GameView));
             if (game_screen == NULL) {
                 fprintf(stderr, "Failed to allocate memory for game screen\n");
                 exit(EXIT_FAILURE);
             }
 
             static const char* top_bar_values[] = { "1", "2", "3", "4" };
-            init_game_screen(game_screen, top_bar_values, SCREEN_SIZE, game_screen_position);
+            game_view_init(game_screen, top_bar_values, SCREEN_SIZE, game_screen_position);
 
-            init_screen(game->current_screen,
+            view_init(game->current,
                         next_screen,
                         game_screen,
-                        cleanup_game_screen,
-                        initial_draw_game_screen,
-                        refresh_draw_game_screen,
-                        handle_game_screen_input);
+                        game_view_cleanup,
+                        game_view_draw,
+                        game_view_redraw,
+                        game_view_handle_input);
             break;
         case SCREEN_WELCOME:;
             ParkTuiPosition welcome_screen_position =
               get_centered_position(game->term_size, SCREEN_SIZE);
 
-            WelcomeScreen* welcome_screen = malloc(sizeof(WelcomeScreen));
+            WelcomeView* welcome_screen = malloc(sizeof(WelcomeView));
             if (welcome_screen == NULL) {
                 fprintf(stderr, "Failed to allocate memory for welcome screen\n");
                 exit(EXIT_FAILURE);
             }
 
-            init_welcome_screen(welcome_screen, SCREEN_SIZE, welcome_screen_position);
+            welcome_view_init(welcome_screen, SCREEN_SIZE, welcome_screen_position);
 
-            init_screen(game->current_screen,
+            view_init(game->current,
                         next_screen,
                         welcome_screen,
-                        cleanup_welcome_screen,
-                        initial_draw_welcome_screen,
-                        refresh_draw_welcome_screen,
-                        handle_welcome_screen_input);
+                        welcome_view_cleanup,
+                        welcome_view_draw,
+                        welcome_view_redraw,
+                        welcome_view_handle_input);
             break;
         case SCREEN_ERROR_TERM_SIZE:;
-            ErrorTermSizeScreen* error_term_size_screen = malloc(sizeof(ErrorTermSizeScreen));
+            ErrorTermSizeView* error_term_size_screen = malloc(sizeof(ErrorTermSizeView));
             if (error_term_size_screen == NULL) {
                 fprintf(stderr, "Failed to allocate memory for error term size screen\n");
                 exit(EXIT_FAILURE);
             }
 
-            init_error_term_size_screen(error_term_size_screen, SCREEN_SIZE, &game->term_size);
+            error_term_size_view_init(error_term_size_screen, SCREEN_SIZE, &game->term_size);
 
-            init_screen(game->current_screen,
+            view_init(game->current,
                         next_screen,
                         error_term_size_screen,
-                        cleanup_error_term_size_screen,
-                        initial_draw_error_term_size_screen,
-                        refresh_draw_error_term_size_screen,
-                        handle_error_term_size_screen_input);
+                        error_term_size_view_cleanup,
+                        error_term_size_view_draw,
+                        error_term_size_view_redraw,
+                        error_term_size_view_handle_input);
             break;
     }
 }
 
-void handle_global_input(Game* game, Action* action, int ch) {
+void game_handle_global_input(Game* game, Action* action, int ch) {
     action->tag = ACTION_NOOP;
     switch (ch) {
         case KEY_RESIZE:
             getmaxyx(stdscr, game->term_size.height, game->term_size.width);
             action->tag = ACTION_CHANGE_SCREEN;
             if (size_can_fit_in(game->term_size, SCREEN_SIZE)) {
-                if (game->current_screen->screen_kind == SCREEN_ERROR_TERM_SIZE) {
-                    assert(game->previous_screen_kind != SCREEN_ERROR_TERM_SIZE);
-                    action->data.change_screen.screen = game->previous_screen_kind;
+                if (game->current->screen_kind == SCREEN_ERROR_TERM_SIZE) {
+                    assert(game->previous_kind != SCREEN_ERROR_TERM_SIZE);
+                    action->data.change_screen.screen = game->previous_kind;
                 } else {
-                    action->data.change_screen.screen = game->current_screen->screen_kind;
+                    action->data.change_screen.screen = game->current->screen_kind;
                 }
             } else {
                 action->data.change_screen.screen = SCREEN_ERROR_TERM_SIZE;
