@@ -44,22 +44,12 @@ void run_game_loop(Game* game) {
 
         switch (action.tag) {
             case ACTION_CHANGE_SCREEN:
-                switch (action.data.change_screen.screen) {
-                    // Special cases
-                    case SCREEN_NONE:
-                        assert(false);
-                        break;
-                    // Regular cases
-                    case SCREEN_GAME:
-                        game_screen_switch(game, SCREEN_GAME);
-                        break;
-                    case SCREEN_ERROR_TERM_SIZE:;
-                        game_screen_switch(game, SCREEN_ERROR_TERM_SIZE);
-                        break;
-                    case SCREEN_WELCOME:
-                        game_screen_switch(game, SCREEN_WELCOME);
-                        break;
+                if (action.data.change_screen.screen == SCREEN_NONE) {
+                    fprintf(stderr, "Invalid screen change: SCREEN_NONE\n");
+                    exit(EXIT_FAILURE);
                 }
+
+                game_screen_switch(game, action.data.change_screen.screen);
                 view_draw(game->current);
                 break;
             case ACTION_NOOP:
