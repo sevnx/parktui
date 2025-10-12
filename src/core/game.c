@@ -24,7 +24,7 @@ void game_init(Game* game) {
     view_init(game->current, SCREEN_NONE, NULL, NULL, NULL, NULL, NULL);
 
     game->previous_kind = SCREEN_NONE;
-    game->term_size = (ParkTuiSize){ .width = 0, .height = 0 };
+    game->term_size = (Size){ .width = 0, .height = 0 };
 }
 
 void run_game_loop(Game* game) {
@@ -108,8 +108,7 @@ void game_screen_switch(Game* game, ViewKind next_screen) {
             assert(false);
         // Regular cases
         case SCREEN_GAME:;
-            ParkTuiPosition game_screen_position =
-              get_centered_position(game->term_size, SCREEN_SIZE);
+            Position game_screen_position = get_centered_position(game->term_size, SCREEN_SIZE);
 
             GameView* game_screen = malloc(sizeof(GameView));
             if (game_screen == NULL) {
@@ -129,8 +128,7 @@ void game_screen_switch(Game* game, ViewKind next_screen) {
                       game_view_handle_input);
             break;
         case SCREEN_WELCOME:;
-            ParkTuiPosition welcome_screen_position =
-              get_centered_position(game->term_size, SCREEN_SIZE);
+            Position welcome_screen_position = get_centered_position(game->term_size, SCREEN_SIZE);
 
             WelcomeView* welcome_screen = malloc(sizeof(WelcomeView));
             if (welcome_screen == NULL) {
@@ -157,7 +155,7 @@ void game_screen_switch(Game* game, ViewKind next_screen) {
 
             char message[ERROR_VIEW_MESSAGE_MAX_LENGTH];
             snprintf(message,
-                     ERROR_VIEW_MESSAGE_MAX_LENGTH * sizeof(char),
+                     ERROR_VIEW_MESSAGE_MAX_LENGTH,
                      "Terminal size (%dx%d) too small. Required size: (%dx%d)",
                      game->term_size.width,
                      game->term_size.height,

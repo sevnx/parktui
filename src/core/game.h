@@ -4,7 +4,7 @@
 #include "../ui/view.h"
 
 typedef struct {
-    ParkTuiSize term_size;
+    Size term_size;
     ParkTuiView* current;
     ViewKind previous_kind;
 } Game;

@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void text_draw(ParkTuiWindow* window, TextConfig* config, const char* text, ...) {
+void text_draw(const ParkTuiWindow* window, TextConfig* config, const char* text, ...) {
     assert(window != NULL);
     assert(text != NULL);
     assert(config != NULL);
@@ -18,13 +18,18 @@ void text_draw(ParkTuiWindow* window, TextConfig* config, const char* text, ...)
     va_list args_copy;
     va_copy(args_copy, args);
     int formatted_length = vsnprintf(NULL, 0, text, args_copy);
+    if (formatted_length < 0) {
+        fprintf(stderr, "Failed to format text: %s\n", text);
+        exit(EXIT_FAILURE);
+    }
     va_end(args_copy);
 
     char* formatted_text = malloc((size_t)(formatted_length + 1));
     assert(formatted_text != NULL);
     vsnprintf(formatted_text, (size_t)(formatted_length + 1), text, args);
+    va_end(args);
 
-    switch (config->vertical_position) {
+    switch (config->vertical_alignment) {
         case TEXT_VERTICAL_ABSOLUTE:
             y = config->absolute.y;
             break;
@@ -39,17 +44,17 @@ void text_draw(ParkTuiWindow* window, TextConfig* config, const char* text, ...)
             break;
     }
 
-    switch (config->alignment) {
-        case TEXT_LINE_CENTERED:
+    switch (config->horizontal_alignment) {
+        case TEXT_HORIZONTAL_CENTER:
             x = (window->content_size.width) / 2 - strlen(formatted_text) / 2;
             break;
-        case TEXT_LINE_LEFT:
+        case TEXT_HORIZONTAL_LEFT:
             x = 0;
             break;
-        case TEXT_LINE_RIGHT:
+        case TEXT_HORIZONTAL_RIGHT:
             x = window->content_size.width - strlen(formatted_text);
             break;
-        case TEXT_LINE_ABSOLUTE:
+        case TEXT_HORIZONTAL_ABSOLUTE:
             x = config->absolute.x;
             break;
     }
@@ -68,7 +73,6 @@ void text_draw(ParkTuiWindow* window, TextConfig* config, const char* text, ...)
     }
 
     mvwprintw(window->content_win, y, x, "%s", formatted_text);
-    va_end(args);
     free(formatted_text);
     wrefresh(window->content_win);
 }

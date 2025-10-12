@@ -12,15 +12,15 @@ void border_config_init(BorderConfig* border_config, int width, TermColor color)
 }
 
 void window_init(ParkTuiWindow* window,
-                 ParkTuiSize size,
-                 ParkTuiPosition position,
+                 Size size,
+                 Position position,
                  BorderConfig border_config,
                  const char* title) {
     window->size = size;
     window->position = position;
     window->border_config = border_config;
-    window->content_size = (ParkTuiSize){ .width = size.width - 2 * border_config.width,
-                                          .height = size.height - 2 * border_config.width };
+    window->content_size = (Size){ .width = size.width - 2 * border_config.width,
+                                   .height = size.height - 2 * border_config.width };
     window->outer_win = newwin(size.height, size.width, position.y, position.x);
 
     window->content_win = derwin(window->outer_win,
@@ -37,7 +37,7 @@ void window_init(ParkTuiWindow* window,
     window->border_config.width = border_config.width;
 }
 
-void window_draw(ParkTuiWindow* window) {
+void window_draw(const ParkTuiWindow* window) {
     if (window->border_config.width > 0) {
         wattron(window->outer_win, COLOR_PAIR(window->border_config.color));
         box(window->outer_win, 0, 0);

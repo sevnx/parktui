@@ -8,6 +8,6 @@
 
 int get_centered_offset(int available, int required);
 
-ParkTuiPosition get_centered_position(ParkTuiSize available, ParkTuiSize required);
+Position get_centered_position(Size available, Size required);
 
-bool size_can_fit_in(ParkTuiSize available, ParkTuiSize required);
+bool size_can_fit_in(Size available, Size required);

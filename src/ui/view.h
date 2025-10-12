@@ -9,7 +9,7 @@
 #define SCREEN_HEIGHT 45
 
 #define SCREEN_SIZE                                                                                \
-    (ParkTuiSize) {                                                                                \
+    (Size) {                                                                                       \
         .width = SCREEN_WIDTH, .height = SCREEN_HEIGHT                                             \
     }
 
@@ -17,8 +17,8 @@ typedef struct ParkTuiView {
     ViewKind screen_kind;
     void* view_ptr;
     void (*cleanup)(void* view_ptr);
-    void (*draw)(void* view_ptr);
-    void (*redraw)(void* view_ptr);
+    void (*draw)(const void* view_ptr);
+    void (*redraw)(const void* view_ptr);
     void (*handle_input)(void* view_ptr, Action* action, bool* needs_redraw, int ch);
     bool needs_redraw;
 } ParkTuiView;
@@ -27,10 +27,10 @@ void view_init(ParkTuiView* view,
                ViewKind screen_kind,
                void* view_ptr,
                void (*cleanup)(void* view_ptr),
-               void (*draw)(void* view_ptr),
-               void (*redraw)(void* view_ptr),
+               void (*draw)(const void* view_ptr),
+               void (*redraw)(const void* view_ptr),
                void (*handle_input)(void* view_ptr, Action* action, bool* needs_redraw, int ch));
 
-void view_draw(ParkTuiView* view);
+void view_draw(const ParkTuiView* view);
 
-void view_redraw(ParkTuiView* view);
+void view_redraw(const ParkTuiView* view);
