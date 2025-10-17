@@ -11,9 +11,9 @@ typedef struct {
 
 void error_view_init(ErrorTermSizeView* view, Size size, const char* message);
 
-void error_view_draw(const void* view_ptr);
+void error_view_draw(Arena* arena, const void* view_ptr);
 
-void error_view_redraw(const void* view_ptr);
+void error_view_redraw(Arena* arena, const void* view_ptr);
 
 void error_view_cleanup(void* view_ptr);
 

@@ -1,0 +1,55 @@
+#include "arena.h"
+#include <assert.h>
+#include <stddef.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <sys/mman.h>
+
+Arena* arena_new(size_t capacity) {
+    size_t size = sizeof(Arena) + sizeof(uint8_t) * capacity;
+    Arena* arena = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (arena == MAP_FAILED) {
+        return NULL;
+    }
+    arena->data = (uint8_t*)arena + sizeof(Arena);
+    arena->size = 0;
+    arena->capacity = capacity;
+    return arena;
+}
+
+void arena_free(Arena* arena) {
+    if (arena == NULL) {
+        return;
+    }
+    size_t size = sizeof(Arena) + sizeof(uint8_t) * arena->capacity;
+    int result = munmap(arena, size);
+    if (result != 0) {
+        fprintf(stderr, "Failed to free arena\n");
+        exit(EXIT_FAILURE);
+    }
+}
+
+void arena_clear(Arena* arena) {
+    arena->size = 0;
+}
+
+void* arena_alloc(Arena* arena, size_t size) {
+    if (arena->size + size > arena->capacity) {
+        return NULL;
+    }
+    void* ptr = arena->data + arena->size;
+    arena->size += size;
+    return ptr;
+}
+
+ArenaSnapshotSize arena_snapshot(const Arena* arena) {
+    return arena->size;
+}
+
+void arena_restore(Arena* arena, ArenaSnapshotSize snapshot) {
+    if (snapshot > arena->capacity) {
+        fprintf(stderr, "Snapshot size is greater than arena capacity\n");
+        exit(EXIT_FAILURE);
+    }
+    arena->size = snapshot;
+}

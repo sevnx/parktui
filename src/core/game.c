@@ -15,18 +15,27 @@ void game_screen_switch(Game* game, ViewKind next_screen);
 void game_handle_global_input(Game* game, Action* action, int ch);
 
 void game_init(Game* game) {
-    game->current = malloc(sizeof(ParkTuiView));
+    game->memory.ui_arena = arena_new(UI_ARENA_CAPACITY);
+    if (game->memory.ui_arena == NULL) {
+        fprintf(stderr, "Failed to allocate UI arena\n");
+        exit(EXIT_FAILURE);
+    }
+    game->memory.game_arena = arena_new(GAME_ARENA_CAPACITY);
+    if (game->memory.game_arena == NULL) {
+        fprintf(stderr, "Failed to allocate game arena\n");
+        exit(EXIT_FAILURE);
+    }
+
+    game->current = arena_alloc(game->memory.game_arena, sizeof(ParkTuiView));
     if (game->current == NULL) {
-        fprintf(stderr, "Failed to allocate memory for current screen\n");
+        fprintf(stderr, "Failed to allocate current view\n");
         exit(EXIT_FAILURE);
     }
 
     view_init(game->current, SCREEN_NONE, NULL, NULL, NULL, NULL, NULL);
-
     game->previous_kind = SCREEN_NONE;
     game->term_size = (Size){ .width = 0, .height = 0 };
 }
-
 void run_game_loop(Game* game) {
     Action action;
     int input_ch;
@@ -50,7 +59,7 @@ void run_game_loop(Game* game) {
                 }
 
                 game_screen_switch(game, action.data.change_screen.screen);
-                view_draw(game->current);
+                view_draw(game->memory.ui_arena, game->current);
                 break;
             case ACTION_NOOP:
                 break;
@@ -60,7 +69,7 @@ void run_game_loop(Game* game) {
         }
 
         if (game->current->needs_redraw) {
-            view_redraw(game->current);
+            view_redraw(game->memory.ui_arena, game->current);
             game->current->needs_redraw = false;
         }
     }
@@ -76,7 +85,7 @@ void game_start(Game* game) {
         game_screen_switch(game, SCREEN_WELCOME);
     }
 
-    view_draw(game->current);
+    view_draw(game->memory.ui_arena, game->current);
 
     run_game_loop(game);
 }
@@ -87,15 +96,14 @@ void game_cleanup(Game* game) {
     assert(game->current->view_ptr != NULL);
 
     game->current->cleanup(game->current->view_ptr);
-    free(game->current->view_ptr);
-    free(game->current);
+    arena_free(game->memory.ui_arena);
 }
 
 void game_screen_switch(Game* game, ViewKind next_screen) {
     // Cleanup current screen
     if (game->current->view_ptr != NULL) {
-        game->current->cleanup(game->current->view_ptr);
-        free(game->current->view_ptr);
+        view_cleanup(game->current);
+        arena_clear(game->memory.ui_arena);
     }
 
     if (game->current->screen_kind != next_screen) {
@@ -110,14 +118,18 @@ void game_screen_switch(Game* game, ViewKind next_screen) {
         case SCREEN_GAME:;
             Position game_screen_position = get_centered_position(game->term_size, SCREEN_SIZE);
 
-            GameView* game_screen = malloc(sizeof(GameView));
+            GameView* game_screen = arena_alloc(game->memory.ui_arena, sizeof(GameView));
             if (game_screen == NULL) {
-                fprintf(stderr, "Failed to allocate memory for game screen\n");
+                fprintf(stderr, "Failed to allocate game screen\n");
                 exit(EXIT_FAILURE);
             }
 
             static const char* top_bar_values[] = { "1", "2", "3", "4" };
-            game_view_init(game_screen, top_bar_values, SCREEN_SIZE, game_screen_position);
+            game_view_init(game->memory.ui_arena,
+                           game_screen,
+                           top_bar_values,
+                           SCREEN_SIZE,
+                           game_screen_position);
 
             view_init(game->current,
                       next_screen,
@@ -130,9 +142,9 @@ void game_screen_switch(Game* game, ViewKind next_screen) {
         case SCREEN_WELCOME:;
             Position welcome_screen_position = get_centered_position(game->term_size, SCREEN_SIZE);
 
-            WelcomeView* welcome_screen = malloc(sizeof(WelcomeView));
+            WelcomeView* welcome_screen = arena_alloc(game->memory.ui_arena, sizeof(WelcomeView));
             if (welcome_screen == NULL) {
-                fprintf(stderr, "Failed to allocate memory for welcome screen\n");
+                fprintf(stderr, "Failed to allocate welcome screen\n");
                 exit(EXIT_FAILURE);
             }
 
@@ -147,9 +159,10 @@ void game_screen_switch(Game* game, ViewKind next_screen) {
                       welcome_view_handle_input);
             break;
         case SCREEN_ERROR_TERM_SIZE:;
-            ErrorTermSizeView* error_term_size_screen = malloc(sizeof(ErrorTermSizeView));
+            ErrorTermSizeView* error_term_size_screen =
+              arena_alloc(game->memory.ui_arena, sizeof(ErrorTermSizeView));
             if (error_term_size_screen == NULL) {
-                fprintf(stderr, "Failed to allocate memory for error term size screen\n");
+                fprintf(stderr, "Failed to allocate error term size screen\n");
                 exit(EXIT_FAILURE);
             }
 

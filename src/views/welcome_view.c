@@ -49,7 +49,7 @@ void welcome_view_init(WelcomeView* screen, Size size, Position position) {
                 "");
 }
 
-void welcome_view_draw(const void* view_ptr) {
+void welcome_view_draw(Arena* arena, const void* view_ptr) {
     const WelcomeView* view = (WelcomeView*)view_ptr;
 
     // Draw title window
@@ -59,7 +59,7 @@ void welcome_view_draw(const void* view_ptr) {
                                                  .absolute = { .x = 0, .y = 0 } };
     for (int i = 0; i < welcome_title_count; i++) {
         title_text_config.absolute.y = i;
-        text_draw(&view->title, &title_text_config, "%s", welcome_title[i]);
+        text_draw(arena, &view->title, &title_text_config, "%s", welcome_title[i]);
     }
     wrefresh(view->title.content_win);
 
@@ -68,7 +68,7 @@ void welcome_view_draw(const void* view_ptr) {
     TextConfig prompt_text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
                                                   .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
                                                   .absolute = { .x = 0, .y = 0 } };
-    text_draw(&view->prompt, &prompt_text_config, "%s", prompt);
+    text_draw(arena, &view->prompt, &prompt_text_config, "%s", prompt);
     wrefresh(view->prompt.content_win);
 
     // Draw copyright window
@@ -76,11 +76,12 @@ void welcome_view_draw(const void* view_ptr) {
     TextConfig copyright_text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
                                                      .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
                                                      .absolute = { .x = 0, .y = 0 } };
-    text_draw(&view->copyright, &copyright_text_config, "%s", copyright);
+    text_draw(arena, &view->copyright, &copyright_text_config, "%s", copyright);
 }
 
-void welcome_view_redraw(const void* view_ptr) {
+void welcome_view_redraw(Arena* arena, const void* view_ptr) {
     (void)view_ptr;
+    (void)arena;
     return;
 }
 

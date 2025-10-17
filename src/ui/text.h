@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../alloc/arena.h"
 #include "position.h"
 #include "window.h"
 
@@ -23,4 +24,5 @@ typedef struct {
     Position absolute;
 } TextConfig;
 
-void text_draw(const ParkTuiWindow* window, TextConfig* config, const char* text, ...);
+void text_draw(
+  Arena* arena, const ParkTuiWindow* window, TextConfig* config, const char* text, ...);

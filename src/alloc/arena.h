@@ -1,0 +1,41 @@
+#pragma once
+
+#include <stddef.h>
+#include <stdint.h>
+
+typedef size_t ArenaSnapshotSize;
+
+typedef struct Arena {
+    uint8_t* data;
+    size_t size;
+    size_t capacity;
+} Arena;
+
+/**
+ * Creates and allocates a new arena with a fixed capacity.
+ * @return A pointer to the new arena or NULL if the allocation failed
+ */
+Arena* arena_new(size_t capacity);
+/**
+ * Frees the arena and deallocates the memory.
+ */
+void arena_free(Arena* arena);
+
+/**
+ * Clears the arena, resetting the size to 0.
+ */
+void arena_clear(Arena* arena);
+
+/**
+ * Allocates memory from the arena and returns a pointer to it.
+ */
+void* arena_alloc(Arena* arena, size_t size);
+/**
+ * Takes a snapshot of the arena, returning the current size.
+ */
+ArenaSnapshotSize arena_snapshot(const Arena* arena);
+
+/**
+ * Restores an arena to a previous snapshot.
+ */
+void arena_restore(Arena* arena, ArenaSnapshotSize snapshot);

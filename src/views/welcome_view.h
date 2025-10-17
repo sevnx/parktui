@@ -11,9 +11,9 @@ typedef struct {
 
 void welcome_view_init(WelcomeView* screen, Size size, Position position);
 
-void welcome_view_draw(const void* view_ptr);
+void welcome_view_draw(Arena* arena, const void* view_ptr);
 
-void welcome_view_redraw(const void* view_ptr);
+void welcome_view_redraw(Arena* arena, const void* view_ptr);
 
 void welcome_view_cleanup(void* view_ptr);
 

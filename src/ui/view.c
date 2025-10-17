@@ -8,8 +8,8 @@ void view_init(ParkTuiView* view,
                ViewKind screen_kind,
                void* view_ptr,
                void (*cleanup)(void* view_ptr),
-               void (*draw)(const void* view_ptr),
-               void (*redraw)(const void* view_ptr),
+               void (*draw)(Arena* frame, const void* view_ptr),
+               void (*redraw)(Arena* frame, const void* view_ptr),
                void (*handle_input)(void* view_ptr, Action* action, bool* needs_redraw, int ch)) {
     assert(view != NULL);
 
@@ -22,17 +22,29 @@ void view_init(ParkTuiView* view,
     view->needs_redraw = false;
 }
 
-void view_draw(const ParkTuiView* view) {
+void view_draw(Arena* frame, const ParkTuiView* view) {
     assert(view != NULL);
 
     clear();
     refresh();
 
-    view->draw(view->view_ptr);
+    view->draw(frame, view->view_ptr);
 }
 
-void view_redraw(const ParkTuiView* view) {
+void view_redraw(Arena* frame, const ParkTuiView* view) {
     assert(view != NULL);
 
-    view->redraw(view->view_ptr);
+    view->redraw(frame, view->view_ptr);
+}
+
+void view_cleanup(ParkTuiView* view) {
+    assert(view != NULL);
+
+    view->cleanup(view->view_ptr);
+    view->view_ptr = NULL;
+    view->cleanup = NULL;
+    view->draw = NULL;
+    view->redraw = NULL;
+    view->handle_input = NULL;
+    view->needs_redraw = false;
 }

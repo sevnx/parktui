@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../alloc/arena.h"
 #include "../core/action.h"
 #include "../views/list.h"
 
@@ -17,8 +18,8 @@ typedef struct ParkTuiView {
     ViewKind screen_kind;
     void* view_ptr;
     void (*cleanup)(void* view_ptr);
-    void (*draw)(const void* view_ptr);
-    void (*redraw)(const void* view_ptr);
+    void (*draw)(Arena* frame, const void* view_ptr);
+    void (*redraw)(Arena* frame, const void* view_ptr);
     void (*handle_input)(void* view_ptr, Action* action, bool* needs_redraw, int ch);
     bool needs_redraw;
 } ParkTuiView;
@@ -27,10 +28,12 @@ void view_init(ParkTuiView* view,
                ViewKind screen_kind,
                void* view_ptr,
                void (*cleanup)(void* view_ptr),
-               void (*draw)(const void* view_ptr),
-               void (*redraw)(const void* view_ptr),
+               void (*draw)(Arena* frame, const void* view_ptr),
+               void (*redraw)(Arena* frame, const void* view_ptr),
                void (*handle_input)(void* view_ptr, Action* action, bool* needs_redraw, int ch));
 
-void view_draw(const ParkTuiView* view);
+void view_draw(Arena* frame, const ParkTuiView* view);
 
-void view_redraw(const ParkTuiView* view);
+void view_redraw(Arena* frame, const ParkTuiView* view);
+
+void view_cleanup(ParkTuiView* view);
