@@ -1,6 +1,6 @@
 # Memory Management
 
-The memory management system of the game is based on areans.
+The memory management system of the game is based on arenas.
 
 Arenas are heap-allocated memory blocks that represent a single lifetime of a part of the program.
 
