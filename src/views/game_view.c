@@ -24,23 +24,19 @@ void game_view_init(
 
     // Middle bar
     const int middle_height = size.height - TOP_BAR_HEIGHT - STATUS_BAR_HEIGHT;
-    BorderConfig middle_border_config;
-    border_config_init(&middle_border_config, 0, TERM_COLOR_WHITE);
 
     window_init(&view->middle,
                 (Size){ .width = size.width, .height = middle_height },
                 (Position){ .x = start_position.x, .y = start_position.y + TOP_BAR_HEIGHT },
-                middle_border_config,
+                (BorderConfig){ .has_border = false, .color = TERM_COLOR_UNUSED },
                 "");
 
     // Bottom status bar
-    BorderConfig bottom_border_config;
-    border_config_init(&bottom_border_config, 1, TERM_COLOR_WHITE);
     window_init(
       &view->status_bar,
       (Size){ .width = size.width, .height = STATUS_BAR_HEIGHT },
       (Position){ .x = start_position.x, .y = start_position.y + TOP_BAR_HEIGHT + middle_height },
-      bottom_border_config,
+      (BorderConfig){ .has_border = true, .color = TERM_COLOR_WHITE },
       "STATUS");
 }
 
@@ -117,12 +113,10 @@ void game_view_top_bar_init(Arena* arena,
 
     for (int i = 0; i < section_count; i++) {
         int x_pos = start_position.x + (i * section_width);
-        BorderConfig border_config;
-        border_config_init(&border_config, 1, TERM_COLOR_WHITE);
         window_init(&top_bar->sections[i],
                     (Size){ .width = section_width, .height = TOP_BAR_HEIGHT },
                     (Position){ .x = x_pos, .y = start_position.y },
-                    border_config,
+                    (BorderConfig){ .has_border = true, .color = TERM_COLOR_WHITE },
                     top_bar->labels[i]);
     }
 }

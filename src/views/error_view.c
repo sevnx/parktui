@@ -8,9 +8,11 @@
 static const char* window_title = "Error";
 
 void error_view_init(ErrorTermSizeView* view, Size size, const char* message) {
-    BorderConfig border_config;
-    border_config_init(&border_config, 1, TERM_COLOR_RED);
-    window_init(&view->window, size, (Position){ .x = 0, .y = 0 }, border_config, window_title);
+    window_init(&view->window,
+                size,
+                (Position){ .x = 0, .y = 0 },
+                (BorderConfig){ .has_border = true, .color = TERM_COLOR_RED },
+                window_title);
     const char* safe_message = (message != NULL) ? message : "An unknown error occurred";
     snprintf(view->message, ERROR_VIEW_MESSAGE_MAX_LENGTH, "%s", safe_message);
 }

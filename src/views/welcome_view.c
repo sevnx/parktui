@@ -40,32 +40,30 @@ char* level_to_string(LEVEL level) {
 }
 void welcome_view_init(WelcomeView* screen, Size size, Position position) {
     BorderConfig border_config;
-    border_config_init(&border_config, 0, TERM_COLOR_WHITE);
 
     const int gap_between_title_and_prompt = 1;
     window_init(
       &screen->title,
-      (Size){ .width = size.width, .height = welcome_title_height + border_config.width * 2 },
+      (Size){ .width = size.width, .height = welcome_title_height + WINDOW_BORDER_WIDTH * 2 },
       (Position){ .x = position.x, .y = position.y },
-      border_config,
+      (BorderConfig){ .has_border = false, .color = TERM_COLOR_UNUSED },
       "");
 
     window_init(
       &screen->copyright,
-      (Size){ .width = size.width, .height = 1 + border_config.width * 2 },
-      (Position){ .x = position.x, .y = position.y + size.height - 1 - border_config.width * 2 },
-      border_config,
+      (Size){ .width = size.width, .height = 1 + WINDOW_BORDER_WIDTH * 2 },
+      (Position){ .x = position.x, .y = position.y + size.height - 1 - WINDOW_BORDER_WIDTH * 2 },
+      (BorderConfig){ .has_border = true, .color = TERM_COLOR_WHITE },
       "");
 
-    border_config_init(&border_config, 1, TERM_COLOR_WHITE);
     window_init(
       &screen->instruction,
-      (Size){ .width = size.width, .height = instruction_height + border_config.width * 2 },
+      (Size){ .width = size.width, .height = instruction_height + WINDOW_BORDER_WIDTH * 2 },
       (Position){ .x = position.x,
                   .y = position.y + size.height - instruction_height -
                        screen->copyright.size.height - gap_between_title_and_prompt -
-                       border_config.width * 2 },
-      border_config,
+                       WINDOW_BORDER_WIDTH * 2 },
+      (BorderConfig){ .has_border = true, .color = TERM_COLOR_WHITE },
       "");
 
     window_init(
@@ -75,7 +73,7 @@ void welcome_view_init(WelcomeView* screen, Size size, Position position) {
                                                           2 * gap_between_title_and_prompt) },
       (Position){ .x = position.x,
                   .y = position.y + screen->title.size.height + gap_between_title_and_prompt },
-      border_config,
+      (BorderConfig){ .has_border = true, .color = TERM_COLOR_WHITE },
       "");
     printf("position_welcome = %d", position.y);
 }

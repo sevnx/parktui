@@ -7,13 +7,12 @@
 #include "terminal.h"
 
 #define WINDOW_TITLE_MAX_LENGTH 16 // 15 characters + null terminator
+#define WINDOW_BORDER_WIDTH 1
 
 typedef struct {
-    int width;
+    bool has_border;
     TermColor color;
 } BorderConfig;
-
-void border_config_init(BorderConfig* border_config, int width, TermColor color);
 
 typedef struct {
     WINDOW* outer_win;
