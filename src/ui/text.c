@@ -1,13 +1,18 @@
 #include "text.h"
 
+#include "../alloc/arena.h"
 #include <assert.h>
 #include <stdlib.h>
 #include <string.h>
 
-void text_draw(const ParkTuiWindow* window, TextConfig* config, const char* text, ...) {
+void text_draw(
+  Arena* arena, const ParkTuiWindow* window, TextConfig* config, const char* text, ...) {
+    assert(arena != NULL);
     assert(window != NULL);
     assert(text != NULL);
     assert(config != NULL);
+
+    ArenaSnapshotSize snapshot = arena_snapshot(arena);
 
     int x = 0;
     int y = 0;
@@ -24,8 +29,11 @@ void text_draw(const ParkTuiWindow* window, TextConfig* config, const char* text
     }
     va_end(args_copy);
 
-    char* formatted_text = malloc((size_t)(formatted_length + 1));
-    assert(formatted_text != NULL);
+    char* formatted_text = arena_alloc(arena, (size_t)(formatted_length + 1));
+    if (formatted_text == NULL) {
+        fprintf(stderr, "Failed to allocate formatted text\n");
+        exit(EXIT_FAILURE);
+    }
     vsnprintf(formatted_text, (size_t)(formatted_length + 1), text, args);
     va_end(args);
 
@@ -73,6 +81,6 @@ void text_draw(const ParkTuiWindow* window, TextConfig* config, const char* text
     }
 
     mvwprintw(window->content_win, y, x, "%s", formatted_text);
-    free(formatted_text);
+    arena_restore(arena, snapshot);
     wrefresh(window->content_win);
 }

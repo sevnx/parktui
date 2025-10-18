@@ -15,18 +15,19 @@ void error_view_init(ErrorTermSizeView* view, Size size, const char* message) {
     snprintf(view->message, ERROR_VIEW_MESSAGE_MAX_LENGTH, "%s", safe_message);
 }
 
-void error_view_draw(const void* view_ptr) {
+void error_view_draw(Arena* arena, const void* view_ptr) {
     const ErrorTermSizeView* view = (ErrorTermSizeView*)view_ptr;
     window_draw(&view->window);
 
     TextConfig text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
                                            .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
                                            .absolute = { .x = 0, .y = 0 } };
-    text_draw(&view->window, &text_config, "%s", view->message);
+    text_draw(arena, &view->window, &text_config, "%s", view->message);
 }
 
-void error_view_redraw(const void* view_ptr) {
+void error_view_redraw(Arena* arena, const void* view_ptr) {
     (void)view_ptr;
+    (void)arena;
     return;
 }
 

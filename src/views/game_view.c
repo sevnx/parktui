@@ -5,27 +5,22 @@
 #include <stdlib.h>
 #include <string.h>
 
-void game_view_top_bar_init(GameViewTopBar* top_bar,
-                            const char* labels[],
-                            const char* values[],
-                            int section_count,
-                            Size size,
-                            Position start_position);
-
-void game_view_top_bar_update(GameViewTopBar* top_bar, const char* values[]);
 void game_view_clear_content(const GameView* view);
-void game_view_draw_top_bar(const GameViewTopBar* top_bar);
-void game_view_update_middle(const GameView* view);
-void game_view_draw_middle(const GameView* view);
-void game_view_draw_status_bar(const GameView* view);
+void game_view_draw_top_bar(Arena* frame, const GameViewTopBar* top_bar);
+void game_view_update_middle(Arena* frame, const GameView* view);
+void game_view_draw_middle(Arena* frame, const GameView* view);
+void game_view_draw_status_bar(Arena* frame, const GameView* view);
 
-void game_view_init(GameView* view,
-                    const char* top_bar_values[],
-                    Size size,
-                    Position start_position) {
+void game_view_init(
+  Arena* arena, GameView* view, const char* top_bar_values[], Size size, Position start_position) {
     view->count = 0;
-    game_view_top_bar_init(
-      &view->top_bar, top_bar_values, top_bar_values, TOP_BAR_SECTION_COUNT, size, start_position);
+    game_view_top_bar_init(arena,
+                           &view->top_bar,
+                           top_bar_values,
+                           top_bar_values,
+                           TOP_BAR_SECTION_COUNT,
+                           size,
+                           start_position);
 
     // Middle bar
     const int middle_height = size.height - TOP_BAR_HEIGHT - STATUS_BAR_HEIGHT;
@@ -53,29 +48,22 @@ void game_view_cleanup(void* view_ptr) {
     GameView* view = (GameView*)view_ptr;
     for (int i = 0; i < view->top_bar.section_count; i++) {
         window_destroy(&view->top_bar.sections[i]);
-        free(view->top_bar.labels[i]);
-        free(view->top_bar.values[i]);
     }
-    free(view->top_bar.sections);
-    free(view->top_bar.labels);
-    free(view->top_bar.values);
-    view->top_bar.sections = NULL;
-    view->top_bar.section_count = 0;
     window_destroy(&view->middle);
     window_destroy(&view->status_bar);
 }
 
-void game_view_draw(const void* view_ptr) {
+void game_view_draw(Arena* frame, const void* view_ptr) {
     const GameView* view = (GameView*)view_ptr;
     game_view_clear_content(view);
-    game_view_draw_top_bar(&view->top_bar);
-    game_view_draw_middle(view);
-    game_view_draw_status_bar(view);
+    game_view_draw_top_bar(frame, &view->top_bar);
+    game_view_draw_middle(frame, view);
+    game_view_draw_status_bar(frame, view);
 }
 
-void game_view_redraw(const void* view_ptr) {
+void game_view_redraw(Arena* frame, const void* view_ptr) {
     const GameView* view = (GameView*)view_ptr;
-    game_view_update_middle(view);
+    game_view_update_middle(frame, view);
 }
 
 void game_view_handle_input(void* view_ptr, Action* action, bool* needs_redraw, int ch) {
@@ -97,24 +85,33 @@ void game_view_handle_input(void* view_ptr, Action* action, bool* needs_redraw, 
     }
 }
 
-void game_view_top_bar_init(GameViewTopBar* top_bar,
+void game_view_top_bar_init(Arena* arena,
+                            GameViewTopBar* top_bar,
                             const char* labels[],
                             const char* values[],
                             int section_count,
                             Size size,
                             Position start_position) {
     top_bar->section_count = section_count;
-    top_bar->labels = (char**)malloc(section_count * sizeof(char*));
-    top_bar->values = (char**)malloc(section_count * sizeof(char*));
+    top_bar->labels = (char**)arena_alloc(arena, section_count * sizeof(char*));
+    top_bar->values = (char**)arena_alloc(arena, section_count * sizeof(char*));
 
     for (int i = 0; i < section_count; i++) {
-        top_bar->labels[i] = (char*)malloc((strlen(labels[i]) + 1));
-        top_bar->values[i] = (char*)malloc((strlen(values[i]) + 1));
+        top_bar->labels[i] = (char*)arena_alloc(arena, (strlen(labels[i]) + 1));
+        if (top_bar->labels[i] == NULL) {
+            fprintf(stderr, "Failed to allocate label\n");
+            exit(EXIT_FAILURE);
+        }
+        top_bar->values[i] = (char*)arena_alloc(arena, (strlen(values[i]) + 1));
+        if (top_bar->values[i] == NULL) {
+            fprintf(stderr, "Failed to allocate value\n");
+            exit(EXIT_FAILURE);
+        }
         strcpy(top_bar->labels[i], labels[i]);
         strcpy(top_bar->values[i], values[i]);
     }
 
-    top_bar->sections = (ParkTuiWindow*)malloc(section_count * sizeof(ParkTuiWindow));
+    top_bar->sections = (ParkTuiWindow*)arena_alloc(arena, section_count * sizeof(ParkTuiWindow));
 
     int section_width = size.width / section_count;
 
@@ -130,13 +127,7 @@ void game_view_top_bar_init(GameViewTopBar* top_bar,
     }
 }
 
-void game_view_top_bar_update(GameViewTopBar* top_bar, const char* values[]) {
-    for (int i = 0; i < top_bar->section_count; i++) {
-        strcpy(top_bar->values[i], values[i]);
-    }
-}
-
-void game_view_draw_top_bar(const GameViewTopBar* top_bar) {
+void game_view_draw_top_bar(Arena* frame, const GameViewTopBar* top_bar) {
     for (int i = 0; i < top_bar->section_count; i++) {
         window_draw(&top_bar->sections[i]);
         int start_x = (top_bar->sections[i].size.width - 2 - strlen(top_bar->values[i])) / 2;
@@ -144,35 +135,35 @@ void game_view_draw_top_bar(const GameViewTopBar* top_bar) {
         TextConfig text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
                                                .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
                                                .absolute = { .x = 0, .y = 0 } };
-        text_draw(&top_bar->sections[i], &text_config, "%s", top_bar->values[i]);
+        text_draw(frame, &top_bar->sections[i], &text_config, "%s", top_bar->values[i]);
     }
 }
 
-void game_view_update_middle(const GameView* view) {
+void game_view_update_middle(Arena* frame, const GameView* view) {
     wclear(view->middle.content_win);
     TextConfig text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
                                            .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
                                            .absolute = { .x = 0, .y = 0 } };
-    text_draw(&view->middle, &text_config, "%d", view->count);
+    text_draw(frame, &view->middle, &text_config, "%d", view->count);
     wrefresh(view->middle.content_win);
 }
 
-void game_view_draw_middle(const GameView* view) {
+void game_view_draw_middle(Arena* frame, const GameView* view) {
     wclear(view->middle.content_win);
     window_draw(&view->middle);
     TextConfig text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
                                            .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
                                            .absolute = { .x = 0, .y = 0 } };
-    text_draw(&view->middle, &text_config, "%d", view->count);
+    text_draw(frame, &view->middle, &text_config, "%d", view->count);
     wrefresh(view->middle.content_win);
 }
 
-void game_view_draw_status_bar(const GameView* view) {
+void game_view_draw_status_bar(Arena* frame, const GameView* view) {
     window_draw(&view->status_bar);
     TextConfig text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
                                            .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
                                            .absolute = { .x = 0, .y = 0 } };
-    text_draw(&view->status_bar, &text_config, "Status");
+    text_draw(frame, &view->status_bar, &text_config, "Status");
     wrefresh(view->status_bar.content_win);
 }
 
