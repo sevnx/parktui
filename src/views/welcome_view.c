@@ -1,9 +1,10 @@
 #include "welcome_view.h"
+#include "../ui/text.h"
 
 #include <ncurses.h>
+#include <stdbool.h>
 #include <stdio.h>
-
-#include "../ui/text.h"
+#include <string.h>
 
 static const char* welcome_title[] = {
     " /$$$$$$$                     /$$    /$$$$$$$$        /$$",
@@ -26,7 +27,7 @@ static const int welcome_title_count = sizeof(welcome_title) / sizeof(welcome_ti
 static const int welcome_title_height = welcome_title_count;
 static const uint8_t nb_levels = LEVEL_DEATH_SENTENCE + 1;
 
-char* level_to_string(LEVEL level) {
+const char* level_to_string(LEVEL level) {
     switch (level) {
         case LEVEL_NORMAL:
             return "NORMAL";
@@ -37,10 +38,9 @@ char* level_to_string(LEVEL level) {
         case LEVEL_DEATH_SENTENCE:
             return "DEATH SENTENCE";
     }
+    return "";
 }
 void welcome_view_init(WelcomeView* screen, Size size, Position position) {
-    BorderConfig border_config;
-
     const int gap_between_title_and_prompt = 1;
     window_init(
       &screen->title,
@@ -63,19 +63,21 @@ void welcome_view_init(WelcomeView* screen, Size size, Position position) {
                   .y = position.y + size.height - instruction_height -
                        screen->copyright.size.height - gap_between_title_and_prompt -
                        WINDOW_BORDER_WIDTH * 2 },
-      (BorderConfig){ .has_border = true, .color = TERM_COLOR_WHITE },
+      (BorderConfig){ .has_border = false, .color = TERM_COLOR_WHITE },
       "");
 
     window_init(
       &screen->prompt,
       (Size){ .width = size.width,
-              .height = screen->instruction.position.y - (position.y + screen->title.size.height +
-                                                          2 * gap_between_title_and_prompt) },
+              .height = nb_levels * (1 + WINDOW_BORDER_WIDTH * 2) + WINDOW_BORDER_WIDTH * 2 },
       (Position){ .x = position.x,
-                  .y = position.y + screen->title.size.height + gap_between_title_and_prompt },
-      (BorderConfig){ .has_border = true, .color = TERM_COLOR_WHITE },
+                  .y = position.y +
+                       ((screen->instruction.position.y -
+                         (screen->title.size.height + gap_between_title_and_prompt)) -
+                        nb_levels * (1 + WINDOW_BORDER_WIDTH * 2) + WINDOW_BORDER_WIDTH * 2) /
+                         2 },
+      (BorderConfig){ .has_border = false, .color = TERM_COLOR_WHITE },
       "");
-    printf("position_welcome = %d", position.y);
 }
 
 void welcome_view_draw(Arena* arena, const void* view_ptr) {
@@ -97,7 +99,7 @@ void welcome_view_draw(Arena* arena, const void* view_ptr) {
     welcome_view_update_prompt(arena, view_ptr);
 
     // Draw instruction window
-    window_draw(&view->title);
+    window_draw(&view->instruction);
     TextConfig instruction_text_config =
       (TextConfig){ .vertical_alignment = TEXT_VERTICAL_ABSOLUTE,
                     .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
@@ -107,8 +109,8 @@ void welcome_view_draw(Arena* arena, const void* view_ptr) {
         text_draw(arena, &view->instruction, &instruction_text_config, "%s", instruction[i]);
     }
     wrefresh(view->instruction.content_win);
+
     // Draw copyright window
-    //
     window_draw(&view->copyright);
     TextConfig copyright_text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
                                                      .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
@@ -119,22 +121,37 @@ void welcome_view_draw(Arena* arena, const void* view_ptr) {
 void welcome_view_update_prompt(Arena* arena, const void* view_ptr) {
     WelcomeView* view = (WelcomeView*)view_ptr;
     wclear(view->prompt.content_win);
+    wrefresh(view->prompt.content_win);
     TextConfig prompt_text_config =
       (TextConfig){ .vertical_alignment = TEXT_VERTICAL_ABSOLUTE,
                     .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
                     .absolute = { .x = 0,
                                   .y = (view->prompt.content_size.height / 2 - nb_levels / 2) } };
+
+    ParkTuiWindow win;
+    char level_string[view->prompt.size.height];
     for (LEVEL level = 0; level < nb_levels; level++) {
         if (view->level == level) {
-            text_draw(arena, &view->prompt, &prompt_text_config, "> %s <", level_to_string(level));
-            prompt_text_config.absolute.y++;
+            snprintf(level_string, view->prompt.size.width - 8, "> %s <", level_to_string(level));
         } else {
-            text_draw(arena, &view->prompt, &prompt_text_config, "%s", level_to_string(level));
-            prompt_text_config.absolute.y++;
+            snprintf(level_string, view->prompt.size.width - 8, "%s", level_to_string(level));
         }
+        window_init(
+          &win,
+          (Size){ .width = strlen(level_string) + 6 + WINDOW_BORDER_WIDTH * 2,
+                  .height = 1 + WINDOW_BORDER_WIDTH * 2 },
+          (Position){ .x = view->prompt.position.x + view->prompt.size.width / 2 -
+                           (strlen(level_string) + 6 + WINDOW_BORDER_WIDTH * 2) / 2,
+                      .y = view->prompt.position.y + 1 + level * (1 + WINDOW_BORDER_WIDTH * 2) },
+          (BorderConfig){ .has_border = true, .color = TERM_COLOR_WHITE },
+          "");
+        window_draw(&win);
+
+        text_draw(arena, &win, &prompt_text_config, "%s", level_string);
+        prompt_text_config.absolute.y++;
     }
-    wrefresh(view->prompt.content_win);
 }
+
 void welcome_view_redraw(Arena* arena, const void* view_ptr) {
     (void)view_ptr;
     (void)arena;
