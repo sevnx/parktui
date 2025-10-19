@@ -35,7 +35,7 @@ void window_init(ParkTuiWindow* window,
 void window_draw(const ParkTuiWindow* window) {
     if (window->border_config.has_border) {
         assert(window->border_config.color != TERM_COLOR_UNUSED);
-        
+
         wattron(window->outer_win, COLOR_PAIR(window->border_config.color));
         box(window->outer_win, 0, 0);
         wattroff(window->outer_win, COLOR_PAIR(window->border_config.color));
