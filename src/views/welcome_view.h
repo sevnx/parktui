@@ -11,10 +11,10 @@ typedef enum {
 } LEVEL;
 
 typedef struct {
-    ParkTuiWindow title;
-    ParkTuiWindow prompt;
-    ParkTuiWindow instruction;
-    ParkTuiWindow copyright;
+    ParkTuiWindow win_title;
+    ParkTuiWindow win_levels;
+    ParkTuiWindow win_instructions;
+    ParkTuiWindow win_copyright;
     LEVEL level;
 } WelcomeView;
 
@@ -27,5 +27,3 @@ void welcome_view_redraw(Arena* arena, const void* view_ptr);
 void welcome_view_cleanup(void* view_ptr);
 
 void welcome_view_handle_input(void* view_ptr, Action* action, bool* needs_redraw, int ch);
-
-void welcome_view_update_prompt(Arena* arena, const void* view_ptr);
