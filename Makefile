@@ -42,6 +42,7 @@ SOURCES := \
 	views/game_view.c \
 	views/error_view.c \
 	core/game.c \
+	utils/time.c
 
 SOURCES := $(addprefix ${SRC_DIR}/,${SOURCES})
 OBJECTS := $(patsubst ${SRC_DIR}/%.c,${BUILD_DIR}/${OBJDIR}/%.o,${SOURCES})
