@@ -3,16 +3,26 @@
 #include <assert.h>
 #include <ncurses.h>
 #include <stdlib.h>
+#include <unistd.h>
 
 #include "../ui/layout_utils.h"
+#include "../utils/time.h"
 #include "../views/error_view.h"
 #include "../views/game_view.h"
 #include "../views/list.h"
 #include "../views/welcome_view.h"
 #include "action.h"
 
+typedef enum {
+    GAME_LOOP_QUIT,
+    GAME_LOOP_CONTINUE,
+} GameLoopStatus;
+
 void game_screen_switch(Game* game, ViewKind next_screen);
 void game_handle_global_input(Game* game, Action* action, int ch);
+void game_run_loop(Game* game);
+void game_process_frame(Game* game);
+GameLoopStatus game_process_input(Game* game, int ch);
 
 void game_init(Game* game) {
     game->memory.ui_arena = arena_new(UI_ARENA_CAPACITY);
@@ -33,46 +43,11 @@ void game_init(Game* game) {
     }
 
     view_init(game->current, SCREEN_NONE, NULL, NULL, NULL, NULL, NULL);
+    game->config = DEFAULT_GAME_CONFIG;
     game->previous_kind = SCREEN_NONE;
     game->term_size = (Size){ .width = 0, .height = 0 };
-}
-void run_game_loop(Game* game) {
-    Action action;
-    int input_ch;
-    while ((input_ch = getch())) {
-        game_handle_global_input(game, &action, input_ch);
-
-        if (action.tag == ACTION_NOOP) {
-            game->current->handle_input(
-              game->current->view_ptr, &action, &game->current->needs_redraw, input_ch);
-        }
-
-        if (action.tag == ACTION_QUIT) {
-            break;
-        }
-
-        switch (action.tag) {
-            case ACTION_CHANGE_SCREEN:
-                if (action.data.change_screen.screen == SCREEN_NONE) {
-                    fprintf(stderr, "Invalid screen change: SCREEN_NONE\n");
-                    exit(EXIT_FAILURE);
-                }
-
-                game_screen_switch(game, action.data.change_screen.screen);
-                view_draw(game->memory.ui_arena, game->current);
-                break;
-            case ACTION_NOOP:
-                break;
-            case ACTION_QUIT:
-                assert(false);
-                break;
-        }
-
-        if (game->current->needs_redraw) {
-            view_redraw(game->memory.ui_arena, game->current);
-            game->current->needs_redraw = false;
-        }
-    }
+    game->counter = 0;
+    wtimeout(stdscr, 1000 / game->config.frames_per_second);
 }
 
 void game_start(Game* game) {
@@ -87,16 +62,74 @@ void game_start(Game* game) {
 
     view_draw(game->memory.ui_arena, game->current);
 
-    run_game_loop(game);
+    game_run_loop(game);
 }
 
-void game_cleanup(Game* game) {
-    assert(game != NULL);
-    assert(game->current != NULL);
-    assert(game->current->view_ptr != NULL);
+void game_run_loop(Game* game) {
+    int input_ch = ERR;
+    long last_cycle_time = get_time_ms();
+    GameLoopStatus running = GAME_LOOP_CONTINUE;
+    while (running) {
+        long current_time = get_time_ms();
+        input_ch = getch();
+        if (input_ch != ERR) {
+            long elapsed = current_time - last_cycle_time;
+            long remaining = 1000 / game->config.frames_per_second - elapsed;
+            wtimeout(stdscr, remaining > 0 ? remaining : 0);
 
-    game->current->cleanup(game->current->view_ptr);
-    arena_free(game->memory.ui_arena);
+            running = game_process_input(game, input_ch);
+        } else {
+            last_cycle_time = get_time_ms();
+            wtimeout(stdscr, 1000 / game->config.frames_per_second);
+
+            game_process_frame(game);
+        }
+
+        if (game->current->needs_redraw) {
+            view_redraw(game->memory.ui_arena, game->current);
+            game->current->needs_redraw = false;
+        }
+    }
+}
+
+GameLoopStatus game_process_input(Game* game, int ch) {
+    Action action = { .tag = ACTION_NOOP };
+    game_handle_global_input(game, &action, ch);
+
+    if (action.tag == ACTION_NOOP) {
+        game->current->handle_input(
+          game->current->view_ptr, &action, &game->current->needs_redraw, ch);
+    }
+
+    if (action.tag == ACTION_QUIT) {
+        return GAME_LOOP_QUIT;
+    }
+
+    switch (action.tag) {
+        case ACTION_CHANGE_SCREEN:
+            if (action.data.change_screen.screen == SCREEN_NONE) {
+                fprintf(stderr, "Invalid screen change: SCREEN_NONE\n");
+                exit(EXIT_FAILURE);
+            }
+
+            game_screen_switch(game, action.data.change_screen.screen);
+            view_draw(game->memory.ui_arena, game->current);
+            break;
+        case ACTION_NOOP:
+            break;
+        case ACTION_QUIT:
+            assert(false);
+            break;
+    }
+
+    return GAME_LOOP_CONTINUE;
+}
+
+void game_process_frame(Game* game) {
+    if (game->current->screen_kind == SCREEN_GAME) {
+        game->counter++;
+        game->current->needs_redraw = true;
+    }
 }
 
 void game_screen_switch(Game* game, ViewKind next_screen) {
@@ -128,6 +161,7 @@ void game_screen_switch(Game* game, ViewKind next_screen) {
             game_view_init(game->memory.ui_arena,
                            game_screen,
                            top_bar_values,
+                           &game->counter,
                            SCREEN_SIZE,
                            game_screen_position);
 
@@ -209,4 +243,13 @@ void game_handle_global_input(Game* game, Action* action, int ch) {
         default:
             break;
     }
+}
+
+void game_cleanup(Game* game) {
+    assert(game != NULL);
+    assert(game->current != NULL);
+    assert(game->current->view_ptr != NULL);
+
+    game->current->cleanup(game->current->view_ptr);
+    arena_free(game->memory.ui_arena);
 }

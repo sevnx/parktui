@@ -19,19 +19,15 @@ typedef struct {
     GameViewTopBar top_bar;
     ParkTuiWindow middle;
     ParkTuiWindow status_bar;
-    int count;
+    int* count;
 } GameView;
 
-void game_view_top_bar_init(Arena* arena,
-                            GameViewTopBar* top_bar,
-                            const char* labels[],
-                            const char* values[],
-                            int section_count,
-                            Size size,
-                            Position position);
-
-void game_view_init(
-  Arena* arena, GameView* view, const char* top_bar_values[], Size size, Position position);
+void game_view_init(Arena* arena,
+                    GameView* view,
+                    const char* top_bar_values[],
+                    int* count,
+                    Size size,
+                    Position position);
 
 void game_view_cleanup(void* view_ptr);
 
