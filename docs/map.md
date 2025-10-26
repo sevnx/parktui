@@ -4,7 +4,7 @@ Every map in the game is stored in the `resources/maps` directory.
 
 ## Size
 
-Each map is 130 tiles wide and 37 tiles high.
+Each map is 126 tiles wide and 37 tiles high.
 
 ## Structure
 
