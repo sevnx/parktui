@@ -99,4 +99,8 @@ PHONY += format
 format:
 	find src/ -iname '*.c' -o -iname '*.h' | xargs clang-format -i --style=file
 
+PHONY += debug
+debug: clean compile
+	gdb ./${BUILD_DIR}/${TARGET}
+
 .PHONY: ${PHONY}
