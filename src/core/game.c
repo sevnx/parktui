@@ -49,6 +49,8 @@ void game_init(Game* game) {
     game->previous_kind = SCREEN_NONE;
     game->term_size = (Size){ .width = 0, .height = 0 };
     game->counter = 0;
+    game->balance = 1000.0;
+    game->satisfaction = 0.5;
     wtimeout(stdscr, MS_PER_SEC / game->config.frames_per_second);
 }
 
@@ -157,10 +159,16 @@ void game_screen_switch(Game* game, ViewKind next_screen) {
                 exit(EXIT_FAILURE);
             }
 
-            static const char* top_bar_values[] = { "1", "2", "3", "4" };
+            HUDData* hud_data = arena_alloc(game->memory.ui_arena, sizeof(HUDData));
+            hud_data->occupied_places = &game->counter;
+            hud_data->total_places = &game->counter;
+            hud_data->satisfaction = &game->satisfaction;
+            hud_data->balance = &game->balance;
+            hud_data->time = &game->counter;
+
             game_view_init(game->memory.ui_arena,
                            game_screen,
-                           top_bar_values,
+                           hud_data,
                            &game->counter,
                            SCREEN_SIZE,
                            game_screen_position);

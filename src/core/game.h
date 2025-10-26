@@ -21,6 +21,9 @@ typedef struct {
     ViewKind previous_kind;
     // Temporary counter used for initial testing, to be removed later
     int counter;
+    // Temporary values for display in the game
+    double satisfaction;
+    double balance;
 } Game;
 
 void game_init(Game* game);

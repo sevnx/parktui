@@ -4,30 +4,28 @@
 #include "core/action.h"
 #include "ui/window.h"
 
-#define TOP_BAR_SECTION_COUNT 4
-#define TOP_BAR_HEIGHT 3
-#define STATUS_BAR_HEIGHT 3
+/** Data displayed in the HUD. */
+typedef struct {
+    int* occupied_places;
+    int* total_places;
+    /** Satisfaction value (0.0 to 1.0) */
+    double* satisfaction;
+    /** Balance state in dollars */
+    double* balance;
+    /** Time since start in seconds */
+    int* time;
+} HUDData;
 
 typedef struct {
-    ParkTuiWindow* sections;
-    char** labels;
-    char** values;
-    int section_count;
-} GameViewTopBar;
-
-typedef struct {
-    GameViewTopBar top_bar;
+    HUDData* hud_data;
+    ParkTuiWindow hud;
     ParkTuiWindow middle;
     ParkTuiWindow status_bar;
     int* count;
 } GameView;
 
-void game_view_init(Arena* arena,
-                    GameView* view,
-                    const char* top_bar_values[],
-                    int* count,
-                    Size size,
-                    Position position);
+void game_view_init(
+  Arena* arena, GameView* view, HUDData* hud_data, int* count, Size size, Position position);
 
 void game_view_cleanup(void* view_ptr);
 
