@@ -17,9 +17,9 @@ typedef struct {
 
 typedef struct {
     GameViewTopBar top_bar;
+    int count;
     ParkTuiWindow middle;
     ParkTuiWindow status_bar;
-    int count;
 } GameView;
 
 void game_view_top_bar_init(Arena* arena,

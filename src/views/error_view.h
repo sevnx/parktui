@@ -5,11 +5,11 @@
 
 #define ERROR_VIEW_MESSAGE_MAX_LENGTH 100
 typedef struct {
-    ParkTuiWindow window;
     char message[ERROR_VIEW_MESSAGE_MAX_LENGTH];
+    ParkTuiWindow window;
 } ErrorTermSizeView;
 
-void error_view_init(ErrorTermSizeView* view, Size size, const char* message);
+void error_view_init(ErrorTermSizeView* view, Arena* arena, Size size, const char* message);
 
 void error_view_draw(Arena* arena, const void* view_ptr);
 

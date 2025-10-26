@@ -3,6 +3,7 @@
 #include <stdint.h>
 
 typedef enum : uint8_t {
+    TERM_COLOR_TRANSPARENT = 0,
     TERM_COLOR_RED = 1,
     TERM_COLOR_GREEN,
     TERM_COLOR_BLUE,
@@ -10,7 +11,6 @@ typedef enum : uint8_t {
     TERM_COLOR_CYAN,
     TERM_COLOR_MAGENTA,
     TERM_COLOR_WHITE,
-    TERM_COLOR_UNUSED = 255,
 } TermColor;
 
 /**
