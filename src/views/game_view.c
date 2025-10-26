@@ -43,13 +43,17 @@ void game_view_draw_status_bar(Arena* frame, const GameView* view);
 void game_view_update_content(Arena* frame, const GameView* view);
 void game_view_update_hud_content(Arena* frame, const GameView* view);
 
-void game_view_init(
-  Arena* arena, GameView* view, HUDData* hud_data, int* count, Size size, Position start_position) {
-    view->count = count;
+void game_view_init_data(GameView* view, HUDData* hud_data, int* count) {
     view->hud_data = hud_data;
+    view->count = count;
+}
 
-    // HUD bar
-    window_init(&view->hud, arena, size, start_position, "", TOP_BAR_SECTION_COUNT, false);
+void game_view_init_windows(void* view_ptr, Arena* arena, Size size) {
+    GameView* view = (GameView*)view_ptr;
+
+    Position position = get_centered_position(size, SCREEN_SIZE);
+
+    window_init(&view->hud, arena, SCREEN_SIZE, position, "", TOP_BAR_SECTION_COUNT, false);
     for (int i = 0; i < TOP_BAR_SECTION_COUNT; i++) {
         window_add_child(
           &view->hud,
@@ -63,45 +67,41 @@ void game_view_init(
     }
 
     // Middle bar
-    const int middle_height = size.height - TOP_BAR_HEIGHT - STATUS_BAR_HEIGHT;
+    const int middle_height = SCREEN_SIZE.height - TOP_BAR_HEIGHT - STATUS_BAR_HEIGHT;
     window_init(&view->middle,
                 arena,
-                (Size){ .width = size.width, .height = middle_height },
-                (Position){ .x = start_position.x, .y = start_position.y + TOP_BAR_HEIGHT },
+                (Size){ .width = SCREEN_SIZE.width, .height = middle_height },
+                (Position){ .x = position.x, .y = position.y + TOP_BAR_HEIGHT },
                 "",
                 0,
                 false);
 
     // Bottom status bar
-    window_init(
-      &view->status_bar,
-      arena,
-      (Size){ .width = size.width, .height = STATUS_BAR_HEIGHT },
-      (Position){ .x = start_position.x, .y = start_position.y + TOP_BAR_HEIGHT + middle_height },
-      "STATUS",
-      0,
-      true);
+    window_init(&view->status_bar,
+                arena,
+                (Size){ .width = SCREEN_SIZE.width, .height = STATUS_BAR_HEIGHT },
+                (Position){ .x = position.x, .y = position.y + TOP_BAR_HEIGHT + middle_height },
+                "STATUS",
+                0,
+                true);
 }
 
-void game_view_cleanup(void* view_ptr) {
+void game_view_cleanup_windows(void* view_ptr) {
     GameView* view = (GameView*)view_ptr;
     window_destroy(&view->hud);
     window_destroy(&view->middle);
     window_destroy(&view->status_bar);
 }
 
-void game_view_draw(Arena* frame, const void* view_ptr) {
-    const GameView* view = (GameView*)view_ptr;
+void game_view_draw(void* view_ptr, Arena* frame) {
+    const GameView* view = (const GameView*)view_ptr;
 
     game_view_draw_hud_windows(view);
     game_view_draw_status_bar(frame, view);
-
-    game_view_update_hud_content(frame, view);
-    game_view_update_content(frame, view);
 }
 
-void game_view_redraw(Arena* frame, const void* view_ptr) {
-    const GameView* view = (GameView*)view_ptr;
+void game_view_refresh(void* view_ptr, Arena* frame) {
+    const GameView* view = (const GameView*)view_ptr;
 
     game_view_update_hud_content(frame, view);
     game_view_update_content(frame, view);
@@ -130,15 +130,6 @@ void game_view_draw_hud_windows(const GameView* view) {
     for (int i = 0; i < TOP_BAR_SECTION_COUNT; i++) {
         window_draw_border(view->hud.childs[i], (BorderConfig){ .color = TERM_COLOR_WHITE });
     }
-}
-
-void game_view_draw_middle(Arena* frame, const GameView* view) {
-    wclear(view->middle.content_win.win);
-    TextConfig text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
-                                           .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
-                                           .absolute = { .x = 0, .y = 0 } };
-    text_draw(frame, &view->middle, &text_config, "%d", *view->count);
-    wrefresh(view->middle.content_win.win);
 }
 
 void game_view_draw_status_bar(Arena* frame, const GameView* view) {

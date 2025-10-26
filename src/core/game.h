@@ -17,11 +17,8 @@ typedef struct {
     GameConfig config;
     GameMemory memory;
     Size term_size;
-    ParkTuiView* current;
-    ViewKind previous_kind;
-    // Temporary counter used for initial testing, to be removed later
+    ViewStack view_stack;
     int counter;
-    // Temporary values for display in the game
     double satisfaction;
     double balance;
 } Game;

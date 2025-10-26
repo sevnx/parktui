@@ -6,6 +6,8 @@ typedef enum {
     ACTION_NOOP,
     ACTION_QUIT,
     ACTION_CHANGE_SCREEN,
+    ACTION_POP_OVERLAY,
+    ACTION_RESIZE_SCREEN,
 } ActionTag;
 
 typedef union {
@@ -18,6 +20,12 @@ typedef union {
     struct {
         char unused;
     } noop;
+    struct {
+        char unused;
+    } pop_overlay;
+    struct {
+        char unused;
+    } resize_screen;
 } ActionData;
 
 typedef struct {

@@ -38,6 +38,7 @@ SOURCES := \
 	ui/terminal.c \
 	ui/window.c \
 	ui/view.c \
+	ui/view_stack.c \
 	ui/layout_utils.c \
 	ui/text.c \
 	views/welcome_view.c \

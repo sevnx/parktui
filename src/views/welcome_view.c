@@ -6,8 +6,9 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <stdio.h>
 #include <string.h>
+
+#include "../ui/layout_utils.h"
 
 static const char* WELCOME_TITLE[] = {
     " /$$$$$$$                     /$$    /$$$$$$$$        /$$",
@@ -27,9 +28,6 @@ static const uint8_t NB_LEVELS = LEVEL_DEATH_SENTENCE + 1; // Last enum item + 1
 static const char* LEVEL_SELECTED_FORMAT = " > %s < ";
 static const int LEVEL_SELECTED_FORMAT_LENGHT = 6;
 
-void welcome_view_init_levels(Arena* arena, void* view_ptr);
-void welcome_view_draw_levels(Arena* arena, const void* view_ptr);
-
 const char* level_to_string(LEVEL level) {
     switch (level) {
         case LEVEL_NORMAL:
@@ -45,91 +43,63 @@ const char* level_to_string(LEVEL level) {
     }
 }
 
-void welcome_view_init(WelcomeView* view, Arena* arena, Size size, Position position) {
-    const int gap_between_title_and_prompt = 1;
+void welcome_view_init_data(WelcomeView* view) {
+    view->level = LEVEL_NORMAL;
+}
 
-    // Sticky on top
+void welcome_view_init_windows(void* view_ptr, Arena* arena, Size size) {
+    const int GAP_BETWEEN_TITLE_AND_PROMPT = 1;
+
+    WelcomeView* view = (WelcomeView*)view_ptr;
+    Position position = get_centered_position(size, SCREEN_SIZE);
+
+    // TITLE SECTION | STICK TO TOP
     window_init(
       &view->title,
       arena,
-      (Size){ .width = size.width, .height = WELCOME_TITLE_LINES + WINDOW_BORDER_WIDTH * 2 },
+      (Size){ .width = SCREEN_SIZE.width, .height = WELCOME_TITLE_LINES + WINDOW_BORDER_WIDTH * 2 },
       (Position){ .x = position.x, .y = position.y },
       "",
       0,
       false);
 
-    // Sticky under the title
+    // INSTRUCTIONS SECTION | STICK UNDER THE TITLE
     window_init(&view->instructions,
                 arena,
-                (Size){ .width = size.width, .height = 1 + WINDOW_BORDER_WIDTH * 2 },
+                (Size){ .width = SCREEN_SIZE.width, .height = 1 + WINDOW_BORDER_WIDTH * 2 },
                 (Position){ .x = position.x,
                             .y = view->title.outer_win.position.y +
-                                 view->title.outer_win.size.height + gap_between_title_and_prompt },
+                                 view->title.outer_win.size.height + GAP_BETWEEN_TITLE_AND_PROMPT },
                 "",
                 0,
                 false);
 
-    // Sticky on below
+    // COPYRIGHT SECTION | STICK TO BOTTOM
     window_init(
       &view->copyright,
       arena,
-      (Size){ .width = size.width, .height = 1 + WINDOW_BORDER_WIDTH * 2 },
-      (Position){ .x = position.x, .y = position.y + size.height - 1 - WINDOW_BORDER_WIDTH * 2 },
+      (Size){ .width = SCREEN_SIZE.width, .height = 1 + WINDOW_BORDER_WIDTH * 2 },
+      (Position){ .x = position.x, .y = position.y + SCREEN_SIZE.height - 1 - WINDOW_BORDER_WIDTH * 2 },
       "",
       0,
       true);
 
-    // Take remaining's space
+    // LEVELS SECTION | REMAINING SPACE
     window_init(
       &view->levels,
       arena,
       (Size){
-        .width = size.width,
+        .width = SCREEN_SIZE.width,
         .height = view->copyright.outer_win.position.y -
                   (view->instructions.outer_win.position.y +
-                   view->instructions.outer_win.size.height + gap_between_title_and_prompt),
+                   view->instructions.outer_win.size.height + GAP_BETWEEN_TITLE_AND_PROMPT),
       },
       (Position){ .x = position.x,
                   .y = view->instructions.outer_win.position.y +
-                       view->instructions.outer_win.size.height + gap_between_title_and_prompt },
+                       view->instructions.outer_win.size.height + GAP_BETWEEN_TITLE_AND_PROMPT },
       "",
       NB_LEVELS,
       false);
-    welcome_view_init_levels(arena, view);
-}
-
-void welcome_view_draw(Arena* arena, const void* view_ptr) {
-    const WelcomeView* view = (const WelcomeView*)view_ptr;
-
-    // Draw title window
-    TextConfig title_text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_ABSOLUTE,
-                                                 .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
-                                                 .absolute = { .x = 0, .y = 0 } };
-    for (uint16_t i = 0; i < WELCOME_TITLE_LINES; i++) {
-        title_text_config.absolute.y = i;
-        text_draw(arena, &view->title, &title_text_config, "%s", WELCOME_TITLE[i]);
-    }
-
-    // Draw levels window
-    welcome_view_draw_levels(arena, view_ptr);
-
-    // Draw instruction window
-    TextConfig instruction_text_config =
-      (TextConfig){ .vertical_alignment = TEXT_VERTICAL_ABSOLUTE,
-                    .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
-                    .absolute = { .x = 0, .y = 0 } };
-    text_draw(arena, &view->instructions, &instruction_text_config, "%s", INSTRUCTION);
-
-    // Draw copyright window
-    window_draw_border(&view->copyright, (BorderConfig){ .color = TERM_COLOR_WHITE });
-    TextConfig copyright_text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
-                                                     .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
-                                                     .absolute = { .x = 0, .y = 0 } };
-    text_draw(arena, &view->copyright, &copyright_text_config, "%s", COPYRIGHT);
-}
-
-void welcome_view_init_levels(Arena* arena, void* view_ptr) {
-    WelcomeView* view = (WelcomeView*)view_ptr;
 
     unsigned short int max = 0;
     for (LEVEL level = 0; level < NB_LEVELS; level++) {
@@ -153,7 +123,34 @@ void welcome_view_init_levels(Arena* arena, void* view_ptr) {
     }
 }
 
-void welcome_view_draw_levels(Arena* arena, const void* view_ptr) {
+void welcome_view_draw(void* view_ptr, Arena* frame) {
+    const WelcomeView* view = (const WelcomeView*)view_ptr;
+
+    // Draw title window
+    TextConfig title_text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_ABSOLUTE,
+                                                 .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
+                                                 .absolute = { .x = 0, .y = 0 } };
+    for (uint16_t i = 0; i < WELCOME_TITLE_LINES; i++) {
+        title_text_config.absolute.y = i;
+        text_draw(frame, &view->title, &title_text_config, "%s", WELCOME_TITLE[i]);
+    }
+
+    // Draw instruction window
+    TextConfig instruction_text_config =
+      (TextConfig){ .vertical_alignment = TEXT_VERTICAL_ABSOLUTE,
+                    .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
+                    .absolute = { .x = 0, .y = 0 } };
+    text_draw(frame, &view->instructions, &instruction_text_config, "%s", INSTRUCTION);
+
+    // Draw copyright window
+    window_draw_border(&view->copyright, (BorderConfig){ .color = TERM_COLOR_WHITE });
+    TextConfig copyright_text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
+                                                     .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
+                                                     .absolute = { .x = 0, .y = 0 } };
+    text_draw(frame, &view->copyright, &copyright_text_config, "%s", COPYRIGHT);
+}
+
+void welcome_view_refresh(void* view_ptr, Arena* frame) {
     const WelcomeView* view = (const WelcomeView*)view_ptr;
     TextConfig prompt_text_config = (TextConfig){
         .vertical_alignment = TEXT_VERTICAL_ABSOLUTE,
@@ -161,9 +158,9 @@ void welcome_view_draw_levels(Arena* arena, const void* view_ptr) {
         .absolute = { .x = 0, .y = (view->levels.content_win.size.height / 2 - NB_LEVELS / 2) }
     };
 
-    ArenaSnapshotSize snapshot = arena_snapshot(arena);
+    ArenaSnapshotSize snapshot = arena_snapshot(frame);
     char* level_string = arena_alloc(
-      arena, (size_t)(view->levels.outer_win.size.width - LEVEL_SELECTED_FORMAT_LENGHT));
+      frame, (size_t)(view->levels.outer_win.size.width - LEVEL_SELECTED_FORMAT_LENGHT));
     bool selected;
     for (int child = 0; child < NB_LEVELS; child++) {
         if (view->level == child) {
@@ -189,18 +186,13 @@ void welcome_view_draw_levels(Arena* arena, const void* view_ptr) {
         window_draw_border(
           view->levels.childs[child],
           (BorderConfig){ .color = (selected) ? TERM_COLOR_MAGENTA : TERM_COLOR_WHITE });
-        text_draw(arena, view->levels.childs[child], &prompt_text_config, "%s", level_string);
+        text_draw(frame, view->levels.childs[child], &prompt_text_config, "%s", level_string);
         prompt_text_config.absolute.y++;
     }
-    arena_restore(arena, snapshot);
+    arena_restore(frame, snapshot);
 }
 
-void welcome_view_redraw(Arena* arena, const void* view_ptr) {
-    welcome_view_draw_levels(arena, view_ptr);
-    return;
-}
-
-void welcome_view_cleanup(void* view_ptr) {
+void welcome_view_cleanup_windows(void* view_ptr) {
     WelcomeView* view = (WelcomeView*)view_ptr;
     window_destroy(&view->title);
     window_destroy(&view->instructions);
