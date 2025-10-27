@@ -29,10 +29,6 @@ static const uint8_t NB_LEVELS = LEVEL_DEATH_SENTENCE + 1; // Last enum item + 1
 static const char* LEVEL_SELECTED_FORMAT = " > %s < ";
 static const int LEVEL_SELECTED_FORMAT_LENGHT = 6;
 
-// CONFIG
-// Will be override by the configuration
-static const bool LEVEL_LOOP = false;
-
 void welcome_view_init_levels(Arena* arena, void* view_ptr);
 void welcome_view_draw_levels(Arena* arena, const void* view_ptr);
 
@@ -56,7 +52,7 @@ void welcome_view_init(WelcomeView* view, Arena* arena, Size size, Position posi
 
     // Sticky on top
     window_init(
-      &view->win_title,
+      &view->title,
       arena,
       (Size){ .width = size.width, .height = WELCOME_TITLE_LINES + WINDOW_BORDER_WIDTH * 2 },
       (Position){ .x = position.x, .y = position.y },
@@ -66,19 +62,19 @@ void welcome_view_init(WelcomeView* view, Arena* arena, Size size, Position posi
 
     // Sticky under the title
     window_init(
-      &view->win_instructions,
+      &view->instructions,
       arena,
       (Size){ .width = size.width, .height = INSTRUCTION_LINES + WINDOW_BORDER_WIDTH * 2 },
       (Position){ .x = position.x,
-                  .y = view->win_title.outer_win.position.y +
-                       view->win_title.outer_win.size.height + gap_between_title_and_prompt },
+                  .y = view->title.outer_win.position.y + view->title.outer_win.size.height +
+                       gap_between_title_and_prompt },
       "",
       0,
       false);
 
     // Sticky on below
     window_init(
-      &view->win_copyright,
+      &view->copyright,
       arena,
       (Size){ .width = size.width, .height = 1 + WINDOW_BORDER_WIDTH * 2 },
       (Position){ .x = position.x, .y = position.y + size.height - 1 - WINDOW_BORDER_WIDTH * 2 },
@@ -88,17 +84,17 @@ void welcome_view_init(WelcomeView* view, Arena* arena, Size size, Position posi
 
     // Take remaining's space
     window_init(
-      &view->win_levels,
+      &view->levels,
       arena,
-      (Size){ .width = size.width,
-              .height = NB_LEVELS * (1 + WINDOW_BORDER_WIDTH * 2) + WINDOW_BORDER_WIDTH * 2 },
-      (Position){
-        .x = position.x,
-        .y = position.y +
-             ((view->win_copyright.outer_win.position.y - (view->win_title.outer_win.size.height)) -
-              NB_LEVELS * (1 + WINDOW_BORDER_WIDTH * 2) + WINDOW_BORDER_WIDTH * 2) /
-               2 +
-             gap_between_title_and_prompt },
+      (Size){
+        .width = size.width,
+        .height = view->copyright.outer_win.position.y -
+                  (view->instructions.outer_win.position.y +
+                   view->instructions.outer_win.size.height + gap_between_title_and_prompt),
+      },
+      (Position){ .x = position.x,
+                  .y = view->instructions.outer_win.position.y +
+                       view->instructions.outer_win.size.height + gap_between_title_and_prompt },
       "",
       NB_LEVELS,
       false);
@@ -109,36 +105,33 @@ void welcome_view_draw(Arena* arena, const void* view_ptr) {
     const WelcomeView* view = (const WelcomeView*)view_ptr;
 
     // Draw title window
-    window_draw_border(&view->win_title, (BorderConfig){ .color = TERM_COLOR_TRANSPARENT });
     TextConfig title_text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_ABSOLUTE,
                                                  .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
                                                  .absolute = { .x = 0, .y = 0 } };
     for (uint16_t i = 0; i < WELCOME_TITLE_LINES; i++) {
         title_text_config.absolute.y = i;
-        text_draw(arena, &view->win_title, &title_text_config, "%s", WELCOME_TITLE[i]);
+        text_draw(arena, &view->title, &title_text_config, "%s", WELCOME_TITLE[i]);
     }
 
     // Draw levels window
-    window_draw_border(&view->win_levels, (BorderConfig){ .color = TERM_COLOR_WHITE });
     welcome_view_draw_levels(arena, view_ptr);
 
     // Draw instruction window
-    window_draw_border(&view->win_instructions, (BorderConfig){ .color = TERM_COLOR_TRANSPARENT });
     TextConfig instruction_text_config =
       (TextConfig){ .vertical_alignment = TEXT_VERTICAL_ABSOLUTE,
                     .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
                     .absolute = { .x = 0, .y = 0 } };
     for (uint16_t i = 0; i < INSTRUCTION_LINES; i++) {
         instruction_text_config.absolute.y = i;
-        text_draw(arena, &view->win_instructions, &instruction_text_config, "%s", INSTRUCTION[i]);
+        text_draw(arena, &view->instructions, &instruction_text_config, "%s", INSTRUCTION[i]);
     }
 
     // Draw copyright window
-    window_draw_border(&view->win_copyright, (BorderConfig){ .color = TERM_COLOR_WHITE });
+    window_draw_border(&view->copyright, (BorderConfig){ .color = TERM_COLOR_WHITE });
     TextConfig copyright_text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
                                                      .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
                                                      .absolute = { .x = 0, .y = 0 } };
-    text_draw(arena, &view->win_copyright, &copyright_text_config, "%s", COPYRIGHT);
+    text_draw(arena, &view->copyright, &copyright_text_config, "%s", COPYRIGHT);
 }
 
 void welcome_view_init_levels(Arena* arena, void* view_ptr) {
@@ -149,15 +142,17 @@ void welcome_view_init_levels(Arena* arena, void* view_ptr) {
         max = MAX(max, strlen(level_to_string(level)));
     }
 
+    int start_level =
+      (view->levels.outer_win.size.height - NB_LEVELS * (1 + WINDOW_BORDER_WIDTH * 2)) / 2;
     for (LEVEL level = 0; level < NB_LEVELS; level++) {
         window_add_child(
-          &view->win_levels,
+          &view->levels,
           arena,
           (Size){ .width = max + LEVEL_SELECTED_FORMAT_LENGHT + WINDOW_BORDER_WIDTH * 2,
                   .height = 1 + WINDOW_BORDER_WIDTH * 2 },
-          (Position){ .x = view->win_levels.content_win.size.width / 2 -
+          (Position){ .x = view->levels.content_win.size.width / 2 -
                            (max + LEVEL_SELECTED_FORMAT_LENGHT + WINDOW_BORDER_WIDTH * 2) / 2,
-                      .y = level * (1 + WINDOW_BORDER_WIDTH * 2) },
+                      .y = start_level + level * (1 + WINDOW_BORDER_WIDTH * 2) },
           "",
           0,
           true);
@@ -169,33 +164,34 @@ void welcome_view_draw_levels(Arena* arena, const void* view_ptr) {
     TextConfig prompt_text_config = (TextConfig){
         .vertical_alignment = TEXT_VERTICAL_ABSOLUTE,
         .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
-        .absolute = { .x = 0, .y = (view->win_levels.content_win.size.height / 2 - NB_LEVELS / 2) }
+        .absolute = { .x = 0, .y = (view->levels.content_win.size.height / 2 - NB_LEVELS / 2) }
     };
-    char level_string[view->win_levels.outer_win.size.width];
-    bool has_border;
+
+    char level_string[view->levels.outer_win.size.width];
+    bool selected;
     for (int child = 0; child < NB_LEVELS; child++) {
         if (view->level == child) {
-            has_border = false;
+            selected = true;
             snprintf(level_string,
-                     view->win_levels.outer_win.size.width - LEVEL_SELECTED_FORMAT_LENGHT -
+                     view->levels.outer_win.size.width - LEVEL_SELECTED_FORMAT_LENGHT -
                        WINDOW_BORDER_WIDTH * 2,
                      LEVEL_SELECTED_FORMAT,
                      level_to_string(child));
         } else {
-            has_border = true;
-            snprintf(level_string,
-                     view->win_levels.outer_win.size.width - 8,
-                     "%s",
-                     level_to_string(child));
+            selected = false;
+            snprintf(
+              level_string, view->levels.outer_win.size.width - 8, "%s", level_to_string(child));
         }
-        wclear(view->win_levels.childs[child]->content_win.win);
-        wclear(view->win_levels.childs[child]->outer_win.win);
-        wrefresh(view->win_levels.childs[child]->content_win.win);
-        wrefresh(view->win_levels.childs[child]->outer_win.win);
+
+        wclear(view->levels.childs[child]->content_win.win);
+        wclear(view->levels.childs[child]->outer_win.win);
+        wrefresh(view->levels.childs[child]->content_win.win);
+        wrefresh(view->levels.childs[child]->outer_win.win);
+
         window_draw_border(
-          view->win_levels.childs[child],
-          (BorderConfig){ .color = (has_border) ? TERM_COLOR_WHITE : TERM_COLOR_TRANSPARENT });
-        text_draw(arena, view->win_levels.childs[child], &prompt_text_config, "%s", level_string);
+          view->levels.childs[child],
+          (BorderConfig){ .color = (selected) ? TERM_COLOR_MAGENTA : TERM_COLOR_WHITE });
+        text_draw(arena, view->levels.childs[child], &prompt_text_config, "%s", level_string);
         prompt_text_config.absolute.y++;
     }
 }
@@ -207,10 +203,10 @@ void welcome_view_redraw(Arena* arena, const void* view_ptr) {
 
 void welcome_view_cleanup(void* view_ptr) {
     WelcomeView* view = (WelcomeView*)view_ptr;
-    window_destroy(&view->win_title);
-    window_destroy(&view->win_instructions);
-    window_destroy(&view->win_levels);
-    window_destroy(&view->win_copyright);
+    window_destroy(&view->title);
+    window_destroy(&view->instructions);
+    window_destroy(&view->levels);
+    window_destroy(&view->copyright);
 }
 
 void welcome_view_handle_input(void* view_ptr, Action* action, bool* needs_redraw, int ch) {
@@ -227,9 +223,7 @@ void welcome_view_handle_input(void* view_ptr, Action* action, bool* needs_redra
         case KEY_DOWN:
         case 'j':
         case 'l':
-            if (LEVEL_LOOP) {
-                view->level = ++view->level % NB_LEVELS;
-            } else if (view->level < NB_LEVELS - 1) {
+            if (view->level < NB_LEVELS - 1) {
                 view->level++;
             }
             *needs_redraw = true;
@@ -238,9 +232,7 @@ void welcome_view_handle_input(void* view_ptr, Action* action, bool* needs_redra
         case KEY_UP:
         case 'k':
         case 'h':
-            if (LEVEL_LOOP) {
-                view->level = --view->level % NB_LEVELS;
-            } else if (view->level > 0) {
+            if (view->level > 0) {
                 view->level--;
             }
             *needs_redraw = true;

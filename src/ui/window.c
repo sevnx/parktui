@@ -53,35 +53,31 @@ void window_add_child(ParkTuiWindow* parent,
     }
 
     parent->childs[parent->nb_child] = arena_alloc(arena, sizeof(ParkTuiWindow));
-    parent->childs[parent->nb_child]->outer_win.size = size;
-    parent->childs[parent->nb_child]->outer_win.position = position;
-    parent->childs[parent->nb_child]->outer_win.win =
+    ParkTuiWindow* child = parent->childs[parent->nb_child];
+    child->outer_win.size = size;
+    child->outer_win.position = position;
+    child->outer_win.win =
       derwin(parent->content_win.win, size.height, size.width, position.y, position.x);
 
-    parent->childs[parent->nb_child]->content_win.position =
-      (Position){ .x = WINDOW_BORDER_WIDTH, .y = WINDOW_BORDER_WIDTH };
-    parent->childs[parent->nb_child]->content_win.size =
-      (Size){ .width = size.width - 2 * WINDOW_BORDER_WIDTH,
-              .height = size.height - 2 * WINDOW_BORDER_WIDTH };
-    parent->childs[parent->nb_child]->content_win.win =
-      derwin(parent->childs[parent->nb_child]->outer_win.win,
-             parent->childs[parent->nb_child]->content_win.size.height,
-             parent->childs[parent->nb_child]->content_win.size.width,
-             parent->childs[parent->nb_child]->content_win.position.y,
-             parent->childs[parent->nb_child]->content_win.position.x);
+    child->content_win.position = (Position){ .x = WINDOW_BORDER_WIDTH, .y = WINDOW_BORDER_WIDTH };
+    child->content_win.size = (Size){ .width = size.width - 2 * WINDOW_BORDER_WIDTH,
+                                      .height = size.height - 2 * WINDOW_BORDER_WIDTH };
+    child->content_win.win = derwin(child->outer_win.win,
+                                    child->content_win.size.height,
+                                    child->content_win.size.width,
+                                    child->content_win.position.y,
+                                    child->content_win.position.x);
 
-    snprintf(
-      parent->childs[parent->nb_child]->title, WINDOW_TITLE_MAX_LENGTH, "%s", title ? title : "");
+    snprintf(child->title, WINDOW_TITLE_MAX_LENGTH, "%s", title ? title : "");
 
-    parent->childs[parent->nb_child]->nb_child = 0;
-    parent->childs[parent->nb_child]->max_childs = max_childs;
+    child->nb_child = 0;
+    child->max_childs = max_childs;
 
-    parent->childs[parent->nb_child]->childs =
-      arena_alloc(arena, sizeof(ParkTuiWindow*) * max_childs);
-    for (int child = 0; child < max_childs; child++) {
-        parent->childs[parent->nb_child]->childs[child] = NULL;
+    child->childs = arena_alloc(arena, sizeof(ParkTuiWindow*) * max_childs);
+    for (int c = 0; c < max_childs; c++) {
+        child->childs[c] = NULL;
     }
-    parent->childs[parent->nb_child]->has_border_padding = has_border_padding;
+    child->has_border_padding = has_border_padding;
     parent->nb_child++;
 }
 

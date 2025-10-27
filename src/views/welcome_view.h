@@ -11,10 +11,10 @@ typedef enum {
 } LEVEL;
 
 typedef struct {
-    ParkTuiWindow win_title;
-    ParkTuiWindow win_levels;
-    ParkTuiWindow win_instructions;
-    ParkTuiWindow win_copyright;
+    ParkTuiWindow title;
+    ParkTuiWindow levels;
+    ParkTuiWindow instructions;
+    ParkTuiWindow copyright;
     LEVEL level;
 } WelcomeView;
 
