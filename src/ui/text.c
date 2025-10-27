@@ -45,22 +45,22 @@ void text_draw(
             y = 0;
             break;
         case TEXT_VERTICAL_CENTER:
-            y = window->content_size.height / 2;
+            y = window->content_win.size.height / 2;
             break;
         case TEXT_VERTICAL_BOTTOM:
-            y = window->content_size.height - 1;
+            y = window->content_win.size.height - 1;
             break;
     }
 
     switch (config->horizontal_alignment) {
         case TEXT_HORIZONTAL_CENTER:
-            x = (window->content_size.width) / 2 - strlen(formatted_text) / 2;
+            x = (window->content_win.size.width) / 2 - strlen(formatted_text) / 2;
             break;
         case TEXT_HORIZONTAL_LEFT:
             x = 0;
             break;
         case TEXT_HORIZONTAL_RIGHT:
-            x = window->content_size.width - strlen(formatted_text);
+            x = window->content_win.size.width - strlen(formatted_text);
             break;
         case TEXT_HORIZONTAL_ABSOLUTE:
             x = config->absolute.x;
@@ -73,14 +73,14 @@ void text_draw(
     if (y < 0) {
         y = 0;
     }
-    if (x >= window->content_size.width) {
-        x = window->content_size.width - 1;
+    if (x >= window->content_win.size.width) {
+        x = window->content_win.size.width - 1;
     }
-    if (y >= window->content_size.height) {
-        y = window->content_size.height - 1;
+    if (y >= window->content_win.size.height) {
+        y = window->content_win.size.height - 1;
     }
 
-    mvwprintw(window->content_win, y, x, "%s", formatted_text);
+    mvwprintw(window->content_win.win, y, x, "%s", formatted_text);
     arena_restore(arena, snapshot);
-    wrefresh(window->content_win);
+    wrefresh(window->content_win.win);
 }

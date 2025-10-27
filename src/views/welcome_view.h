@@ -3,13 +3,22 @@
 #include "../ui/view.h"
 #include "../ui/window.h"
 
+typedef enum {
+    LEVEL_NORMAL,
+    LEVEL_NIGHTMARE,
+    LEVEL_HELL,
+    LEVEL_DEATH_SENTENCE,
+} LEVEL;
+
 typedef struct {
     ParkTuiWindow title;
-    ParkTuiWindow prompt;
+    ParkTuiWindow levels;
+    ParkTuiWindow instructions;
     ParkTuiWindow copyright;
+    LEVEL level;
 } WelcomeView;
 
-void welcome_view_init(WelcomeView* screen, Size size, Position position);
+void welcome_view_init(WelcomeView* screen, Arena* arena, Size size, Position position);
 
 void welcome_view_draw(Arena* arena, const void* view_ptr);
 

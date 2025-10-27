@@ -1,36 +1,56 @@
 #pragma once
 
 #include <ncurses.h>
+#include <stdint.h>
 
-#include "position.h"
-#include "size.h"
+#include "../alloc/arena.h"
+#include "../shared/position.h"
+#include "../shared/size.h"
 #include "terminal.h"
 
 #define WINDOW_TITLE_MAX_LENGTH 16 // 15 characters + null terminator
+#define WINDOW_BORDER_WIDTH 1
 
 typedef struct {
-    int width;
     TermColor color;
 } BorderConfig;
 
-void border_config_init(BorderConfig* border_config, int width, TermColor color);
-
 typedef struct {
-    WINDOW* outer_win;
-    WINDOW* content_win;
     Position position;
-    Size content_size;
     Size size;
+    WINDOW* win;
+} ParkTuiInnerWindow;
+
+typedef struct ParkTuiWindow ParkTuiWindow;
+
+// After discutions, Dynamic tree for adding childs with hierachy system
+// isn't usefull and mandatory. Now we initialize the number of child when create a parent.
+typedef struct ParkTuiWindow {
+    ParkTuiInnerWindow outer_win;
+    ParkTuiInnerWindow content_win;
     char title[WINDOW_TITLE_MAX_LENGTH];
-    BorderConfig border_config;
+    uint8_t nb_child;
+    uint8_t max_childs;
+    ParkTuiWindow** childs;
+    bool has_border_padding;
 } ParkTuiWindow;
 
 void window_init(ParkTuiWindow* window,
+                 Arena* arena,
                  Size size,
                  Position position,
-                 BorderConfig border_config,
-                 const char* title);
+                 const char* title,
+                 unsigned int max_childs,
+                 bool has_border_padding);
 
-void window_draw(const ParkTuiWindow* window);
+void window_draw_border(const ParkTuiWindow* window, BorderConfig border_config);
 
 void window_destroy(ParkTuiWindow* window);
+
+void window_add_child(ParkTuiWindow* parent,
+                      Arena* arena,
+                      Size size,
+                      Position position,
+                      const char* title,
+                      unsigned int max_childs,
+                      bool has_border_padding);

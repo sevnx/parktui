@@ -9,7 +9,7 @@ typedef struct {
     char message[ERROR_VIEW_MESSAGE_MAX_LENGTH];
 } ErrorTermSizeView;
 
-void error_view_init(ErrorTermSizeView* view, Size size, const char* message);
+void error_view_init(ErrorTermSizeView* view, Arena* arena, Size size, const char* message);
 
 void error_view_draw(Arena* arena, const void* view_ptr);
 

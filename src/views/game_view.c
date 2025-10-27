@@ -24,24 +24,24 @@ void game_view_init(
 
     // Middle bar
     const int middle_height = size.height - TOP_BAR_HEIGHT - STATUS_BAR_HEIGHT;
-    BorderConfig middle_border_config;
-    border_config_init(&middle_border_config, 0, TERM_COLOR_WHITE);
 
     window_init(&view->middle,
+                arena,
                 (Size){ .width = size.width, .height = middle_height },
                 (Position){ .x = start_position.x, .y = start_position.y + TOP_BAR_HEIGHT },
-                middle_border_config,
-                "");
+                "",
+                0,
+                false);
 
     // Bottom status bar
-    BorderConfig bottom_border_config;
-    border_config_init(&bottom_border_config, 1, TERM_COLOR_WHITE);
     window_init(
       &view->status_bar,
+      arena,
       (Size){ .width = size.width, .height = STATUS_BAR_HEIGHT },
       (Position){ .x = start_position.x, .y = start_position.y + TOP_BAR_HEIGHT + middle_height },
-      bottom_border_config,
-      "STATUS");
+      "STATUS",
+      0,
+      true);
 }
 
 void game_view_cleanup(void* view_ptr) {
@@ -117,20 +117,21 @@ void game_view_top_bar_init(Arena* arena,
 
     for (int i = 0; i < section_count; i++) {
         int x_pos = start_position.x + (i * section_width);
-        BorderConfig border_config;
-        border_config_init(&border_config, 1, TERM_COLOR_WHITE);
         window_init(&top_bar->sections[i],
+                    arena,
                     (Size){ .width = section_width, .height = TOP_BAR_HEIGHT },
                     (Position){ .x = x_pos, .y = start_position.y },
-                    border_config,
-                    top_bar->labels[i]);
+                    top_bar->labels[i],
+                    0,
+                    true);
     }
 }
 
 void game_view_draw_top_bar(Arena* frame, const GameViewTopBar* top_bar) {
     for (int i = 0; i < top_bar->section_count; i++) {
-        window_draw(&top_bar->sections[i]);
-        int start_x = (top_bar->sections[i].size.width - 2 - strlen(top_bar->values[i])) / 2;
+        window_draw_border(&top_bar->sections[i], (BorderConfig){ .color = TERM_COLOR_WHITE });
+        int start_x =
+          (top_bar->sections[i].outer_win.size.width - 2 - strlen(top_bar->values[i])) / 2;
 
         TextConfig text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
                                                .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
@@ -140,34 +141,34 @@ void game_view_draw_top_bar(Arena* frame, const GameViewTopBar* top_bar) {
 }
 
 void game_view_update_middle(Arena* frame, const GameView* view) {
-    wclear(view->middle.content_win);
+    wclear(view->middle.content_win.win);
     TextConfig text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
                                            .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
                                            .absolute = { .x = 0, .y = 0 } };
     text_draw(frame, &view->middle, &text_config, "%d", view->count);
-    wrefresh(view->middle.content_win);
+    wrefresh(view->middle.content_win.win);
 }
 
 void game_view_draw_middle(Arena* frame, const GameView* view) {
-    wclear(view->middle.content_win);
-    window_draw(&view->middle);
+    wclear(view->middle.content_win.win);
+    window_draw_border(&view->middle, (BorderConfig){ .color = TERM_COLOR_TRANSPARENT });
     TextConfig text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
                                            .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
                                            .absolute = { .x = 0, .y = 0 } };
     text_draw(frame, &view->middle, &text_config, "%d", view->count);
-    wrefresh(view->middle.content_win);
+    wrefresh(view->middle.content_win.win);
 }
 
 void game_view_draw_status_bar(Arena* frame, const GameView* view) {
-    window_draw(&view->status_bar);
+    window_draw_border(&view->status_bar, (BorderConfig){ .color = TERM_COLOR_WHITE });
     TextConfig text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
                                            .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
                                            .absolute = { .x = 0, .y = 0 } };
     text_draw(frame, &view->status_bar, &text_config, "Status");
-    wrefresh(view->status_bar.content_win);
+    wrefresh(view->status_bar.content_win.win);
 }
 
 void game_view_clear_content(const GameView* view) {
-    wclear(view->middle.content_win);
-    wrefresh(view->middle.content_win);
+    wclear(view->middle.content_win.win);
+    wrefresh(view->middle.content_win.win);
 }

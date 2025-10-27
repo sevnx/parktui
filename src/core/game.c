@@ -148,7 +148,8 @@ void game_screen_switch(Game* game, ViewKind next_screen) {
                 exit(EXIT_FAILURE);
             }
 
-            welcome_view_init(welcome_screen, SCREEN_SIZE, welcome_screen_position);
+            welcome_view_init(
+              welcome_screen, game->memory.ui_arena, SCREEN_SIZE, welcome_screen_position);
 
             view_init(game->current,
                       next_screen,
@@ -174,7 +175,8 @@ void game_screen_switch(Game* game, ViewKind next_screen) {
                      game->term_size.height,
                      SCREEN_SIZE.width,
                      SCREEN_SIZE.height);
-            error_view_init(error_term_size_screen, game->term_size, message);
+            error_view_init(
+              error_term_size_screen, game->memory.ui_arena, game->term_size, message);
 
             view_init(game->current,
                       next_screen,
