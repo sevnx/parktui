@@ -4,8 +4,8 @@
 #include <stdint.h>
 
 #include "../alloc/arena.h"
-#include "../utils/position.h"
-#include "../utils/size.h"
+#include "../shared/position.h"
+#include "../shared/size.h"
 #include "terminal.h"
 
 #define WINDOW_TITLE_MAX_LENGTH 16 // 15 characters + null terminator

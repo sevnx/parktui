@@ -1,8 +1,8 @@
 #pragma once
 
 #include "../alloc/arena.h"
+#include "../shared/size.h"
 #include "../ui/view.h"
-#include "../utils/size.h"
 
 #define GAME_ARENA_CAPACITY 1024 * 1024
 #define UI_ARENA_CAPACITY 1024 * 1024

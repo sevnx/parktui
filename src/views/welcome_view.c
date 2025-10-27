@@ -4,6 +4,7 @@
 
 #include <ncurses.h>
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -43,7 +44,7 @@ const char* level_to_string(LEVEL level) {
         case LEVEL_DEATH_SENTENCE:
             return "DEATH SENTENCE";
         default:
-            return "";
+            return NULL;
     }
 }
 
@@ -167,7 +168,9 @@ void welcome_view_draw_levels(Arena* arena, const void* view_ptr) {
         .absolute = { .x = 0, .y = (view->levels.content_win.size.height / 2 - NB_LEVELS / 2) }
     };
 
-    char level_string[view->levels.outer_win.size.width];
+    ArenaSnapshotSize snapshot = arena_snapshot(arena);
+    char* level_string = arena_alloc(
+      arena, (size_t)(view->levels.outer_win.size.width - LEVEL_SELECTED_FORMAT_LENGHT));
     bool selected;
     for (int child = 0; child < NB_LEVELS; child++) {
         if (view->level == child) {
@@ -194,6 +197,7 @@ void welcome_view_draw_levels(Arena* arena, const void* view_ptr) {
         text_draw(arena, view->levels.childs[child], &prompt_text_config, "%s", level_string);
         prompt_text_config.absolute.y++;
     }
+    arena_restore(arena, snapshot);
 }
 
 void welcome_view_redraw(Arena* arena, const void* view_ptr) {
