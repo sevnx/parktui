@@ -81,22 +81,21 @@ void window_add_child(ParkTuiWindow* parent,
 }
 
 void window_draw_border(const ParkTuiWindow* window, BorderConfig border_config) {
-    if (window->has_border_padding) {
-        wclear(window->outer_win.win);
-        if (border_config.color == TERM_COLOR_TRANSPARENT) {
-            return;
-        }
-        wattron(window->outer_win.win, COLOR_PAIR(border_config.color));
-        box(window->outer_win.win, 0, 0);
-        wattroff(window->outer_win.win, COLOR_PAIR(border_config.color));
-
-        if (strlen(window->title) > 0) {
-            wattron(window->outer_win.win, A_BOLD);
-            mvwprintw(window->outer_win.win, 0, WINDOW_BORDER_WIDTH, "[ %s ]", window->title);
-            wattroff(window->outer_win.win, A_BOLD);
-        }
-        wrefresh(window->outer_win.win);
+    assert(window->has_border_padding);
+    wclear(window->outer_win.win);
+    if (border_config.color == TERM_COLOR_TRANSPARENT) {
+        return;
     }
+    wattron(window->outer_win.win, COLOR_PAIR(border_config.color));
+    box(window->outer_win.win, 0, 0);
+    wattroff(window->outer_win.win, COLOR_PAIR(border_config.color));
+
+    if (strlen(window->title) > 0) {
+        wattron(window->outer_win.win, A_BOLD);
+        mvwprintw(window->outer_win.win, 0, WINDOW_BORDER_WIDTH, "[ %s ]", window->title);
+        wattroff(window->outer_win.win, A_BOLD);
+    }
+    wrefresh(window->outer_win.win);
 }
 
 void window_destroy(ParkTuiWindow* window) {
