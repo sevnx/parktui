@@ -151,18 +151,8 @@ void game_view_draw_top_bar(Arena* frame, const GameViewTopBar* top_bar) {
     }
 }
 
-void game_view_update_middle(Arena* frame, const GameView* view) {
-    wclear(view->middle.content_win.win);
-    TextConfig text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
-                                           .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
-                                           .absolute = { .x = 0, .y = 0 } };
-    text_draw(frame, &view->middle, &text_config, "%d", view->count);
-    wrefresh(view->middle.content_win.win);
-}
-
 void game_view_draw_middle(Arena* frame, const GameView* view) {
     wclear(view->middle.content_win.win);
-    window_draw_border(&view->middle, (BorderConfig){ .color = TERM_COLOR_TRANSPARENT });
     TextConfig text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
                                            .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
                                            .absolute = { .x = 0, .y = 0 } };
