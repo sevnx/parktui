@@ -19,10 +19,7 @@ static const char* WELCOME_TITLE[] = {
     "| $$     |  $$$$$$$| $$      | $$ \\  $$| $$|  $$$$$$/| $$",
     "|__/      \\_______/|__/      |__/  \\__/|__/ \\______/ |__/",
 };
-static const char* INSTRUCTION[] = {
-    "Move with UP/DOWN | press ENTER to start",
-};
-static const unsigned short int INSTRUCTION_LINES = 1;
+static const char* INSTRUCTION = "Move with UP/DOWN | press ENTER to start";
 static const char* COPYRIGHT = "©   Florian COLLIN | Seweryn CZYKINOWSKI | Lilian DUCHANOIS - 2025";
 static const unsigned short int WELCOME_TITLE_LINES =
   sizeof(WELCOME_TITLE) / sizeof(WELCOME_TITLE[0]);
@@ -62,16 +59,15 @@ void welcome_view_init(WelcomeView* view, Arena* arena, Size size, Position posi
       false);
 
     // Sticky under the title
-    window_init(
-      &view->instructions,
-      arena,
-      (Size){ .width = size.width, .height = INSTRUCTION_LINES + WINDOW_BORDER_WIDTH * 2 },
-      (Position){ .x = position.x,
-                  .y = view->title.outer_win.position.y + view->title.outer_win.size.height +
-                       gap_between_title_and_prompt },
-      "",
-      0,
-      false);
+    window_init(&view->instructions,
+                arena,
+                (Size){ .width = size.width, .height = 1 + WINDOW_BORDER_WIDTH * 2 },
+                (Position){ .x = position.x,
+                            .y = view->title.outer_win.position.y +
+                                 view->title.outer_win.size.height + gap_between_title_and_prompt },
+                "",
+                0,
+                false);
 
     // Sticky on below
     window_init(
@@ -122,10 +118,7 @@ void welcome_view_draw(Arena* arena, const void* view_ptr) {
       (TextConfig){ .vertical_alignment = TEXT_VERTICAL_ABSOLUTE,
                     .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
                     .absolute = { .x = 0, .y = 0 } };
-    for (uint16_t i = 0; i < INSTRUCTION_LINES; i++) {
-        instruction_text_config.absolute.y = i;
-        text_draw(arena, &view->instructions, &instruction_text_config, "%s", INSTRUCTION[i]);
-    }
+    text_draw(arena, &view->instructions, &instruction_text_config, "%s", INSTRUCTION);
 
     // Draw copyright window
     window_draw_border(&view->copyright, (BorderConfig){ .color = TERM_COLOR_WHITE });
@@ -182,8 +175,10 @@ void welcome_view_draw_levels(Arena* arena, const void* view_ptr) {
                      level_to_string(child));
         } else {
             selected = false;
-            snprintf(
-              level_string, view->levels.outer_win.size.width - 8, "%s", level_to_string(child));
+            snprintf(level_string,
+                     view->levels.outer_win.size.width - LEVEL_SELECTED_FORMAT_LENGHT - 2,
+                     "%s",
+                     level_to_string(child));
         }
 
         wclear(view->levels.childs[child]->content_win.win);

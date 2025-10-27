@@ -7,7 +7,6 @@
 #include <stdio.h>
 #include <string.h>
 
-// TODO: Make content_win with padding or not
 void window_init(ParkTuiWindow* window,
                  Arena* arena,
                  Size size,
@@ -100,22 +99,6 @@ void window_draw_border(const ParkTuiWindow* window, BorderConfig border_config)
     }
 }
 
-void window_delete(ParkTuiWindow* window) {
-
-    if (window->content_win.win != NULL) {
-        wclear(window->content_win.win);
-        wrefresh(window->content_win.win);
-        delwin(window->content_win.win);
-        window->content_win.win = NULL;
-    }
-    if (window->outer_win.win != NULL) {
-        wclear(window->outer_win.win);
-        wrefresh(window->outer_win.win);
-        delwin(window->outer_win.win);
-        window->outer_win.win = NULL;
-    }
-}
-
 void window_destroy(ParkTuiWindow* window) {
     if (window == NULL) {
         return;
@@ -131,5 +114,16 @@ void window_destroy(ParkTuiWindow* window) {
     window->nb_child = 0;
 
     // Delete root
-    window_delete(window);
+    if (window->content_win.win != NULL) {
+        wclear(window->content_win.win);
+        wrefresh(window->content_win.win);
+        delwin(window->content_win.win);
+        window->content_win.win = NULL;
+    }
+    if (window->outer_win.win != NULL) {
+        wclear(window->outer_win.win);
+        wrefresh(window->outer_win.win);
+        delwin(window->outer_win.win);
+        window->outer_win.win = NULL;
+    }
 }
