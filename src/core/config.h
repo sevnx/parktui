@@ -3,7 +3,7 @@
 #include <stdint.h>
 
 typedef struct {
-    uint16_t frames_per_second;
+    uint8_t frames_per_second;
 } GameConfig;
 
 static const GameConfig DEFAULT_GAME_CONFIG = {

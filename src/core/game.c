@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <unistd.h>
 
+#include "../logger/logger.h"
 #include "../ui/layout_utils.h"
 #include "../utils/time.h"
 #include "../views/error_view.h"
@@ -47,7 +48,7 @@ void game_init(Game* game) {
     game->previous_kind = SCREEN_NONE;
     game->term_size = (Size){ .width = 0, .height = 0 };
     game->counter = 0;
-    wtimeout(stdscr, 1000 / game->config.frames_per_second);
+    wtimeout(stdscr, MS_PER_SEC / game->config.frames_per_second);
 }
 
 void game_start(Game* game) {
@@ -67,20 +68,19 @@ void game_start(Game* game) {
 
 void game_run_loop(Game* game) {
     int input_ch = ERR;
-    long last_cycle_time = get_time_ms();
+    uint64_t last_cycle_time = get_time_ms();
     GameLoopStatus running = GAME_LOOP_CONTINUE;
     while (running) {
-        long current_time = get_time_ms();
         input_ch = getch();
         if (input_ch != ERR) {
-            long elapsed = current_time - last_cycle_time;
-            long remaining = 1000 / game->config.frames_per_second - elapsed;
-            wtimeout(stdscr, remaining > 0 ? remaining : 0);
+            int64_t elapsed_ms = get_time_ms() - last_cycle_time;
+            int64_t remaining_ms = MS_PER_SEC / game->config.frames_per_second - elapsed_ms;
+            wtimeout(stdscr, remaining_ms > 0 ? remaining_ms : 0);
 
             running = game_process_input(game, input_ch);
         } else {
             last_cycle_time = get_time_ms();
-            wtimeout(stdscr, 1000 / game->config.frames_per_second);
+            wtimeout(stdscr, MS_PER_SEC / game->config.frames_per_second);
 
             game_process_frame(game);
         }
@@ -101,10 +101,6 @@ GameLoopStatus game_process_input(Game* game, int ch) {
           game->current->view_ptr, &action, &game->current->needs_redraw, ch);
     }
 
-    if (action.tag == ACTION_QUIT) {
-        return GAME_LOOP_QUIT;
-    }
-
     switch (action.tag) {
         case ACTION_CHANGE_SCREEN:
             if (action.data.change_screen.screen == SCREEN_NONE) {
@@ -118,7 +114,7 @@ GameLoopStatus game_process_input(Game* game, int ch) {
         case ACTION_NOOP:
             break;
         case ACTION_QUIT:
-            assert(false);
+            return GAME_LOOP_QUIT;
             break;
     }
 
@@ -130,6 +126,7 @@ void game_process_frame(Game* game) {
         game->counter++;
         game->current->needs_redraw = true;
     }
+    LOG_INFO("Frame processed");
 }
 
 void game_screen_switch(Game* game, ViewKind next_screen) {

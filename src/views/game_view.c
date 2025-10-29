@@ -1,5 +1,6 @@
 #include "game_view.h"
 
+#include "../logger/logger.h"
 #include "../ui/text.h"
 #include <assert.h>
 #include <stdlib.h>
@@ -16,7 +17,6 @@ void game_view_clear_content(const GameView* view);
 void game_view_draw_top_bar(Arena* frame, const GameViewTopBar* top_bar);
 void game_view_draw_middle(Arena* frame, const GameView* view);
 void game_view_draw_status_bar(Arena* frame, const GameView* view);
-void game_view_draw_count(Arena* frame, const GameView* view);
 
 void game_view_init(Arena* arena,
                     GameView* view,
