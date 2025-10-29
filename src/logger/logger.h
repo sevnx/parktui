@@ -1,9 +1,9 @@
 #pragma once
 
-#include <stdio.h>
 #include <stdarg.h>
-#include <time.h>
+#include <stdio.h>
 #include <string.h>
+#include <time.h>
 
 extern FILE* g_logger;
 
@@ -20,7 +20,7 @@ void close_logger(void);
 
 void _log_impl(log_level_t level, const char* level_str, const char* fmt, ...);
 
-#define LOG_DEBUG(fmt, ...)   _log_impl(LOG_DEBUG, "DEBUG",  fmt, ##__VA_ARGS__)
-#define LOG_INFO(fmt, ...)    _log_impl(LOG_INFO,  "INFO",   fmt, ##__VA_ARGS__)
-#define LOG_WARN(fmt, ...)    _log_impl(LOG_WARN,  "WARN",   fmt, ##__VA_ARGS__)
-#define LOG_ERROR(fmt, ...)   _log_impl(LOG_ERROR, "ERROR",  fmt, ##__VA_ARGS__)
+#define LOG_DEBUG(fmt, ...) _log_impl(LOG_DEBUG, "DEBUG", fmt, ##__VA_ARGS__)
+#define LOG_INFO(fmt, ...) _log_impl(LOG_INFO, "INFO", fmt, ##__VA_ARGS__)
+#define LOG_WARN(fmt, ...) _log_impl(LOG_WARN, "WARN", fmt, ##__VA_ARGS__)
+#define LOG_ERROR(fmt, ...) _log_impl(LOG_ERROR, "ERROR", fmt, ##__VA_ARGS__)

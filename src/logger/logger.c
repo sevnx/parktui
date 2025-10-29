@@ -78,7 +78,8 @@ void _log_impl(log_level_t level, const char* level_str, const char* fmt, ...) {
     clock_gettime(CLOCK_REALTIME, &ts_now);
     int millis = ts_now.tv_nsec / 1000000;
     strftime(timestamp, sizeof(timestamp), "%Y-%m-%dT%H:%M:%S", utc_time);
-    snprintf(timestamp + strlen(timestamp), sizeof(timestamp) - strlen(timestamp), ".%03dZ", millis);
+    snprintf(
+      timestamp + strlen(timestamp), sizeof(timestamp) - strlen(timestamp), ".%03dZ", millis);
 
     va_list args;
     va_start(args, fmt);
