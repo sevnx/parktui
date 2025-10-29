@@ -32,6 +32,7 @@ LDLIBS ?= -lncurses
 # https://www.gnu.org/software/make/manual/html_node/File-Name-Functions.html
 SOURCES := \
 	main.c \
+	logger/logger.c \
 	alloc/arena.c \
 	ui/terminal.c \
 	ui/window.c \
