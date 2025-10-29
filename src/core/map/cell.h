@@ -1,11 +1,11 @@
 #pragma once
 #include "../direction.h"
-#include "parking_slot.h"
+#include "slot.h"
 
 typedef enum {
     WALL,
     ROAD,
-    PARKIN_SLOT,
+    PARKING_SLOT,
     PARKING_SLOT_INDICATOR,
     ENTRY,
     EXIT,
@@ -18,19 +18,19 @@ typedef union {
     } wall;
     struct {
         Direction* directions;
-        int directionCount;
+        uint8_t directionCount;
     } road;
     struct {
-        ParkingSlot* slot;
+        Slot* slot;
     } parking_slot;
     struct {
-        ParkingSlot* indicator;
+        Slot* indicator;
     } indicator;
     struct {
-        // todo data of entry
+        Slot* entry;
     } entry;
     struct {
-        // todo data of exit
+        Slot* exit;
     } exit;
     struct {
         char unused;

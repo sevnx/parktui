@@ -47,6 +47,7 @@ SOURCES := \
 	core/ui/views/welcome_view.c \
 	core/ui/views/game_view.c \
 	core/ui/views/error_view.c \
+	core/map/map.c \
 
 SOURCES := $(addprefix ${SRC_DIR}/,${SOURCES})
 OBJECTS := $(patsubst ${SRC_DIR}/%.c,${BUILD_DIR}/${OBJDIR}/%.o,${SOURCES})

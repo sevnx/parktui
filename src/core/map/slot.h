@@ -3,8 +3,7 @@
 #include <stdbool.h>
 
 typedef struct ParkingSlot {
-    short id;
     bool occupied;
-    Position* position;
+    Position* positions;
     int positionCount;
-} ParkingSlot;
+} Slot;
