@@ -96,6 +96,7 @@ GameLoopStatus game_process_input(Game* game, int ch) {
     Action action = { .tag = ACTION_NOOP };
     game_handle_global_input(game, &action, ch);
 
+    // If global handler didn't set an action, let current screen handle the input
     if (action.tag == ACTION_NOOP) {
         game->current->handle_input(
           game->current->view_ptr, &action, &game->current->needs_redraw, ch);
