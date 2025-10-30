@@ -9,6 +9,8 @@ static int g_min_log_level = LOG_INFO;
 
 enum {
     LOG_FILENAME_MAX_LENGTH = 256,
+    // Format : YYYY-MM-DDTHH:MM:SS.mmmZ
+    TIMESTAMP_MAX_LENGTH = 25,
 };
 
 static log_level_t get_log_level(const char* level_str) {
@@ -75,23 +77,19 @@ void _log_impl(log_level_t level, const char* level_str, const char* fmt, ...) {
         return;
     }
 
-    time_t now = time(NULL);
-    struct tm* utc_time = gmtime(&now);
-    char timestamp[64];
-    struct timespec ts_now;
-    clock_gettime(CLOCK_REALTIME, &ts_now);
-    int millis = ts_now.tv_nsec / 1000000;
-    strftime(timestamp, sizeof(timestamp), "%Y-%m-%dT%H:%M:%S", utc_time);
-    snprintf(
-      timestamp + strlen(timestamp), sizeof(timestamp) - strlen(timestamp), ".%03dZ", millis);
+    struct timespec ts;
+    clock_gettime(CLOCK_REALTIME, &ts);
+    struct tm* utc_time = gmtime(&ts.tv_sec);
+
+    char timestamp[TIMESTAMP_MAX_LENGTH];
+    size_t len = strftime(timestamp, sizeof(timestamp), "%Y-%m-%dT%H:%M:%S", utc_time);
+    snprintf(timestamp + len, sizeof(timestamp) - len, ".%03dZ", (int)(ts.tv_nsec / 1000000));
 
     va_list args;
     va_start(args, fmt);
-
-    fprintf(g_logger, "%s - %s: ", timestamp, level_str);
+    fprintf(g_logger, "[%s][%s] ", timestamp, level_str);
     vfprintf(g_logger, fmt, args);
     fprintf(g_logger, "\n");
-
     va_end(args);
     fflush(g_logger);
 }
