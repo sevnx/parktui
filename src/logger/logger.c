@@ -7,10 +7,16 @@ FILE* g_logger = NULL;
 
 static int g_min_log_level = LOG_INFO;
 
+enum {
+    LOG_FILENAME_MAX_LENGTH = 256,
+};
+
 static log_level_t get_log_level(const char* level_str) {
     if (level_str == NULL)
         return LOG_INFO;
 
+    if (strcmp(level_str, "TRACE") == 0)
+        return LOG_TRACE;
     if (strcmp(level_str, "DEBUG") == 0)
         return LOG_DEBUG;
     if (strcmp(level_str, "INFO") == 0)
@@ -32,11 +38,9 @@ int init_logger(void) {
     const char* log_file_env = getenv("LOG_FILE");
     const char* log_level_env = getenv("LOG_LEVEL");
 
-    char log_filename[256];
+    char log_filename[LOG_FILENAME_MAX_LENGTH] = "/tmp/parktui.log";
     if (log_file_env != NULL) {
         strncpy(log_filename, log_file_env, sizeof(log_filename));
-    } else {
-        strncpy(log_filename, "/tmp/parktui.log", sizeof(log_filename));
     }
 
     g_min_log_level = get_log_level(log_level_env);
@@ -50,12 +54,12 @@ int init_logger(void) {
     LOG_INFO("Logger initialized: file=%s, min_level=%d (%s)",
              log_filename,
              g_min_log_level,
-             (g_min_log_level == LOG_DEBUG   ? "DEBUG"
+             (g_min_log_level == LOG_TRACE   ? "TRACE"
+              : g_min_log_level == LOG_DEBUG ? "DEBUG"
               : g_min_log_level == LOG_INFO  ? "INFO"
               : g_min_log_level == LOG_WARN  ? "WARN"
               : g_min_log_level == LOG_ERROR ? "ERROR"
-                                             : "FATAL"));
-
+                                             : "INFO"));
     printf("Logger initialized: file=%s\n", log_filename);
 
     return 0;
