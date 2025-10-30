@@ -1,8 +1,7 @@
 #pragma once
-#include "../../ui/position.h"
-#include <stdbool.h>
+#include "../../shared/position.h"
 
-typedef struct ParkingSlot {
+typedef struct Slot {
     bool occupied;
     Position* positions;
     int positionCount;

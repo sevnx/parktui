@@ -1,10 +1,10 @@
 #include "map.h"
 #include <stdio.h>
 
-void load_map(Map* map, const char* fileName, Arena* arena) {
+void load_map(Map* map, const char* filePath, Arena* arena) {
     FILE* file;
 
-    file = fopen(fileName, "r");
+    file = fopen(filePath, "r");
     if (!file) {
         return;
         // TODO : gérer la mauvaise ouverture du fichier
