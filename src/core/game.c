@@ -5,15 +5,14 @@
 #include <stdlib.h>
 #include <unistd.h>
 
-#include "action.h"
-#include "logger/logger.h"
-#include "time/constants.h"
-#include "time/instant.h"
-#include "ui/layout_utils.h"
-#include "views/error_view.h"
-#include "views/game_view.h"
-#include "views/list.h"
-#include "views/welcome_view.h"
+#include "lib/logger/logger.h"
+#include "lib/ui/layout_utils.h"
+#include "lib/time/instant.h"
+#include "lib/time/constants.h"
+#include "core/ui/views/error_view.h"
+#include "core/ui/views/game_view.h"
+#include "core/ui/views/welcome_view.h"
+#include "core/action.h"
 
 typedef enum {
     GAME_LOOP_QUIT,

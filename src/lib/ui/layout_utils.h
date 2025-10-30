@@ -2,8 +2,8 @@
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Waggregate-return"
 
-#include "shared/position.h"
-#include "shared/size.h"
+#include "lib/coords/position.h"
+#include "lib/coords/size.h"
 #include <stdbool.h>
 
 int get_centered_offset(int available, int required);

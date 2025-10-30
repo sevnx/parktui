@@ -1,16 +1,18 @@
 #pragma once
 
-#include "alloc/arena.h"
+#include "lib/alloc/arena.h"
+#include "lib/coords/size.h"
+#include "ui/view_stack.h"
 #include "config.h"
-#include "shared/size.h"
-#include "ui/view.h"
 
 #define GAME_ARENA_CAPACITY 1024 * 1024
 #define UI_ARENA_CAPACITY 1024 * 1024
+#define FRAME_ARENA_CAPACITY 1024 * 4
 
 typedef struct {
     Arena* game_arena;
     Arena* ui_arena;
+    Arena* frame_arena;
 } GameMemory;
 
 typedef struct {

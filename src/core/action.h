@@ -1,6 +1,6 @@
 #pragma once
 
-#include "views/list.h"
+#include "ui/view_list.h"
 
 typedef enum {
     ACTION_NOOP,

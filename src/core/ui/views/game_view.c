@@ -1,6 +1,8 @@
 #include "game_view.h"
 
-#include "ui/text.h"
+#include "core/ui/view.h"
+#include "lib/ui/layout_utils.h"
+#include "lib/ui/text.h"
 #include <assert.h>
 
 #define TOP_BAR_SECTION_COUNT 4

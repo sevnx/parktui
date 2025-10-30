@@ -3,9 +3,9 @@
 #include <ncurses.h>
 #include <stdint.h>
 
-#include "alloc/arena.h"
-#include "shared/position.h"
-#include "shared/size.h"
+#include "lib/alloc/arena.h"
+#include "lib/coords/position.h"
+#include "lib/coords/size.h"
 #include "terminal.h"
 
 #define WINDOW_TITLE_MAX_LENGTH 16 // 15 characters + null terminator
@@ -23,8 +23,8 @@ typedef struct {
 
 typedef struct ParkTuiWindow ParkTuiWindow;
 
-// After discutions, Dynamic tree for adding childs with hierachy system
-// isn't usefull and mandatory. Now we initialize the number of child when create a parent.
+// After discussions, Dynamic tree for adding childs with a hierarchy system
+// isn't useful and mandatory. For now we initialize the number of childs when creating a parent.
 typedef struct ParkTuiWindow {
     ParkTuiInnerWindow outer_win;
     ParkTuiInnerWindow content_win;

@@ -1,7 +1,7 @@
 #pragma once
 
-#include "alloc/arena.h"
-#include "shared/position.h"
+#include "lib/alloc/arena.h"
+#include "lib/coords/position.h"
 #include "window.h"
 
 typedef enum {

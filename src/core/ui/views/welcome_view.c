@@ -1,14 +1,14 @@
 #include "welcome_view.h"
-#include "ui/text.h"
-#include "utils/math.h"
+#include "core/ui/view.h"
+#include "lib/ui/text.h"
+#include "lib/utils/math.h"
+#include "lib/ui/layout_utils.h"
 
 #include <ncurses.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
-
-#include "../ui/layout_utils.h"
 
 static const char* WELCOME_TITLE[] = {
     " /$$$$$$$                     /$$    /$$$$$$$$        /$$",
@@ -75,14 +75,14 @@ void welcome_view_init_windows(void* view_ptr, Arena* arena, Size size) {
                 false);
 
     // COPYRIGHT SECTION | STICK TO BOTTOM
-    window_init(
-      &view->copyright,
-      arena,
-      (Size){ .width = SCREEN_SIZE.width, .height = 1 + WINDOW_BORDER_WIDTH * 2 },
-      (Position){ .x = position.x, .y = position.y + SCREEN_SIZE.height - 1 - WINDOW_BORDER_WIDTH * 2 },
-      "",
-      0,
-      true);
+    window_init(&view->copyright,
+                arena,
+                (Size){ .width = SCREEN_SIZE.width, .height = 1 + WINDOW_BORDER_WIDTH * 2 },
+                (Position){ .x = position.x,
+                            .y = position.y + SCREEN_SIZE.height - 1 - WINDOW_BORDER_WIDTH * 2 },
+                "",
+                0,
+                true);
 
     // LEVELS SECTION | REMAINING SPACE
     window_init(
