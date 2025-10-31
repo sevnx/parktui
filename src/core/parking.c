@@ -1,7 +1,10 @@
 #include "parking.h"
 
 bool is_same_group(CellType originType, CellType neighborType);
-int flood_fill_group(Map* map, uint8_t visited[][map->size.width], Position startPosition, Position* slotPositions);
+int flood_fill_group(Map* map,
+                     uint8_t visited[][map->size.width],
+                     Position startPosition,
+                     Position* slotPositions);
 
 void init_parking(Parking* parking, const char* filePath, Arena* arena) {
     load_map(&parking->map, filePath, arena);
@@ -29,7 +32,7 @@ void init_parking(Parking* parking, const char* filePath, Arena* arena) {
             }
 
             Cell* cell = &parking->map.cell[x][y];
-            flood_fill_group(&parking->map, visited, (Position){.x = x, .y = y}, nullptr);
+            flood_fill_group(&parking->map, visited, (Position){ .x = x, .y = y }, nullptr);
 
             if (cell->type == PARKING_SLOT || cell->type == PARKING_SLOT_INDICATOR) {
                 parkingSlotCount++;
@@ -82,7 +85,8 @@ void init_parking(Parking* parking, const char* filePath, Arena* arena) {
 
             slot->occupied = false;
             Position tempPositions[1000];
-            int tempCount = flood_fill_group(&parking->map, visited, (Position){.x = x , .y = y}, tempPositions);
+            int tempCount =
+              flood_fill_group(&parking->map, visited, (Position){ .x = x, .y = y }, tempPositions);
 
             slot->positionCount = tempCount;
             slot->positions = arena_alloc(arena, tempCount * sizeof(Position));
@@ -120,7 +124,10 @@ bool is_same_group(CellType originType, CellType neighborType) {
     return false;
 }
 
-int flood_fill_group(Map* map, uint8_t visited[][map->size.width], Position startPosition, Position* slotPositions) {
+int flood_fill_group(Map* map,
+                     uint8_t visited[][map->size.width],
+                     Position startPosition,
+                     Position* slotPositions) {
     CellType slotType = map->cell[startPosition.x][startPosition.y].type;
 
     Position queue[1000];
@@ -139,8 +146,8 @@ int flood_fill_group(Map* map, uint8_t visited[][map->size.width], Position star
         }
         positionCount++;
 
-        int8_t dx[] = {-1, 1, 0, 0};
-        int8_t dy[] = {0, 0, -1, 1};
+        int8_t dx[] = { -1, 1, 0, 0 };
+        int8_t dy[] = { 0, 0, -1, 1 };
 
         for (int i = 0; i < 4; i++) {
             int16_t nx = current.x + dx[i];
@@ -157,7 +164,7 @@ int flood_fill_group(Map* map, uint8_t visited[][map->size.width], Position star
 
             if (is_same_group(slotType, neighbor->type)) {
                 visited[nx][ny] = 1;
-                queue[queueEnd++] = (Position){nx, ny};
+                queue[queueEnd++] = (Position){ nx, ny };
             }
         }
     }
