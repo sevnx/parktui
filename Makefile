@@ -23,7 +23,8 @@ CFLAGS ?= -Wall \
 		 -Wcast-qual \
 		 -Wswitch-enum \
 		 -Wconversion \
-		 -Wunreachable-code
+		 -Wunreachable-code \
+		 -I${SRC_DIR}
 		 -std=C23
 LDFLAGS ?=
 LDLIBS ?= -lncurses
@@ -32,6 +33,7 @@ LDLIBS ?= -lncurses
 # https://www.gnu.org/software/make/manual/html_node/File-Name-Functions.html
 SOURCES := \
 	main.c \
+	logger/logger.c \
 	alloc/arena.c \
 	ui/terminal.c \
 	ui/window.c \
@@ -42,6 +44,7 @@ SOURCES := \
 	views/game_view.c \
 	views/error_view.c \
 	core/game.c \
+	time/instant.c
 
 SOURCES := $(addprefix ${SRC_DIR}/,${SOURCES})
 OBJECTS := $(patsubst ${SRC_DIR}/%.c,${BUILD_DIR}/${OBJDIR}/%.o,${SOURCES})
@@ -94,6 +97,10 @@ build-static: container | ${BUILD_DIR}
 PHONY += reload
 reload: clean compile
 	./${BUILD_DIR}/${TARGET}
+
+PHONY += bear
+bear: clean
+	bear -- make compile
 
 PHONY += format
 format:

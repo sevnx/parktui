@@ -1,7 +1,12 @@
 #include "core/game.h"
+#include "logger/logger.h"
 #include "ui/terminal.h"
 
 int main() {
+    if (init_logger() != 0) {
+        return 1;
+    }
+
     setup_ncurses();
 
     Game game;
@@ -10,5 +15,6 @@ int main() {
     game_cleanup(&game);
 
     cleanup_ncurses();
+    close_logger();
     return 0;
 }

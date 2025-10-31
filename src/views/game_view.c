@@ -1,19 +1,29 @@
 #include "game_view.h"
 
-#include "../ui/text.h"
+#include "ui/text.h"
 #include <assert.h>
 #include <stdlib.h>
 #include <string.h>
 
+void game_view_top_bar_init(Arena* arena,
+                            GameViewTopBar* top_bar,
+                            const char* labels[],
+                            const char* values[],
+                            int section_count,
+                            Size size,
+                            Position position);
 void game_view_clear_content(const GameView* view);
 void game_view_draw_top_bar(Arena* frame, const GameViewTopBar* top_bar);
-void game_view_update_middle(Arena* frame, const GameView* view);
 void game_view_draw_middle(Arena* frame, const GameView* view);
 void game_view_draw_status_bar(Arena* frame, const GameView* view);
 
-void game_view_init(
-  Arena* arena, GameView* view, const char* top_bar_values[], Size size, Position start_position) {
-    view->count = 0;
+void game_view_init(Arena* arena,
+                    GameView* view,
+                    const char* top_bar_values[],
+                    int* count,
+                    Size size,
+                    Position start_position) {
+    view->count = count;
     game_view_top_bar_init(arena,
                            &view->top_bar,
                            top_bar_values,
@@ -63,18 +73,18 @@ void game_view_draw(Arena* frame, const void* view_ptr) {
 
 void game_view_redraw(Arena* frame, const void* view_ptr) {
     const GameView* view = (GameView*)view_ptr;
-    game_view_update_middle(frame, view);
+    game_view_draw_middle(frame, view);
 }
 
 void game_view_handle_input(void* view_ptr, Action* action, bool* needs_redraw, int ch) {
     GameView* view = (GameView*)view_ptr;
     switch (ch) {
         case '+':
-            view->count++;
+            (*view->count)++;
             *needs_redraw = true;
             break;
         case '-':
-            view->count--;
+            (*view->count)--;
             *needs_redraw = true;
             break;
         case 'q':
@@ -140,22 +150,12 @@ void game_view_draw_top_bar(Arena* frame, const GameViewTopBar* top_bar) {
     }
 }
 
-void game_view_update_middle(Arena* frame, const GameView* view) {
-    wclear(view->middle.content_win.win);
-    TextConfig text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
-                                           .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
-                                           .absolute = { .x = 0, .y = 0 } };
-    text_draw(frame, &view->middle, &text_config, "%d", view->count);
-    wrefresh(view->middle.content_win.win);
-}
-
 void game_view_draw_middle(Arena* frame, const GameView* view) {
     wclear(view->middle.content_win.win);
-    window_draw_border(&view->middle, (BorderConfig){ .color = TERM_COLOR_TRANSPARENT });
     TextConfig text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
                                            .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
                                            .absolute = { .x = 0, .y = 0 } };
-    text_draw(frame, &view->middle, &text_config, "%d", view->count);
+    text_draw(frame, &view->middle, &text_config, "%d", *view->count);
     wrefresh(view->middle.content_win.win);
 }
 

@@ -33,7 +33,6 @@ void setup_ncurses() {
     noecho();
     keypad(stdscr, TRUE);
     curs_set(0);
-    wtimeout(stdscr, 1000);
 }
 
 void cleanup_ncurses() {

@@ -1,7 +1,7 @@
 #pragma once
 
-#include "../ui/view.h"
-#include "../ui/window.h"
+#include "core/action.h"
+#include "ui/window.h"
 
 typedef enum {
     LEVEL_NORMAL,
