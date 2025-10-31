@@ -1,7 +1,5 @@
 #include "parking.h"
 
-#include <stdbool.h>
-
 bool is_same_group(CellType originType, CellType neighborType);
 int flood_fill_group(Map* map, uint8_t visited[][map->size.width], Position startPosition, Position* slotPositions);
 
@@ -31,7 +29,7 @@ void init_parking(Parking* parking, const char* filePath, Arena* arena) {
             }
 
             Cell* cell = &parking->map.cell[x][y];
-            flood_fill_group(&parking->map, visited, (Position){.x = x, .y = y}, NULL);
+            flood_fill_group(&parking->map, visited, (Position){.x = x, .y = y}, nullptr);
 
             if (cell->type == PARKING_SLOT || cell->type == PARKING_SLOT_INDICATOR) {
                 parkingSlotCount++;
@@ -141,8 +139,8 @@ int flood_fill_group(Map* map, uint8_t visited[][map->size.width], Position star
         }
         positionCount++;
 
-        int dx[] = {-1, 1, 0, 0};
-        int dy[] = {0, 0, -1, 1};
+        int8_t dx[] = {-1, 1, 0, 0};
+        int8_t dy[] = {0, 0, -1, 1};
 
         for (int i = 0; i < 4; i++) {
             int16_t nx = current.x + dx[i];

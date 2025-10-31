@@ -1,5 +1,5 @@
 #pragma once
-#include "../direction.h"
+#include "core/direction.h"
 #include "slot.h"
 
 typedef enum {

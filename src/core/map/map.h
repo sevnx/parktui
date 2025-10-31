@@ -1,6 +1,6 @@
 #pragma once
-#include "../../alloc/arena.h"
-#include "../../shared/size.h"
+#include "alloc/arena.h"
+#include "shared/size.h"
 #include "cell.h"
 
 typedef struct Map {

@@ -1,6 +1,6 @@
 #pragma once
-#include "map/map.h"
-#include "map/slot.h"
+#include "core/map/map.h"
+#include "core/map/slot.h"
 
 typedef struct Parking {
     Map map;
