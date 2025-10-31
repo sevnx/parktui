@@ -1,8 +1,8 @@
 #pragma once
 
 #include "alloc/arena.h"
-#include "ui/window.h"
 #include "core/action.h"
+#include "ui/window.h"
 
 #define TOP_BAR_SECTION_COUNT 4
 #define TOP_BAR_HEIGHT 3
