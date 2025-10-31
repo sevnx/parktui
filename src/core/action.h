@@ -6,7 +6,6 @@ typedef enum {
     ACTION_NOOP,
     ACTION_QUIT,
     ACTION_CHANGE_SCREEN,
-    ACTION_POP_OVERLAY,
     ACTION_HANDLE_RESIZE,
 } ActionTag;
 

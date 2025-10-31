@@ -47,7 +47,7 @@ void window_add_child(ParkTuiWindow* parent,
                       const char* title,
                       unsigned int max_childs,
                       bool has_border_padding) {
-    if (parent->nb_child > max_childs - 1) {
+    if (parent->nb_child >= parent->max_childs) {
         return;
     }
 

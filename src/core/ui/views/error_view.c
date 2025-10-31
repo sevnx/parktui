@@ -1,5 +1,6 @@
 #include "error_view.h"
 
+#include <assert.h>
 #include <ncurses.h>
 #include <stdio.h>
 
@@ -8,6 +9,8 @@
 static const char* window_title = "Error";
 
 void error_view_init_data(ErrorTermSizeView* view, const char* message) {
+    assert(view != NULL);
+
     const char* safe_message = (message != NULL) ? message : "An unknown error occurred";
     snprintf(view->message, ERROR_VIEW_MESSAGE_MAX_LENGTH, "%s", safe_message);
 }

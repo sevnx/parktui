@@ -35,8 +35,6 @@ SOURCES := \
 	main.c \
 	lib/logger/logger.c \
 	lib/alloc/arena.c \
-	lib/coords/position.h \
-	lib/coords/size.h \
 	lib/ui/terminal.c \
 	lib/ui/window.c \
 	lib/ui/layout_utils.c \

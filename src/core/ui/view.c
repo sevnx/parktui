@@ -53,6 +53,9 @@ void view_cleanup(ParkTuiView* view) {
     view->view_ptr = NULL;
     view->view_cleanup_windows = NULL;
     view->view_draw = NULL;
+    view->view_init_windows = NULL;
     view->view_refresh = NULL;
     view->view_handle_input = NULL;
+    
+    view->screen_kind = SCREEN_NONE;
 }

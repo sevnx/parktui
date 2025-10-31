@@ -110,6 +110,7 @@ void ui_try_refresh(UIHandler* handler) {
     if (handler->needs_refresh) {
         view_refresh(handler->frame_arena, view_stack_get_current_view(&handler->view_stack));
         handler->needs_refresh = false;
+        arena_clear(handler->frame_arena);
     }
 }
 
@@ -149,14 +150,6 @@ void ui_handle_resize(UIHandler* handler) {
             view_stack_resize_current(&handler->view_stack, handler->ui_arena, handler->term_size);
         }
     }
-}
-
-void ui_resize_current(UIHandler* handler, Size size) {
-    assert(handler != NULL);
-    assert(size.width > 0);
-    assert(size.height > 0);
-
-    view_stack_resize_current(&handler->view_stack, handler->ui_arena, size);
 }
 
 void ui_pop_overlay(UIHandler* handler) {

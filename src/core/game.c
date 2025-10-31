@@ -7,13 +7,11 @@
 
 #include "core/action.h"
 #include "core/ui/ui_handler.h"
-#include "core/ui/views/error_view.h"
 #include "core/ui/views/game_view.h"
 #include "core/ui/views/welcome_view.h"
 #include "lib/logger/logger.h"
 #include "lib/time/constants.h"
 #include "lib/time/instant.h"
-#include "lib/ui/layout_utils.h"
 
 typedef enum {
     GAME_LOOP_QUIT,
@@ -104,10 +102,6 @@ GameLoopStatus game_process_input(Game* game, int ch) {
             ui_handle_resize(&game->ui_handler);
             ui_draw(&game->ui_handler);
             break;
-        case ACTION_POP_OVERLAY:
-            ui_pop_overlay(&game->ui_handler);
-            ui_draw(&game->ui_handler);
-            break;
         case ACTION_CHANGE_SCREEN:
             if (action.data.change_screen.screen == SCREEN_NONE) {
                 fprintf(stderr, "Invalid screen change: SCREEN_NONE\n");
@@ -172,6 +166,7 @@ void game_screen_switch(Game* game, ViewKind next_screen) {
             ui_set_base(&game->ui_handler, welcome_screen, next_screen);
 
             break;
+        case SCREEN_ERROR_TERM_SIZE:;
         default:
             LOG_CRITICAL("Invalid screen switch target: %d", next_screen);
     }
@@ -184,4 +179,5 @@ void game_cleanup(Game* game) {
     ui_cleanup(&game->ui_handler);
     arena_free(game->memory.ui_arena);
     arena_free(game->memory.game_arena);
+    arena_free(game->memory.frame_arena);
 }
