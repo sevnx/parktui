@@ -3,9 +3,9 @@
 #include <ncurses.h>
 #include <stdint.h>
 
-#include "../alloc/arena.h"
-#include "../shared/position.h"
-#include "../shared/size.h"
+#include "alloc/arena.h"
+#include "shared/position.h"
+#include "shared/size.h"
 #include "terminal.h"
 
 #define WINDOW_TITLE_MAX_LENGTH 16 // 15 characters + null terminator

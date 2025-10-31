@@ -1,7 +1,7 @@
 #pragma once
 
-#include "../ui/view.h"
-#include "../ui/window.h"
+#include "ui/view.h"
+#include "ui/window.h"
 
 #define ERROR_VIEW_MESSAGE_MAX_LENGTH 100
 typedef struct {

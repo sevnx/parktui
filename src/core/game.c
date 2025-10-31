@@ -5,14 +5,14 @@
 #include <stdlib.h>
 #include <unistd.h>
 
-#include "../logger/logger.h"
-#include "../ui/layout_utils.h"
-#include "../time/instant.h"
-#include "../time/constants.h"
-#include "../views/error_view.h"
-#include "../views/game_view.h"
-#include "../views/list.h"
-#include "../views/welcome_view.h"
+#include "logger/logger.h"
+#include "ui/layout_utils.h"
+#include "time/instant.h"
+#include "time/constants.h"
+#include "views/error_view.h"
+#include "views/game_view.h"
+#include "views/list.h"
+#include "views/welcome_view.h"
 #include "action.h"
 
 typedef enum {

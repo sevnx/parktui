@@ -1,7 +1,6 @@
 #include "game_view.h"
 
-#include "../logger/logger.h"
-#include "../ui/text.h"
+#include "ui/text.h"
 #include <assert.h>
 #include <stdlib.h>
 #include <string.h>

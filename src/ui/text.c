@@ -1,6 +1,6 @@
 #include "text.h"
 
-#include "../alloc/arena.h"
+#include "alloc/arena.h"
 #include <assert.h>
 #include <stdlib.h>
 #include <string.h>

@@ -23,7 +23,8 @@ CFLAGS ?= -Wall \
 		 -Wcast-qual \
 		 -Wswitch-enum \
 		 -Wconversion \
-		 -Wunreachable-code
+		 -Wunreachable-code \
+		 -I${SRC_DIR}
 		 -std=C23
 LDFLAGS ?=
 LDLIBS ?= -lncurses
@@ -96,6 +97,10 @@ build-static: container | ${BUILD_DIR}
 PHONY += reload
 reload: clean compile
 	./${BUILD_DIR}/${TARGET}
+
+PHONY += bear
+bear: clean
+	bear -- make compile
 
 PHONY += format
 format:

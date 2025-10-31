@@ -1,6 +1,6 @@
 #include "welcome_view.h"
-#include "../ui/text.h"
-#include "../utils/math.h"
+#include "ui/text.h"
+#include "utils/math.h"
 
 #include <ncurses.h>
 #include <stdbool.h>
