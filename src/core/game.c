@@ -7,7 +7,8 @@
 
 #include "../logger/logger.h"
 #include "../ui/layout_utils.h"
-#include "../utils/time.h"
+#include "../time/instant.h"
+#include "../time/constants.h"
 #include "../views/error_view.h"
 #include "../views/game_view.h"
 #include "../views/list.h"
@@ -68,18 +69,19 @@ void game_start(Game* game) {
 
 void game_run_loop(Game* game) {
     int input_ch = ERR;
-    uint64_t last_cycle_time = get_time_ms();
+    Instant last_cycle = instant_now();
     GameLoopStatus running = GAME_LOOP_CONTINUE;
     while (running) {
         input_ch = getch();
         if (input_ch != ERR) {
-            int64_t elapsed_ms = get_time_ms() - last_cycle_time;
+            Instant current_time = instant_now();
+            int64_t elapsed_ms = instant_diff_ms(&current_time, &last_cycle);
             int64_t remaining_ms = MS_PER_SEC / game->config.frames_per_second - elapsed_ms;
             wtimeout(stdscr, remaining_ms > 0 ? remaining_ms : 0);
 
             running = game_process_input(game, input_ch);
         } else {
-            last_cycle_time = get_time_ms();
+            last_cycle = instant_now();
             wtimeout(stdscr, MS_PER_SEC / game->config.frames_per_second);
 
             game_process_frame(game);
