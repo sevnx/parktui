@@ -61,7 +61,7 @@ void game_start(Game* game) {
 
     ui_handle_resize(&game->ui_handler);
     ui_draw(&game->ui_handler);
-    
+
     game_run_loop(game);
 }
 

@@ -1,10 +1,10 @@
 #include "arena.h"
+#include "lib/logger/logger.h"
 #include <assert.h>
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/mman.h>
-#include "lib/logger/logger.h"
 
 Arena* arena_new(size_t capacity) {
     LOG_DEBUG("ARENA - MALLOC - %zu", sizeof(Arena) + sizeof(uint8_t) * capacity);

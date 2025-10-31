@@ -1,8 +1,8 @@
 #pragma once
 
+#include "core/action.h"
 #include "lib/alloc/arena.h"
 #include "lib/ui/window.h"
-#include "core/action.h"
 
 /** Data displayed in the HUD. */
 typedef struct {

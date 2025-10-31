@@ -1,8 +1,8 @@
 #include "welcome_view.h"
 #include "core/ui/view.h"
+#include "lib/ui/layout_utils.h"
 #include "lib/ui/text.h"
 #include "lib/utils/math.h"
-#include "lib/ui/layout_utils.h"
 
 #include <ncurses.h>
 #include <stdbool.h>

@@ -1,9 +1,9 @@
 #pragma once
 
-#include "lib/alloc/arena.h"
-#include "view_list.h"
 #include "core/action.h"
+#include "lib/alloc/arena.h"
 #include "view.h"
+#include "view_list.h"
 
 #define MAX_STACK_DEPTH 4
 

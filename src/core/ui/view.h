@@ -1,8 +1,8 @@
 #pragma once
 
-#include "lib/alloc/arena.h"
 #include "core/action.h"
 #include "core/ui/view_list.h"
+#include "lib/alloc/arena.h"
 #include "lib/coords/size.h"
 
 #include <stdbool.h>

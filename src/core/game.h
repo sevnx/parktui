@@ -1,8 +1,8 @@
 #pragma once
 
+#include "config.h"
 #include "core/ui/ui_handler.h"
 #include "lib/alloc/arena.h"
-#include "config.h"
 
 #define GAME_ARENA_CAPACITY 1024 * 1024
 #define UI_ARENA_CAPACITY 1024 * 1024
