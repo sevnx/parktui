@@ -5,24 +5,26 @@
 void view_stack_init(ViewStack* stack) {
     assert(stack != NULL);
 
-    stack->base = (ViewStackEntry){ .view = { .screen_kind = SCREEN_NONE,
-                                              .view_ptr = NULL,
-                                              .view_cleanup_windows = NULL,
-                                              .view_init_windows = NULL,
-                                              .view_draw = NULL,
-                                              .view_refresh = NULL,
-                                              .view_handle_input = NULL,
-                                              .needs_redraw = false } };
+    stack->base = (ViewStackEntry){ .view = {
+                                      .screen_kind = SCREEN_NONE,
+                                      .view_ptr = NULL,
+                                      .view_cleanup_windows = NULL,
+                                      .view_init_windows = NULL,
+                                      .view_draw = NULL,
+                                      .view_refresh = NULL,
+                                      .view_handle_input = NULL,
+                                    } };
     stack->count = 0;
     for (int i = 0; i < MAX_STACK_DEPTH; i++) {
-        stack->overlays[i] = (ViewStackEntry){ .view = { .screen_kind = SCREEN_NONE,
-                                                         .view_ptr = NULL,
-                                                         .view_cleanup_windows = NULL,
-                                                         .view_init_windows = NULL,
-                                                         .view_draw = NULL,
-                                                         .view_refresh = NULL,
-                                                         .view_handle_input = NULL,
-                                                         .needs_redraw = false } };
+        stack->overlays[i] = (ViewStackEntry){ .view = {
+                                                 .screen_kind = SCREEN_NONE,
+                                                 .view_ptr = NULL,
+                                                 .view_cleanup_windows = NULL,
+                                                 .view_init_windows = NULL,
+                                                 .view_draw = NULL,
+                                                 .view_refresh = NULL,
+                                                 .view_handle_input = NULL,
+                                               } };
     }
 }
 
@@ -53,7 +55,6 @@ void view_stack_set_base(
     stack->base.view.view_refresh = view_refresh;
     stack->base.view.view_handle_input = view_handle_input;
 
-    stack->base.view.needs_redraw = false;
     stack->base.arena_snapshot = arena_snapshot(arena);
 }
 
@@ -82,7 +83,6 @@ void view_stack_push_overlay(
     overlay->view.view_refresh = view_refresh;
     overlay->view.view_handle_input = view_handle_input;
 
-    overlay->view.needs_redraw = false;
     overlay->arena_snapshot = arena_snapshot(arena);
 
     stack->count++;

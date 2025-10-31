@@ -7,7 +7,7 @@ typedef enum {
     ACTION_QUIT,
     ACTION_CHANGE_SCREEN,
     ACTION_POP_OVERLAY,
-    ACTION_RESIZE_SCREEN,
+    ACTION_HANDLE_RESIZE,
 } ActionTag;
 
 typedef union {
@@ -25,7 +25,7 @@ typedef union {
     } pop_overlay;
     struct {
         char unused;
-    } resize_screen;
+    } handle_resize;
 } ActionData;
 
 typedef struct {

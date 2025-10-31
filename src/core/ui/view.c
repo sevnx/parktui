@@ -28,8 +28,6 @@ void view_init(
     view->view_draw = view_draw;
     view->view_refresh = view_refresh;
     view->view_handle_input = view_handle_input;
-
-    view->needs_redraw = false;
 }
 
 void view_draw(Arena* frame, const ParkTuiView* view, Size screen_size) {
@@ -57,5 +55,4 @@ void view_cleanup(ParkTuiView* view) {
     view->view_draw = NULL;
     view->view_refresh = NULL;
     view->view_handle_input = NULL;
-    view->needs_redraw = false;
 }

@@ -3,7 +3,6 @@
 #include "lib/alloc/arena.h"
 #include "lib/ui/window.h"
 #include "core/action.h"
-#include "ui/window.h"
 
 /** Data displayed in the HUD. */
 typedef struct {

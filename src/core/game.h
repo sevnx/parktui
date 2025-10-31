@@ -1,8 +1,7 @@
 #pragma once
 
+#include "core/ui/ui_handler.h"
 #include "lib/alloc/arena.h"
-#include "lib/coords/size.h"
-#include "ui/view_stack.h"
 #include "config.h"
 
 #define GAME_ARENA_CAPACITY 1024 * 1024
@@ -18,8 +17,7 @@ typedef struct {
 typedef struct {
     GameConfig config;
     GameMemory memory;
-    Size term_size;
-    ViewStack view_stack;
+    UIHandler ui_handler;
     int counter;
     double satisfaction;
     double balance;

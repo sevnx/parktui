@@ -5,23 +5,52 @@
 typedef struct {
     Arena* ui_arena;
     Arena* frame_arena;
-    ViewStack* view_stack;
+    ViewStack view_stack;
+    Size term_size;
+    bool needs_refresh;
 } UIHandler;
 
-void ui_handler_init(UIHandler* handler, Arena* ui_arena, Arena* frame_arena);
+void ui_init(UIHandler* handler, Arena* ui_arena, Arena* frame_arena);
 
-void ui_handler_set_base(UIHandler* handler, void* view_ptr, ViewKind screen_kind);
+/// --- VIEW OPERATIONS --- ///
 
-void ui_handler_push_overlay(UIHandler* handler, void* view_ptr, ViewKind screen_kind);
+/** Sets the base view of the UI, replacing the current one if any */
+void ui_set_base(UIHandler* handler, void* view_ptr, ViewKind screen_kind);
 
-void ui_handler_draw(UIHandler* handler);
+/** Pushes an overlay view on top of the current one */
+void ui_push_overlay(UIHandler* handler, void* view_ptr, ViewKind screen_kind);
 
-void ui_handler_refresh(UIHandler* handler);
+/** Pops the current overlay view, returning to the view below it */
+void ui_pop_overlay(UIHandler* handler);
 
-void ui_handler_resize_current(UIHandler* handler, Size size);
+/** Requests a refresh of the current view */
+void ui_request_refresh(UIHandler* handler);
 
-void ui_handler_pop_overlay(UIHandler* handler);
+/// --- DRAW OPERATIONS --- ///
 
-ViewKind ui_handler_get_current_screen(UIHandler* handler);
+/** Draws the current view from scratch */
+void ui_draw(UIHandler* handler);
 
-void ui_handler_cleanup(UIHandler* handler);
+/** Tries to refresh the current view if a refresh is requested */
+void ui_try_refresh(UIHandler* handler);
+
+/// --- HANDLERS --- ///
+
+/** Resizes the current view */
+void ui_handle_resize(UIHandler* handler);
+
+/** Handles input events for the current view by setting an action */
+void ui_handle_input(UIHandler* handler, Action* action, int ch);
+
+/// --- GETTERS --- ///
+
+/** Gets the current screen kind */
+ViewKind ui_get_current_kind(UIHandler* handler);
+
+/** Get mutable terminal size */
+Size* ui_get_mut_term_size(UIHandler* handler);
+
+/// --- CLEANUP --- ///
+
+/** Cleans up the UI handler */
+void ui_cleanup(UIHandler* handler);

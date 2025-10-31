@@ -29,8 +29,6 @@ typedef struct {
     void (*view_refresh)(void* view_ptr, Arena* frame);
     /** Handles input events */
     void (*view_handle_input)(void* view_ptr, Action* action, bool* needs_redraw, int ch);
-
-    bool needs_redraw;
 } ParkTuiView;
 
 void view_init(
