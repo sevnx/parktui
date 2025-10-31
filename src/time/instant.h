@@ -4,9 +4,7 @@
 #include <stdint.h>
 #include <time.h>
 
-typedef struct {
-    struct timespec ts;
-} Instant;
+typedef struct timespec Instant;
 
 Instant instant_now(void);
 
