@@ -2,11 +2,11 @@
 
 bool is_same_group(CellType originType, CellType neighborType);
 uint8_t flood_fill_group(Map* map,
-                     uint8_t visited[][map->size.width],
-                     Position startPosition,
-                     Position* slotPositions,
-                     Position* specialPositions,
-                     uint8_t* specialPositionCount);
+                         uint8_t visited[][map->size.width],
+                         Position startPosition,
+                         Position* slotPositions,
+                         Position* specialPositions,
+                         uint8_t* specialPositionCount);
 
 void init_parking(Parking* parking, const char* filePath, Arena* arena) {
     load_map(&parking->map, filePath, arena);
@@ -34,7 +34,8 @@ void init_parking(Parking* parking, const char* filePath, Arena* arena) {
             }
 
             Cell* cell = &parking->map.cell[x][y];
-            flood_fill_group(&parking->map, visited, (Position){ .x = x, .y = y }, nullptr, nullptr, nullptr);
+            flood_fill_group(
+              &parking->map, visited, (Position){ .x = x, .y = y }, nullptr, nullptr, nullptr);
 
             if (cell->type == PARKING_SLOT || cell->type == PARKING_SLOT_INDICATOR) {
                 parkingSlotCount++;
@@ -97,12 +98,16 @@ void init_parking(Parking* parking, const char* filePath, Arena* arena) {
                 entryExitSlot->barrierPositionCount = 0;
             }
 
-
             Position slotPositions[1000];
             Position specialPositions[1000];
             uint8_t slotPositionCount = 0;
             uint8_t specialPositionCount = 0;
-            slotPositionCount = flood_fill_group(&parking->map, visited, (Position){ .x = x, .y = y }, slotPositions, specialPositions, &specialPositionCount);
+            slotPositionCount = flood_fill_group(&parking->map,
+                                                 visited,
+                                                 (Position){ .x = x, .y = y },
+                                                 slotPositions,
+                                                 specialPositions,
+                                                 &specialPositionCount);
 
             for (int i = 0; i < slotPositionCount; i++) {
                 Position pos = slotPositions[i];
@@ -132,28 +137,32 @@ void init_parking(Parking* parking, const char* filePath, Arena* arena) {
 
             if (parkingSlot != NULL) {
                 parkingSlot->slot->positionCount = slotPositionCount;
-                parkingSlot->slot->positions = arena_alloc(arena, slotPositionCount * sizeof(Position));
+                parkingSlot->slot->positions =
+                  arena_alloc(arena, slotPositionCount * sizeof(Position));
                 for (int i = 0; i < slotPositionCount; i++) {
                     parkingSlot->slot->positions[i] = slotPositions[i];
                 }
 
                 parkingSlot->indicatorPositionCount = specialPositionCount;
                 if (specialPositionCount > 0) {
-                    parkingSlot->indicatorPositions = arena_alloc(arena, specialPositionCount * sizeof(Position));
+                    parkingSlot->indicatorPositions =
+                      arena_alloc(arena, specialPositionCount * sizeof(Position));
                     for (int i = 0; i < specialPositionCount; i++) {
                         parkingSlot->indicatorPositions[i] = specialPositions[i];
                     }
                 }
             } else if (entryExitSlot != NULL) {
                 entryExitSlot->slot->positionCount = slotPositionCount;
-                entryExitSlot->slot->positions = arena_alloc(arena, slotPositionCount * sizeof(Position));
+                entryExitSlot->slot->positions =
+                  arena_alloc(arena, slotPositionCount * sizeof(Position));
                 for (int i = 0; i < slotPositionCount; i++) {
                     entryExitSlot->slot->positions[i] = slotPositions[i];
                 }
 
                 entryExitSlot->barrierPositionCount = specialPositionCount;
                 if (specialPositionCount > 0) {
-                    entryExitSlot->barrierPositions = arena_alloc(arena, specialPositionCount * sizeof(Position));
+                    entryExitSlot->barrierPositions =
+                      arena_alloc(arena, specialPositionCount * sizeof(Position));
                     for (int i = 0; i < specialPositionCount; i++) {
                         entryExitSlot->barrierPositions[i] = specialPositions[i];
                     }
@@ -180,11 +189,11 @@ bool is_same_group(CellType originType, CellType neighborType) {
 }
 
 uint8_t flood_fill_group(Map* map,
-                     uint8_t visited[][map->size.width],
-                     Position startPosition,
-                     Position* slotPositions,
-                     Position* specialPositions,
-                     uint8_t* specialPositionCount) {
+                         uint8_t visited[][map->size.width],
+                         Position startPosition,
+                         Position* slotPositions,
+                         Position* specialPositions,
+                         uint8_t* specialPositionCount) {
     CellType slotType = map->cell[startPosition.x][startPosition.y].type;
 
     Position queue[1000];
