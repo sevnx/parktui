@@ -9,6 +9,7 @@ typedef enum {
     PARKING_SLOT_INDICATOR,
     ENTRY,
     EXIT,
+    BARRIER,
     TICKETMACHINE,
 } CellType;
 
@@ -21,17 +22,20 @@ typedef union {
         uint8_t directionCount;
     } road;
     struct {
-        Slot* slot;
+        ParkingSlot* parkingSlot;
     } parking_slot;
     struct {
-        Slot* indicator;
+        ParkingSlot* indicator;
     } indicator;
     struct {
-        Slot* entry;
+        EntryExitSlot* entry;
     } entry;
     struct {
-        Slot* exit;
+        EntryExitSlot* exit;
     } exit;
+    struct {
+        EntryExitSlot* barrier;
+    } barrier;
     struct {
         char unused;
     } ticket_machine;

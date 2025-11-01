@@ -18,6 +18,7 @@ Each cell of the map use one of the following symbol:
 - X = parking slot indicator (should be placed next to a parking slot)
 - I = entry
 - O = exit
+- B = barrier
 - T = ticket machine (used for both entry and exit; should be placed next to each one)
 - ← = road going left
 - ↑ = road going up

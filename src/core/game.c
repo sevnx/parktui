@@ -42,11 +42,9 @@ void game_init(Game* game) {
 
     ui_init(&game->ui_handler, game->memory.ui_arena, game->memory.frame_arena);
     game->config = DEFAULT_GAME_CONFIG;
+    game->previous_kind = SCREEN_NONE;
+    game->term_size = (Size){ .width = 0, .height = 0 };
     game->counter = 0;
-    // TODO: Move initialization to configuration
-    game->balance = 1000.0;
-    game->satisfaction = 0.5;
-
     wtimeout(stdscr, MS_PER_SEC / game->config.frames_per_second);
 }
 
@@ -118,10 +116,9 @@ GameLoopStatus game_process_input(Game* game, int ch) {
 }
 
 void game_process_frame(Game* game) {
-    ViewKind current_kind = ui_get_current_kind(&game->ui_handler);
-    if (current_kind == SCREEN_GAME) {
+    if (game->current->screen_kind == SCREEN_GAME) {
         game->counter++;
-        game->ui_handler.needs_refresh = true;
+        game->current->needs_redraw = true;
     }
     LOG_INFO("Frame processed");
 }
@@ -147,7 +144,7 @@ void game_screen_switch(Game* game, ViewKind next_screen) {
             hud_data->balance = &game->balance;
             hud_data->time = &game->counter;
 
-            game_view_init_data(game_view, hud_data, &game->counter);
+            game_view_init_data(game_view, hud_data, &game->parking.map);
             ui_set_base(&game->ui_handler, game_view, next_screen);
 
             break;

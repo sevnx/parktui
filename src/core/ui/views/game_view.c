@@ -40,15 +40,16 @@ char* get_hud_window_value(Arena* arena,
 
 // Draw functions (Static elements)
 void game_view_draw_hud_windows(const GameView* view);
+void game_view_draw_map(Arena* frame, const GameView* view);
 void game_view_draw_status_bar(Arena* frame, const GameView* view);
 
 // Update functions (Dynamic elements)
 void game_view_update_content(Arena* frame, const GameView* view);
 void game_view_update_hud_content(Arena* frame, const GameView* view);
 
-void game_view_init_data(GameView* view, HUDData* hud_data, int* count) {
+void game_view_init_data(GameView* view, HUDData* hud_data, Map* map,) {
     view->hud_data = hud_data;
-    view->count = count;
+    view->map = map;
 }
 
 void game_view_init_windows(void* view_ptr, Arena* arena, Size size) {
@@ -105,6 +106,7 @@ void game_view_draw(void* view_ptr, Arena* frame) {
     const GameView* view = (const GameView*)view_ptr;
 
     game_view_draw_hud_windows(view);
+    game_view_draw_map(frame, view);
     game_view_draw_status_bar(frame, view);
 }
 
@@ -118,14 +120,6 @@ void game_view_refresh(void* view_ptr, Arena* frame) {
 void game_view_handle_input(void* view_ptr, Action* action, bool* needs_redraw, int ch) {
     GameView* view = (GameView*)view_ptr;
     switch (ch) {
-        case '+':
-            (*view->count)++;
-            *needs_redraw = true;
-            break;
-        case '-':
-            (*view->count)--;
-            *needs_redraw = true;
-            break;
         case 'q':
             action->tag = ACTION_QUIT;
             break;
@@ -138,6 +132,80 @@ void game_view_draw_hud_windows(const GameView* view) {
     for (int i = 0; i < TOP_BAR_SECTION_COUNT; i++) {
         window_draw_border(view->hud.childs[i], (BorderConfig){ .color = TERM_COLOR_WHITE });
     }
+}
+
+void game_view_draw_map(Arena* frame, const GameView* view) {
+    for (uint16_t x = 0; x < view->map->size.height; x++) {
+        for (uint16_t y = 0; y < view->map->size.width; y++) {
+            Cell* cell = &view->map->cell[x][y];
+            chtype ch = ' ';
+            uint8_t color = TERM_COLOR_WHITE;
+
+            switch (cell->type) {
+                case WALL:
+                    ch = ACS_BLOCK;
+                    break;
+
+                case ROAD: {
+                    if (cell->data.road.directionCount == 1) {
+                        switch (cell->data.road.directions[0]) {
+                            case UP: {
+                                ch = ACS_UARROW;
+                                break;
+                            }
+                            case DOWN:  {
+                            ch = ACS_DARROW;
+                            break;
+                            }
+                            case LEFT:  {
+                            ch = ACS_LARROW;
+                            break;
+                            }
+                            case RIGHT: {
+                            ch = ACS_RARROW;
+                            break;
+                            }
+                        }
+                    } else {
+                        ch = L'.';
+                    }
+                    break;
+                }
+
+                case PARKING_SLOT:
+                    ch = L'/';
+                    break;
+
+                case PARKING_SLOT_INDICATOR:
+                    ch = ACS_BLOCK;
+                    if (cell->data.indicator.indicator->slot->occupied)
+                        color = TERM_COLOR_RED;
+                    else
+                        color = TERM_COLOR_GREEN;
+                    break;
+
+                case ENTRY:
+                case EXIT:
+                    ch = ' ';
+                    break;
+
+                case BARRIER:
+                    ch = ACS_VLINE;
+                    color = TERM_COLOR_YELLOW;
+                    break;
+
+                case TICKETMACHINE:
+                    ch = ACS_BTEE;
+                    color = TERM_COLOR_CYAN;
+                    break;
+            }
+
+            wattron(view->middle.content_win.win, COLOR_PAIR(color));
+            mvwaddch(view->middle.content_win.win, x, y, ch);
+            wattroff(view->middle.content_win.win, COLOR_PAIR(color));
+        }
+    }
+    wrefresh(view->middle.content_win.win);
 }
 
 void game_view_draw_status_bar(Arena* frame, const GameView* view) {

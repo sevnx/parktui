@@ -1,5 +1,8 @@
 #include "map.h"
+
+#include <assert.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 void load_map(Map* map, const char* filePath, Arena* arena) {
     FILE* file;
@@ -47,7 +50,7 @@ void load_map(Map* map, const char* filePath, Arena* arena) {
 
             case 'S':
                 cell->type = PARKING_SLOT;
-                cell->data.parking_slot.slot = NULL;
+                cell->data.parking_slot.parkingSlot = NULL;
                 break;
 
             case 'X':
@@ -68,6 +71,10 @@ void load_map(Map* map, const char* filePath, Arena* arena) {
             case 'T':
                 cell->type = TICKETMACHINE;
                 cell->data.ticket_machine.unused = 0;
+                break;
+            case 'B':
+                cell->type = BARRIER;
+                cell->data.barrier.barrier = NULL;
                 break;
             case 0xE2: { // Début d'une flèche UTF-8 (3 bytes)
                 int b2 = fgetc(file);

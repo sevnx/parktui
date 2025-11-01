@@ -3,6 +3,7 @@
 #include "core/action.h"
 #include "lib/alloc/arena.h"
 #include "lib/ui/window.h"
+#include "core/map/map.h"
 
 /** Data displayed in the HUD. */
 typedef struct {
@@ -21,10 +22,10 @@ typedef struct {
     ParkTuiWindow hud;
     ParkTuiWindow middle;
     ParkTuiWindow status_bar;
-    int* count;
+    Map* map;
 } GameView;
 
-void game_view_init_data(GameView* view, HUDData* hud_data, int* count);
+void game_view_init_data(GameView* view, HUDData* hud_data, Map* map);
 
 void game_view_init_windows(void* view_ptr, Arena* arena, Size screen_size);
 
