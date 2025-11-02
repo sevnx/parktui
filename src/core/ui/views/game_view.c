@@ -116,14 +116,10 @@ void game_view_refresh(void* view_ptr, Arena* frame) {
 }
 
 void game_view_handle_input(void* view_ptr, Action* action, bool* needs_redraw, int ch) {
-    GameView* view = (GameView*)view_ptr;
-    switch (ch) {
-        case 'q':
-            action->tag = ACTION_QUIT;
-            break;
-        default:
-            break;
-    }
+    (void)view_ptr;
+    (void)action;
+    (void)needs_redraw;
+    (void)ch;
 }
 
 void game_view_draw_hud_windows(const GameView* view) {

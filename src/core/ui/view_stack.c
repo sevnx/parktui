@@ -120,7 +120,11 @@ ViewStackEntry* view_stack_get_current(ViewStack* stack) {
 }
 
 ParkTuiView* view_stack_get_current_view(ViewStack* stack) {
-    return &view_stack_get_current(stack)->view;
+    assert(stack != NULL);
+
+    ViewStackEntry* current = view_stack_get_current(stack);
+    assert(current != NULL);
+    return &current->view;
 }
 
 void view_stack_cleanup(ViewStack* stack) {

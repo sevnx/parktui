@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/config/level.h"
 #include <stdint.h>
 
 typedef struct {
@@ -9,3 +10,7 @@ typedef struct {
 static const GameConfig DEFAULT_GAME_CONFIG = {
     .frames_per_second = 1,
 };
+
+typedef struct {
+    Level level;
+} SessionConfig;

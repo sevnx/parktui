@@ -1,24 +1,18 @@
 #pragma once
 
 #include "core/action.h"
+#include "core/config/level.h"
 #include "lib/ui/window.h"
-
-typedef enum {
-    LEVEL_NORMAL,
-    LEVEL_NIGHTMARE,
-    LEVEL_HELL,
-    LEVEL_DEATH_SENTENCE,
-} LEVEL;
 
 typedef struct {
     ParkTuiWindow title;
     ParkTuiWindow levels;
     ParkTuiWindow instructions;
     ParkTuiWindow copyright;
-    LEVEL level;
+    Level* current_level;
 } WelcomeView;
 
-void welcome_view_init_data(WelcomeView* view);
+void welcome_view_init_data(WelcomeView* view, Level* current_level);
 
 void welcome_view_init_windows(void* view_ptr, Arena* arena, Size size);
 

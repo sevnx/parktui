@@ -8,9 +8,16 @@ typedef struct {
     ViewStack view_stack;
     Size term_size;
     bool needs_refresh;
+    uint8_t default_frames_per_second;
 } UIHandler;
 
-void ui_init(UIHandler* handler, Arena* ui_arena, Arena* frame_arena);
+void ui_init(UIHandler* handler,
+             Arena* ui_arena,
+             Arena* frame_arena,
+             uint8_t default_frames_per_second);
+
+/** Cleans the base view */
+void ui_reset_base(UIHandler* handler);
 
 /** Sets the base view of the UI, replacing the current one if any */
 void ui_set_base(UIHandler* handler, void* view_ptr, ViewKind screen_kind);
@@ -25,7 +32,7 @@ void ui_pop_overlay(UIHandler* handler);
 void ui_draw(UIHandler* handler);
 
 /** Tries to refresh the current view if a refresh is requested */
-void ui_try_refresh(UIHandler* handler);
+void ui_refresh(UIHandler* handler);
 
 /** Resizes the current view */
 void ui_handle_resize(UIHandler* handler);

@@ -1,30 +1,17 @@
 #include "game.h"
 
 #include <assert.h>
-#include <ncurses.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
 
-#include "core/action.h"
+#include "core/config.h"
+#include "core/fsm.h"
 #include "core/ui/ui_handler.h"
-#include "core/ui/views/game_view.h"
-#include "core/ui/views/welcome_view.h"
-#include "lib/logger/logger.h"
-#include "lib/time/constants.h"
 #include "lib/time/instant.h"
-
-typedef enum {
-    GAME_LOOP_QUIT,
-    GAME_LOOP_CONTINUE,
-} GameLoopStatus;
 
 // TODO : place this in configuration
 static const char* MAP_PATH = "resources/maps/default_map.txt";
-
-void game_screen_switch(Game* game, ViewKind next_screen);
-void game_run_loop(Game* game);
-void game_process_frame(Game* game);
-GameLoopStatus game_process_input(Game* game, int ch);
 
 void game_init(Game* game) {
     game->memory.ui_arena = arena_new(UI_ARENA_CAPACITY);
@@ -43,11 +30,10 @@ void game_init(Game* game) {
         exit(EXIT_FAILURE);
     }
 
-    ui_init(&game->ui_handler, game->memory.ui_arena, game->memory.frame_arena);
-    game->config = DEFAULT_GAME_CONFIG;
-    game->counter = 0;
+    GameConfig config = DEFAULT_GAME_CONFIG;
+    ui_init(
+      &game->ui_handler, game->memory.ui_arena, game->memory.frame_arena, config.frames_per_second);
     init_parking(game->memory.game_arena, &game->parking, MAP_PATH);
-    wtimeout(stdscr, MS_PER_SEC / game->config.frames_per_second);
 }
 
 void game_start(Game* game) {
@@ -140,14 +126,14 @@ void game_screen_switch(Game* game, ViewKind next_screen) {
             }
 
             HUDData* hud_data = arena_alloc(game->memory.ui_arena, sizeof(HUDData));
-
-            hud_data->occupied_places = &game->parking.parking_slot_occupied_count;
-            hud_data->total_places = &game->parking.parking_slot_count;
+            // TODO: Add actual data from map
+            hud_data->occupied_places = &game->counter;
+            hud_data->total_places = &game->counter;
             hud_data->satisfaction = &game->satisfaction;
             hud_data->balance = &game->balance;
             hud_data->time = &game->counter;
 
-            game_view_init_data(game_view, hud_data, &game->parking.map);
+            game_view_init_data(game_view, hud_data, &game->counter);
             ui_set_base(&game->ui_handler, game_view, next_screen);
 
             break;

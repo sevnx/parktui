@@ -1,4 +1,6 @@
 #include "welcome_view.h"
+#include "core/config/level.h"
+#include "core/fsm/states.h"
 #include "core/ui/view.h"
 #include "lib/ui/layout_utils.h"
 #include "lib/ui/text.h"
@@ -28,23 +30,8 @@ static const uint8_t NB_LEVELS = LEVEL_DEATH_SENTENCE + 1; // Last enum item + 1
 static const char* LEVEL_SELECTED_FORMAT = " > %s < ";
 static const uint16_t LEVEL_SELECTED_FORMAT_LENGHT = 6;
 
-const char* level_to_string(LEVEL level) {
-    switch (level) {
-        case LEVEL_NORMAL:
-            return "NORMAL";
-        case LEVEL_NIGHTMARE:
-            return "NIGHTMARE";
-        case LEVEL_HELL:
-            return "HELL";
-        case LEVEL_DEATH_SENTENCE:
-            return "DEATH SENTENCE";
-        default:
-            return NULL;
-    }
-}
-
-void welcome_view_init_data(WelcomeView* view) {
-    view->level = LEVEL_NORMAL;
+void welcome_view_init_data(WelcomeView* view, Level* current_level) {
+    view->current_level = current_level;
 }
 
 void welcome_view_init_windows(void* view_ptr, Arena* arena, Size size) {
@@ -102,13 +89,13 @@ void welcome_view_init_windows(void* view_ptr, Arena* arena, Size size) {
       false);
 
     uint16_t max = 0;
-    for (LEVEL level = 0; level < NB_LEVELS; level++) {
+    for (Level level = 0; level < NB_LEVELS; level++) {
         max = MAX(max, (uint16_t)strlen(level_to_string(level)));
     }
 
     uint16_t start_level =
       (view->levels.outer_win.size.height - NB_LEVELS * (1 + WINDOW_BORDER_WIDTH * 2)) / 2;
-    for (LEVEL level = 0; level < NB_LEVELS; level++) {
+    for (Level level = 0; level < NB_LEVELS; level++) {
         window_add_child(
           &view->levels,
           arena,
@@ -162,8 +149,8 @@ void welcome_view_refresh(void* view_ptr, Arena* frame) {
       frame, (size_t)(view->levels.outer_win.size.width - LEVEL_SELECTED_FORMAT_LENGHT));
     bool selected;
     for (int child = 0; child < NB_LEVELS; child++) {
-        LEVEL level = (LEVEL)child;
-        if (view->level == level) {
+        Level level = (Level)child;
+        if (*view->current_level == level) {
             selected = true;
             snprintf(level_string,
                      view->levels.outer_win.size.width - LEVEL_SELECTED_FORMAT_LENGHT -
@@ -203,8 +190,8 @@ void welcome_view_handle_input(void* view_ptr, Action* action, bool* needs_redra
     WelcomeView* view = (WelcomeView*)view_ptr;
     switch (ch) {
         case '\n':
-            action->tag = ACTION_CHANGE_SCREEN;
-            action->data.change_screen.screen = SCREEN_GAME;
+            action->tag = ACTION_TRANSITION_TO;
+            action->data.transition_to.state = STATE_PLAYING;
             break;
         case 'q':
             action->tag = ACTION_QUIT;
@@ -213,8 +200,8 @@ void welcome_view_handle_input(void* view_ptr, Action* action, bool* needs_redra
         case KEY_DOWN:
         case 'j':
         case 'l':
-            if ((int)view->level < NB_LEVELS - 1) {
-                view->level++;
+            if ((int)*view->current_level < NB_LEVELS - 1) {
+                (*view->current_level)++;
             }
             *needs_redraw = true;
             break;
@@ -222,8 +209,8 @@ void welcome_view_handle_input(void* view_ptr, Action* action, bool* needs_redra
         case KEY_UP:
         case 'k':
         case 'h':
-            if (view->level > 0) {
-                view->level--;
+            if (*view->current_level > 0) {
+                (*view->current_level)--;
             }
             *needs_redraw = true;
             break;

@@ -41,7 +41,7 @@ void view_draw(Arena* frame, const ParkTuiView* view) {
 }
 
 void view_refresh(Arena* frame, const ParkTuiView* view) {
-    assert(view != NULL);
+    assert(view != NULL && view->view_refresh != NULL);
 
     view->view_refresh(view->view_ptr, frame);
 }

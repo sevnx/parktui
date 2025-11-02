@@ -4,6 +4,7 @@
 #include "core/ui/views/game_view.h"
 #include "core/ui/views/welcome_view.h"
 #include "lib/alloc/arena.h"
+#include "lib/logger/logger.h"
 #include "lib/ui/layout_utils.h"
 #include <assert.h>
 
@@ -46,23 +47,46 @@ static const ViewCallbacks view_callbacks[] = {
     },
 };
 
-void ui_init(UIHandler* handler, Arena* ui_arena, Arena* frame_arena) {
+void ui_init(UIHandler* handler,
+             Arena* ui_arena,
+             Arena* frame_arena,
+             uint8_t default_frames_per_second) {
     assert(handler != NULL);
     assert(ui_arena != NULL);
     assert(frame_arena != NULL);
+    assert(default_frames_per_second > 0);
 
     handler->ui_arena = ui_arena;
     handler->frame_arena = frame_arena;
+    handler->default_frames_per_second = default_frames_per_second;
     handler->needs_refresh = false;
     handler->term_size = (Size){ .width = 0, .height = 0 };
     getmaxyx(stdscr, handler->term_size.height, handler->term_size.width);
     view_stack_init(&handler->view_stack, handler->ui_arena);
 }
 
+void ui_reset_base(UIHandler* handler) {
+    assert(handler != NULL);
+    assert(handler->view_stack.base.view.view_ptr != NULL);
+
+    LOG_DEBUG("UI - RESET BASE VIEW - %d", handler->view_stack.base.view.screen_kind);
+
+    ViewKind current_view = ui_get_current_kind(handler);
+    if (current_view != handler->view_stack.base.view.screen_kind) {
+        LOG_CRITICAL("Trying to reset base view when current view is not the base view");
+        return;
+    }
+
+    view_cleanup(view_stack_get_current_view(&handler->view_stack));
+    arena_clear(handler->ui_arena);
+}
+
 void ui_set_base(UIHandler* handler, void* view_ptr, ViewKind screen_kind) {
     assert(handler != NULL);
     assert(view_ptr != NULL);
     assert(screen_kind != SCREEN_NONE);
+
+    LOG_DEBUG("UI - SET BASE VIEW - %d", screen_kind);
 
     ViewCallbacks callbacks = view_callbacks[screen_kind];
     view_stack_set_base(&handler->view_stack,
@@ -82,6 +106,8 @@ void ui_push_overlay(UIHandler* handler, void* view_ptr, ViewKind screen_kind) {
     assert(view_ptr != NULL);
     assert(screen_kind != SCREEN_NONE);
 
+    LOG_DEBUG("UI - PUSH OVERLAY - %d", screen_kind);
+
     ViewCallbacks callbacks = view_callbacks[screen_kind];
     view_stack_push_overlay(&handler->view_stack,
                             screen_kind,
@@ -98,18 +124,28 @@ void ui_push_overlay(UIHandler* handler, void* view_ptr, ViewKind screen_kind) {
 void ui_draw(UIHandler* handler) {
     assert(handler != NULL);
 
+    ParkTuiView* current = view_stack_get_current_view(&handler->view_stack);
+
+    assert(current != NULL);
+    assert(current->screen_kind != SCREEN_NONE);
+
+    LOG_DEBUG("UI - DRAW - %d", current->screen_kind);
+
     view_draw(handler->frame_arena, view_stack_get_current_view(&handler->view_stack));
     arena_clear(handler->frame_arena);
 }
 
-void ui_try_refresh(UIHandler* handler) {
+void ui_refresh(UIHandler* handler) {
     assert(handler != NULL);
 
-    if (handler->needs_refresh) {
-        view_refresh(handler->frame_arena, view_stack_get_current_view(&handler->view_stack));
-        handler->needs_refresh = false;
-        arena_clear(handler->frame_arena);
-    }
+    ParkTuiView* current = view_stack_get_current_view(&handler->view_stack);
+    assert(current != NULL);
+    assert(current->screen_kind != SCREEN_NONE);
+
+    LOG_DEBUG("UI - REFRESH - %d", current->screen_kind);
+
+    view_refresh(handler->frame_arena, current);
+    arena_clear(handler->frame_arena);
 }
 
 void ui_handle_resize(UIHandler* handler) {
@@ -158,7 +194,7 @@ void ui_handle_input(UIHandler* handler, Action* action, int ch) {
     ParkTuiView* current = view_stack_get_current_view(&handler->view_stack);
     current->view_handle_input(current->view_ptr, action, &needs_redraw, ch);
     if (needs_redraw) {
-        handler->needs_refresh = true;
+        ui_refresh(handler);
     }
 }
 

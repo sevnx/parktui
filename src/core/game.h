@@ -1,6 +1,5 @@
 #pragma once
 
-#include "config.h"
 #include "core/ui/ui_handler.h"
 #include "lib/alloc/arena.h"
 #include "parking.h"
@@ -16,13 +15,8 @@ typedef struct {
 } GameMemory;
 
 typedef struct {
-    GameConfig config;
     GameMemory memory;
     UIHandler ui_handler;
-    // TODO: Move this to a session state or similar
-    int counter;
-    double satisfaction;
-    double balance;
     Parking parking;
 } Game;
 

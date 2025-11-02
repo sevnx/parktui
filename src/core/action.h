@@ -1,18 +1,18 @@
 #pragma once
 
-#include "ui/view_list.h"
+#include "core/fsm/states.h"
 
 typedef enum {
     ACTION_NOOP,
     ACTION_QUIT,
-    ACTION_CHANGE_SCREEN,
+    ACTION_TRANSITION_TO,
     ACTION_HANDLE_RESIZE,
 } ActionTag;
 
 typedef union {
     struct {
-        ViewKind screen;
-    } change_screen;
+        StateKind state;
+    } transition_to;
     struct {
         char unused;
     } quit;
