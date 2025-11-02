@@ -21,8 +21,8 @@ void window_init(ParkTuiWindow* window,
     window->content_win.position =
       (Position){ .x = (has_border_padding) ? WINDOW_BORDER_WIDTH : 0,
                   .y = (has_border_padding) ? WINDOW_BORDER_WIDTH : 0 };
-    window->content_win.size = (Size){ .width = size.width - 2 * WINDOW_BORDER_WIDTH,
-                                       .height = size.height - 2 * WINDOW_BORDER_WIDTH };
+    window->content_win.size = (Size){ .width = size.width - (has_border_padding ? 2 * WINDOW_BORDER_WIDTH : 0),
+                                       .height = size.height - (has_border_padding ? 2 * WINDOW_BORDER_WIDTH : 0) };
     window->content_win.win = derwin(window->outer_win.win,
                                      window->content_win.size.height,
                                      window->content_win.size.width,
