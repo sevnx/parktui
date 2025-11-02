@@ -8,13 +8,13 @@ typedef struct Slot {
 } Slot;
 
 typedef struct ParkingSlot {
-    Slot* slot;
+    Slot slot;
     Position* indicatorPositions;
     uint8_t indicatorPositionCount;
 } ParkingSlot;
 
 typedef struct EntrySlot {
-    Slot* slot;
+    Slot slot;
     Position* barrierPositions;
     uint8_t barrierPositionCount;
 } EntryExitSlot;

@@ -7,6 +7,7 @@ typedef struct Parking {
 
     ParkingSlot* parkingSlot;
     uint8_t numberOfParkingSlot;
+    uint8_t numberOfParkingSlotOccupied;
 
     EntryExitSlot* entry;
     uint8_t numberOfEntry;
@@ -15,4 +16,4 @@ typedef struct Parking {
     uint8_t numberOfExit;
 } Parking;
 
-void init_parking(Parking* parking, const char* filePath, Arena* arena);
+void init_parking(Arena* arena, Parking* parking, const char* filePath);

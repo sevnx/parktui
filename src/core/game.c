@@ -44,7 +44,7 @@ void game_init(Game* game) {
     game->config = DEFAULT_GAME_CONFIG;
     game->previous_kind = SCREEN_NONE;
     game->term_size = (Size){ .width = 0, .height = 0 };
-    game->counter = 0;
+    init_parking(game->memory.game_arena, &game->parking, "resources/maps/default_map.txt");
     wtimeout(stdscr, MS_PER_SEC / game->config.frames_per_second);
 }
 

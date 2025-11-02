@@ -18,8 +18,7 @@ typedef union {
         char unused;
     } wall;
     struct {
-        Direction* directions;
-        uint8_t directionCount;
+        Direction direction;
     } road;
     struct {
         ParkingSlot* parkingSlot;

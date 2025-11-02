@@ -5,9 +5,8 @@
 #include <stdlib.h>
 
 void load_map(Map* map, const char* filePath, Arena* arena) {
-    FILE* file;
+    FILE* file = fopen(filePath, "r");
 
-    file = fopen(filePath, "r");
     if (!file) {
         return;
         // TODO : gérer la mauvaise ouverture du fichier
@@ -20,8 +19,6 @@ void load_map(Map* map, const char* filePath, Arena* arena) {
         // TODO : gérer le cas où les dimensions ne sont pas au début de fichier
     }
 
-    int character;
-
     map->size.width = width;
     map->size.height = height;
 
@@ -31,6 +28,8 @@ void load_map(Map* map, const char* filePath, Arena* arena) {
     }
 
     uint16_t x = 0, y = 0;
+
+    int character;
 
     while ((character = fgetc(file)) != EOF && x < height) {
 
@@ -45,7 +44,6 @@ void load_map(Map* map, const char* filePath, Arena* arena) {
         switch (character) {
             case 'W':
                 cell->type = WALL;
-                cell->data.wall.unused = 0;
                 break;
 
             case 'S':
@@ -70,72 +68,46 @@ void load_map(Map* map, const char* filePath, Arena* arena) {
 
             case 'T':
                 cell->type = TICKETMACHINE;
-                cell->data.ticket_machine.unused = 0;
                 break;
             case 'B':
                 cell->type = BARRIER;
                 cell->data.barrier.barrier = NULL;
                 break;
-            case 0xE2: { // Début d'une flèche UTF-8 (3 bytes)
+            case 0xE2: { // Start of UTF-8 arrows (3 bytes)
                 int b2 = fgetc(file);
                 int b3 = fgetc(file);
 
                 cell->type = ROAD;
-                Direction* dirs = NULL;
-                uint8_t count = 0;
 
-                // Les flèches sont encodées en UTF-8 : 0xE2 0x86 0x9X
+                // UTF-8 encoding of arrows : 0xE2 0x86 0x9X
                 if (b2 == 0x86) {
                     switch (b3) {
                         case 0x90: // ←
-                            dirs = arena_alloc(arena, sizeof(Direction));
-                            dirs[0] = LEFT;
-                            count = 1;
+                            cell->data.road.direction = EAST;
                             break;
                         case 0x91: // ↑
-                            dirs = arena_alloc(arena, sizeof(Direction));
-                            dirs[0] = UP;
-                            count = 1;
+                            cell->data.road.direction = NORTH;
                             break;
                         case 0x92: // →
-                            dirs = arena_alloc(arena, sizeof(Direction));
-                            dirs[0] = RIGHT;
-                            count = 1;
+                            cell->data.road.direction = WEST;
                             break;
                         case 0x93: // ↓
-                            dirs = arena_alloc(arena, sizeof(Direction));
-                            dirs[0] = DOWN;
-                            count = 1;
+                            cell->data.road.direction = SOUTH;
                             break;
                         case 0x96: // ↖
-                            dirs = arena_alloc(arena, 2 * sizeof(Direction));
-                            dirs[0] = UP;
-                            dirs[1] = LEFT;
-                            count = 2;
+                            cell->data.road.direction = NORTH_WEST;
                             break;
                         case 0x97: // ↗
-                            dirs = arena_alloc(arena, 2 * sizeof(Direction));
-                            dirs[0] = UP;
-                            dirs[1] = RIGHT;
-                            count = 2;
+                            cell->data.road.direction = NORTH_EAST;
                             break;
                         case 0x98: // ↘
-                            dirs = arena_alloc(arena, 2 * sizeof(Direction));
-                            dirs[0] = DOWN;
-                            dirs[1] = RIGHT;
-                            count = 2;
+                            cell->data.road.direction = SOUTH_EAST;
                             break;
                         case 0x99: // ↙
-                            dirs = arena_alloc(arena, 2 * sizeof(Direction));
-                            dirs[0] = DOWN;
-                            dirs[1] = LEFT;
-                            count = 2;
+                            cell->data.road.direction = SOUTH_WEST;
                             break;
                     }
                 }
-
-                cell->data.road.directions = dirs;
-                cell->data.road.directionCount = count;
                 break;
             }
         }
