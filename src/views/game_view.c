@@ -36,7 +36,7 @@ char* get_hud_window_value(Arena* arena,
                            int max_length);
 
 // Draw functions (Static elements)
-void game_view_draw_hud_windows(Arena* frame, const GameView* view);
+void game_view_draw_hud_windows(const GameView* view);
 void game_view_draw_status_bar(Arena* frame, const GameView* view);
 
 // Update functions (Dynamic elements)
@@ -93,7 +93,7 @@ void game_view_cleanup(void* view_ptr) {
 void game_view_draw(Arena* frame, const void* view_ptr) {
     const GameView* view = (GameView*)view_ptr;
 
-    game_view_draw_hud_windows(frame, view);
+    game_view_draw_hud_windows(view);
     game_view_draw_status_bar(frame, view);
 
     game_view_update_hud_content(frame, view);
@@ -126,7 +126,7 @@ void game_view_handle_input(void* view_ptr, Action* action, bool* needs_redraw, 
     }
 }
 
-void game_view_draw_hud_windows(Arena* frame, const GameView* view) {
+void game_view_draw_hud_windows(const GameView* view) {
     for (int i = 0; i < TOP_BAR_SECTION_COUNT; i++) {
         window_draw_border(view->hud.childs[i], (BorderConfig){ .color = TERM_COLOR_WHITE });
     }

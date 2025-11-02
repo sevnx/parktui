@@ -49,6 +49,7 @@ void game_init(Game* game) {
     game->previous_kind = SCREEN_NONE;
     game->term_size = (Size){ .width = 0, .height = 0 };
     game->counter = 0;
+    // TODO: Move initialization to configuration
     game->balance = 1000.0;
     game->satisfaction = 0.5;
     wtimeout(stdscr, MS_PER_SEC / game->config.frames_per_second);
@@ -160,6 +161,7 @@ void game_screen_switch(Game* game, ViewKind next_screen) {
             }
 
             HUDData* hud_data = arena_alloc(game->memory.ui_arena, sizeof(HUDData));
+            // TODO: Add actual data from map
             hud_data->occupied_places = &game->counter;
             hud_data->total_places = &game->counter;
             hud_data->satisfaction = &game->satisfaction;
