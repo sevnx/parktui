@@ -2,39 +2,68 @@
 
 #include "ui/text.h"
 #include <assert.h>
-#include <stdlib.h>
-#include <string.h>
 
-void game_view_top_bar_init(Arena* arena,
-                            GameViewTopBar* top_bar,
-                            const char* labels[],
-                            const char* values[],
-                            int section_count,
-                            Size size,
-                            Position position);
-void game_view_clear_content(const GameView* view);
-void game_view_draw_top_bar(Arena* frame, const GameViewTopBar* top_bar);
-void game_view_draw_middle(Arena* frame, const GameView* view);
+#define TOP_BAR_SECTION_COUNT 4
+#define TOP_BAR_HEIGHT 3
+#define STATUS_BAR_HEIGHT 3
+
+typedef enum {
+    HUD_WINDOW_BALANCE = 0,
+    HUD_WINDOW_PLACES,
+    HUD_WINDOW_SATISFACTION,
+    HUD_WINDOW_TIME,
+} HUDWindowKind;
+
+static const char* get_hud_window_label(HUDWindowKind kind) {
+    switch (kind) {
+        case HUD_WINDOW_BALANCE:
+            return "Balance";
+        case HUD_WINDOW_PLACES:
+            return "Places";
+        case HUD_WINDOW_SATISFACTION:
+            return "Satisfaction";
+        case HUD_WINDOW_TIME:
+            return "Time";
+        default:
+            assert(false);
+    }
+    return NULL;
+}
+
+char* get_hud_window_value(Arena* arena,
+                           HUDWindowKind kind,
+                           const HUDData* hud_data,
+                           int max_length);
+
+// Draw functions (Static elements)
+void game_view_draw_hud_windows(const GameView* view);
 void game_view_draw_status_bar(Arena* frame, const GameView* view);
 
-void game_view_init(Arena* arena,
-                    GameView* view,
-                    const char* top_bar_values[],
-                    int* count,
-                    Size size,
-                    Position start_position) {
+// Update functions (Dynamic elements)
+void game_view_update_content(Arena* frame, const GameView* view);
+void game_view_update_hud_content(Arena* frame, const GameView* view);
+
+void game_view_init(
+  Arena* arena, GameView* view, HUDData* hud_data, int* count, Size size, Position start_position) {
     view->count = count;
-    game_view_top_bar_init(arena,
-                           &view->top_bar,
-                           top_bar_values,
-                           top_bar_values,
-                           TOP_BAR_SECTION_COUNT,
-                           size,
-                           start_position);
+    view->hud_data = hud_data;
+
+    // HUD bar
+    window_init(&view->hud, arena, size, start_position, "", TOP_BAR_SECTION_COUNT, false);
+    for (int i = 0; i < TOP_BAR_SECTION_COUNT; i++) {
+        window_add_child(
+          &view->hud,
+          arena,
+          (Size){ .width = view->hud.content_win.size.width / TOP_BAR_SECTION_COUNT,
+                  .height = TOP_BAR_HEIGHT },
+          (Position){ .x = i * (view->hud.content_win.size.width / TOP_BAR_SECTION_COUNT), .y = 0 },
+          get_hud_window_label(i),
+          0,
+          true);
+    }
 
     // Middle bar
     const int middle_height = size.height - TOP_BAR_HEIGHT - STATUS_BAR_HEIGHT;
-
     window_init(&view->middle,
                 arena,
                 (Size){ .width = size.width, .height = middle_height },
@@ -56,24 +85,26 @@ void game_view_init(Arena* arena,
 
 void game_view_cleanup(void* view_ptr) {
     GameView* view = (GameView*)view_ptr;
-    for (int i = 0; i < view->top_bar.section_count; i++) {
-        window_destroy(&view->top_bar.sections[i]);
-    }
+    window_destroy(&view->hud);
     window_destroy(&view->middle);
     window_destroy(&view->status_bar);
 }
 
 void game_view_draw(Arena* frame, const void* view_ptr) {
     const GameView* view = (GameView*)view_ptr;
-    game_view_clear_content(view);
-    game_view_draw_top_bar(frame, &view->top_bar);
-    game_view_draw_middle(frame, view);
+
+    game_view_draw_hud_windows(view);
     game_view_draw_status_bar(frame, view);
+
+    game_view_update_hud_content(frame, view);
+    game_view_update_content(frame, view);
 }
 
 void game_view_redraw(Arena* frame, const void* view_ptr) {
     const GameView* view = (GameView*)view_ptr;
-    game_view_draw_middle(frame, view);
+
+    game_view_update_hud_content(frame, view);
+    game_view_update_content(frame, view);
 }
 
 void game_view_handle_input(void* view_ptr, Action* action, bool* needs_redraw, int ch) {
@@ -95,58 +126,9 @@ void game_view_handle_input(void* view_ptr, Action* action, bool* needs_redraw, 
     }
 }
 
-void game_view_top_bar_init(Arena* arena,
-                            GameViewTopBar* top_bar,
-                            const char* labels[],
-                            const char* values[],
-                            int section_count,
-                            Size size,
-                            Position start_position) {
-    top_bar->section_count = section_count;
-    top_bar->labels = (char**)arena_alloc(arena, section_count * sizeof(char*));
-    top_bar->values = (char**)arena_alloc(arena, section_count * sizeof(char*));
-
-    for (int i = 0; i < section_count; i++) {
-        top_bar->labels[i] = (char*)arena_alloc(arena, (strlen(labels[i]) + 1));
-        if (top_bar->labels[i] == NULL) {
-            fprintf(stderr, "Failed to allocate label\n");
-            exit(EXIT_FAILURE);
-        }
-        top_bar->values[i] = (char*)arena_alloc(arena, (strlen(values[i]) + 1));
-        if (top_bar->values[i] == NULL) {
-            fprintf(stderr, "Failed to allocate value\n");
-            exit(EXIT_FAILURE);
-        }
-        strcpy(top_bar->labels[i], labels[i]);
-        strcpy(top_bar->values[i], values[i]);
-    }
-
-    top_bar->sections = (ParkTuiWindow*)arena_alloc(arena, section_count * sizeof(ParkTuiWindow));
-
-    int section_width = size.width / section_count;
-
-    for (int i = 0; i < section_count; i++) {
-        int x_pos = start_position.x + (i * section_width);
-        window_init(&top_bar->sections[i],
-                    arena,
-                    (Size){ .width = section_width, .height = TOP_BAR_HEIGHT },
-                    (Position){ .x = x_pos, .y = start_position.y },
-                    top_bar->labels[i],
-                    0,
-                    true);
-    }
-}
-
-void game_view_draw_top_bar(Arena* frame, const GameViewTopBar* top_bar) {
-    for (int i = 0; i < top_bar->section_count; i++) {
-        window_draw_border(&top_bar->sections[i], (BorderConfig){ .color = TERM_COLOR_WHITE });
-        int start_x =
-          (top_bar->sections[i].outer_win.size.width - 2 - strlen(top_bar->values[i])) / 2;
-
-        TextConfig text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
-                                               .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
-                                               .absolute = { .x = 0, .y = 0 } };
-        text_draw(frame, &top_bar->sections[i], &text_config, "%s", top_bar->values[i]);
+void game_view_draw_hud_windows(const GameView* view) {
+    for (int i = 0; i < TOP_BAR_SECTION_COUNT; i++) {
+        window_draw_border(view->hud.childs[i], (BorderConfig){ .color = TERM_COLOR_WHITE });
     }
 }
 
@@ -168,7 +150,48 @@ void game_view_draw_status_bar(Arena* frame, const GameView* view) {
     wrefresh(view->status_bar.content_win.win);
 }
 
-void game_view_clear_content(const GameView* view) {
+void game_view_update_hud_content(Arena* frame, const GameView* view) {
+    for (int i = 0; i < TOP_BAR_SECTION_COUNT; i++) {
+        const ParkTuiWindow* window = view->hud.childs[i];
+        wclear(window->content_win.win);
+        TextConfig text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
+                                               .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
+                                               .absolute = { .x = 0, .y = 0 } };
+        char* value = get_hud_window_value(
+          frame, (HUDWindowKind)i, view->hud_data, window->content_win.size.width);
+        text_draw(frame, window, &text_config, "%s", value);
+        wrefresh(window->content_win.win);
+    }
+}
+
+void game_view_update_content(Arena* frame, const GameView* view) {
     wclear(view->middle.content_win.win);
+    TextConfig text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
+                                           .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
+                                           .absolute = { .x = 0, .y = 0 } };
+    text_draw(frame, &view->middle, &text_config, "%d", *view->count);
     wrefresh(view->middle.content_win.win);
+}
+
+char* get_hud_window_value(Arena* arena,
+                           HUDWindowKind kind,
+                           const HUDData* hud_data,
+                           int max_length) {
+    char* value = arena_alloc(arena, max_length);
+    switch (kind) {
+        case HUD_WINDOW_BALANCE:;
+            snprintf(value, max_length, "$%.2f", *hud_data->balance);
+            break;
+        case HUD_WINDOW_PLACES:;
+            snprintf(
+              value, max_length, "%d / %d", *hud_data->occupied_places, *hud_data->total_places);
+            break;
+        case HUD_WINDOW_SATISFACTION:;
+            snprintf(value, max_length, "%.0f%%", *hud_data->satisfaction * 100);
+            break;
+        case HUD_WINDOW_TIME:
+            snprintf(value, max_length, "Time : %d s", *hud_data->time);
+            break;
+    }
+    return value;
 }
