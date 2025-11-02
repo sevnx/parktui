@@ -21,9 +21,6 @@ typedef union {
     } noop;
     struct {
         char unused;
-    } pop_overlay;
-    struct {
-        char unused;
     } handle_resize;
 } ActionData;
 

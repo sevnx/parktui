@@ -46,8 +46,6 @@ void view_stack_pop_overlay(ViewStack* stack, Arena* arena);
 
 void view_stack_resize_current(ViewStack* stack, Arena* arena, Size size);
 
-ViewStackEntry* view_stack_get_current(ViewStack* stack);
-
 ParkTuiView* view_stack_get_current_view(ViewStack* stack);
 
 void view_stack_cleanup(ViewStack* stack);

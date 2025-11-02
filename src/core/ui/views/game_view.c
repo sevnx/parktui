@@ -4,6 +4,7 @@
 #include "lib/ui/layout_utils.h"
 #include "lib/ui/text.h"
 #include <assert.h>
+#include <stdint.h>
 
 #define TOP_BAR_SECTION_COUNT 4
 #define TOP_BAR_HEIGHT 3
@@ -56,8 +57,8 @@ void game_view_init_windows(void* view_ptr, Arena* arena, Size size) {
     Position position = get_centered_position(size, SCREEN_SIZE);
 
     window_init(&view->hud, arena, SCREEN_SIZE, position, "", TOP_BAR_SECTION_COUNT, false);
-    for (int i = 0; i < TOP_BAR_SECTION_COUNT; i++) {
-        int section_width = (i == TOP_BAR_SECTION_COUNT - 1)
+    for (uint16_t i = 0; i < TOP_BAR_SECTION_COUNT; i++) {
+        uint16_t section_width = (i == TOP_BAR_SECTION_COUNT - 1)
                               ? view->hud.content_win.size.width -
                                   i * (view->hud.content_win.size.width / TOP_BAR_SECTION_COUNT)
                               : view->hud.content_win.size.width / TOP_BAR_SECTION_COUNT;

@@ -158,7 +158,6 @@ void welcome_view_refresh(void* view_ptr, Arena* frame) {
         .absolute = { .x = 0, .y = (view->levels.content_win.size.height / 2 - NB_LEVELS / 2) }
     };
 
-    ArenaSnapshotSize snapshot = arena_snapshot(frame);
     char* level_string = arena_alloc(
       frame, (size_t)(view->levels.outer_win.size.width - LEVEL_SELECTED_FORMAT_LENGHT));
     bool selected;
@@ -189,7 +188,6 @@ void welcome_view_refresh(void* view_ptr, Arena* frame) {
         text_draw(frame, view->levels.childs[child], &prompt_text_config, "%s", level_string);
         prompt_text_config.absolute.y++;
     }
-    arena_restore(frame, snapshot);
 }
 
 void welcome_view_cleanup_windows(void* view_ptr) {

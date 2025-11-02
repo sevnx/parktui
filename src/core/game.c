@@ -21,7 +21,6 @@ typedef enum {
 void game_screen_switch(Game* game, ViewKind next_screen);
 void game_run_loop(Game* game);
 void game_process_frame(Game* game);
-void game_pop_overlay(Game* game);
 GameLoopStatus game_process_input(Game* game, int ch);
 
 void game_init(Game* game) {
@@ -52,9 +51,6 @@ void game_init(Game* game) {
 }
 
 void game_start(Game* game) {
-    Size* term_size = ui_get_mut_term_size(&game->ui_handler);
-    getmaxyx(stdscr, term_size->height, term_size->width);
-
     game_screen_switch(game, SCREEN_WELCOME);
 
     ui_handle_resize(&game->ui_handler);

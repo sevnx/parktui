@@ -55,6 +55,7 @@ void ui_init(UIHandler* handler, Arena* ui_arena, Arena* frame_arena) {
     handler->frame_arena = frame_arena;
     handler->needs_refresh = false;
     handler->term_size = (Size){ .width = 0, .height = 0 };
+    getmaxyx(stdscr, handler->term_size.height, handler->term_size.width);
     view_stack_init(&handler->view_stack);
 }
 
@@ -174,12 +175,6 @@ ViewKind ui_get_current_kind(UIHandler* handler) {
     assert(handler != NULL);
 
     return view_stack_get_current_view(&handler->view_stack)->screen_kind;
-}
-
-Size* ui_get_mut_term_size(UIHandler* handler) {
-    assert(handler != NULL);
-
-    return &handler->term_size;
 }
 
 void ui_cleanup(UIHandler* handler) {

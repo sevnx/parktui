@@ -47,9 +47,6 @@ void ui_handle_input(UIHandler* handler, Action* action, int ch);
 /** Gets the current screen kind */
 ViewKind ui_get_current_kind(UIHandler* handler);
 
-/** Get mutable terminal size */
-Size* ui_get_mut_term_size(UIHandler* handler);
-
 /// --- CLEANUP --- ///
 
 /** Cleans up the UI handler */

@@ -2,6 +2,8 @@
 #include "view.h"
 #include <assert.h>
 
+ViewStackEntry* view_stack_get_current(ViewStack* stack);
+
 void view_stack_init(ViewStack* stack) {
     assert(stack != NULL);
 
@@ -106,9 +108,9 @@ void view_stack_pop_overlay(ViewStack* stack, Arena* arena) {
 
     ViewStackEntry* current = view_stack_get_current(stack);
     current->view.view_cleanup_windows(current->view.view_ptr);
-    arena_restore(arena, current->arena_snapshot);
-    stack->count--;
 
+    // Restore the previous overlay, resetting to its arena snapshot
+    stack->count--;
     arena_restore(arena, stack->overlays[stack->count].arena_snapshot);
 }
 
