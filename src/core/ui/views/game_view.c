@@ -57,14 +57,14 @@ void game_view_init_windows(void* view_ptr, Arena* arena, Size size) {
 
     window_init(&view->hud, arena, SCREEN_SIZE, position, "", TOP_BAR_SECTION_COUNT, false);
     for (int i = 0; i < TOP_BAR_SECTION_COUNT; i++) {
-        int section_width = (i == TOP_BAR_SECTION_COUNT - 1) 
-            ? view->hud.content_win.size.width - i * (view->hud.content_win.size.width / TOP_BAR_SECTION_COUNT)
-            : view->hud.content_win.size.width / TOP_BAR_SECTION_COUNT;
+        int section_width = (i == TOP_BAR_SECTION_COUNT - 1)
+                              ? view->hud.content_win.size.width -
+                                  i * (view->hud.content_win.size.width / TOP_BAR_SECTION_COUNT)
+                              : view->hud.content_win.size.width / TOP_BAR_SECTION_COUNT;
         window_add_child(
           &view->hud,
           arena,
-          (Size){ .width = section_width,
-                  .height = TOP_BAR_HEIGHT },
+          (Size){ .width = section_width, .height = TOP_BAR_HEIGHT },
           (Position){ .x = i * (view->hud.content_win.size.width / TOP_BAR_SECTION_COUNT), .y = 0 },
           get_hud_window_label(i),
           0,
