@@ -56,7 +56,7 @@ void ui_init(UIHandler* handler, Arena* ui_arena, Arena* frame_arena) {
     handler->needs_refresh = false;
     handler->term_size = (Size){ .width = 0, .height = 0 };
     getmaxyx(stdscr, handler->term_size.height, handler->term_size.width);
-    view_stack_init(&handler->view_stack);
+    view_stack_init(&handler->view_stack, handler->ui_arena);
 }
 
 void ui_set_base(UIHandler* handler, void* view_ptr, ViewKind screen_kind) {
@@ -66,7 +66,6 @@ void ui_set_base(UIHandler* handler, void* view_ptr, ViewKind screen_kind) {
 
     ViewCallbacks callbacks = view_callbacks[screen_kind];
     view_stack_set_base(&handler->view_stack,
-                        handler->ui_arena,
                         screen_kind,
                         view_ptr,
                         callbacks.view_cleanup_windows,
@@ -85,7 +84,6 @@ void ui_push_overlay(UIHandler* handler, void* view_ptr, ViewKind screen_kind) {
 
     ViewCallbacks callbacks = view_callbacks[screen_kind];
     view_stack_push_overlay(&handler->view_stack,
-                            handler->ui_arena,
                             screen_kind,
                             view_ptr,
                             callbacks.view_cleanup_windows,
@@ -147,7 +145,7 @@ void ui_handle_resize(UIHandler* handler) {
         if (current_view == SCREEN_ERROR_TERM_SIZE) {
             ui_pop_overlay(handler);
         } else {
-            view_stack_resize_current(&handler->view_stack, handler->ui_arena, handler->term_size);
+            view_stack_resize_current(&handler->view_stack, handler->term_size);
         }
     }
 }
@@ -155,7 +153,7 @@ void ui_handle_resize(UIHandler* handler) {
 void ui_pop_overlay(UIHandler* handler) {
     assert(handler != NULL);
 
-    view_stack_pop_overlay(&handler->view_stack, handler->ui_arena);
+    view_stack_pop_overlay(&handler->view_stack);
 }
 
 void ui_handle_input(UIHandler* handler, Action* action, int ch) {

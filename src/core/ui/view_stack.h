@@ -13,16 +13,16 @@ typedef struct {
 } ViewStackEntry;
 
 typedef struct {
+    Arena* arena;
     ViewStackEntry base;
     ViewStackEntry overlays[MAX_STACK_DEPTH];
     uint8_t count;
 } ViewStack;
 
-void view_stack_init(ViewStack* stack);
+void view_stack_init(ViewStack* stack, Arena* arena);
 
 void view_stack_set_base(
   ViewStack* stack,
-  Arena* arena,
   ViewKind screen_kind,
   void* view_ptr,
   void (*view_cleanup_windows)(void* view_ptr),
@@ -33,7 +33,6 @@ void view_stack_set_base(
 
 void view_stack_push_overlay(
   ViewStack* stack,
-  Arena* arena,
   ViewKind screen_kind,
   void* view_ptr,
   void (*view_cleanup_windows)(void* view_ptr),
@@ -42,9 +41,9 @@ void view_stack_push_overlay(
   void (*view_refresh)(void* view_ptr, Arena* frame),
   void (*view_handle_input)(void* view_ptr, Action* action, bool* needs_redraw, int ch));
 
-void view_stack_pop_overlay(ViewStack* stack, Arena* arena);
+void view_stack_pop_overlay(ViewStack* stack);
 
-void view_stack_resize_current(ViewStack* stack, Arena* arena, Size size);
+void view_stack_resize_current(ViewStack* stack, Size size);
 
 ParkTuiView* view_stack_get_current_view(ViewStack* stack);
 
