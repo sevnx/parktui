@@ -26,7 +26,7 @@ static const unsigned short int WELCOME_TITLE_LINES =
   sizeof(WELCOME_TITLE) / sizeof(WELCOME_TITLE[0]);
 static const uint8_t NB_LEVELS = LEVEL_DEATH_SENTENCE + 1; // Last enum item + 1
 static const char* LEVEL_SELECTED_FORMAT = " > %s < ";
-static const int LEVEL_SELECTED_FORMAT_LENGHT = 6;
+static const uint16_t LEVEL_SELECTED_FORMAT_LENGHT = 6;
 
 const char* level_to_string(LEVEL level) {
     switch (level) {
@@ -48,7 +48,7 @@ void welcome_view_init_data(WelcomeView* view) {
 }
 
 void welcome_view_init_windows(void* view_ptr, Arena* arena, Size size) {
-    const int GAP_BETWEEN_TITLE_AND_PROMPT = 1;
+    const uint16_t GAP_BETWEEN_TITLE_AND_PROMPT = 1;
 
     WelcomeView* view = (WelcomeView*)view_ptr;
     Position position = get_centered_position(size, SCREEN_SIZE);
@@ -101,12 +101,12 @@ void welcome_view_init_windows(void* view_ptr, Arena* arena, Size size) {
       NB_LEVELS,
       false);
 
-    unsigned short int max = 0;
+    uint16_t max = 0;
     for (LEVEL level = 0; level < NB_LEVELS; level++) {
-        max = MAX(max, strlen(level_to_string(level)));
+        max = MAX(max, (uint16_t)strlen(level_to_string(level)));
     }
 
-    int start_level =
+    uint16_t start_level =
       (view->levels.outer_win.size.height - NB_LEVELS * (1 + WINDOW_BORDER_WIDTH * 2)) / 2;
     for (LEVEL level = 0; level < NB_LEVELS; level++) {
         window_add_child(
@@ -116,7 +116,7 @@ void welcome_view_init_windows(void* view_ptr, Arena* arena, Size size) {
                   .height = 1 + WINDOW_BORDER_WIDTH * 2 },
           (Position){ .x = view->levels.content_win.size.width / 2 -
                            (max + LEVEL_SELECTED_FORMAT_LENGHT + WINDOW_BORDER_WIDTH * 2) / 2,
-                      .y = start_level + level * (1 + WINDOW_BORDER_WIDTH * 2) },
+                      .y = start_level + (uint16_t)level * (1 + WINDOW_BORDER_WIDTH * 2) },
           "",
           0,
           true);
@@ -162,19 +162,20 @@ void welcome_view_refresh(void* view_ptr, Arena* frame) {
       frame, (size_t)(view->levels.outer_win.size.width - LEVEL_SELECTED_FORMAT_LENGHT));
     bool selected;
     for (int child = 0; child < NB_LEVELS; child++) {
-        if (view->level == child) {
+        LEVEL level = (LEVEL)child;
+        if (view->level == level) {
             selected = true;
             snprintf(level_string,
                      view->levels.outer_win.size.width - LEVEL_SELECTED_FORMAT_LENGHT -
                        WINDOW_BORDER_WIDTH * 2,
                      LEVEL_SELECTED_FORMAT,
-                     level_to_string(child));
+                     level_to_string(level));
         } else {
             selected = false;
             snprintf(level_string,
                      view->levels.outer_win.size.width - LEVEL_SELECTED_FORMAT_LENGHT - 2,
                      "%s",
-                     level_to_string(child));
+                     level_to_string(level));
         }
 
         wclear(view->levels.childs[child]->content_win.win);
@@ -212,7 +213,7 @@ void welcome_view_handle_input(void* view_ptr, Action* action, bool* needs_redra
         case KEY_DOWN:
         case 'j':
         case 'l':
-            if (view->level < NB_LEVELS - 1) {
+            if ((int)view->level < NB_LEVELS - 1) {
                 view->level++;
             }
             *needs_redraw = true;

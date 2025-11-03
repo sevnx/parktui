@@ -100,8 +100,7 @@ void ui_push_overlay(UIHandler* handler, void* view_ptr, ViewKind screen_kind) {
 void ui_draw(UIHandler* handler) {
     assert(handler != NULL);
 
-    view_draw(
-      handler->frame_arena, view_stack_get_current_view(&handler->view_stack), handler->term_size);
+    view_draw(handler->frame_arena, view_stack_get_current_view(&handler->view_stack));
     arena_clear(handler->frame_arena);
 }
 

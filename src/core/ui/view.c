@@ -30,7 +30,7 @@ void view_init(
     view->view_handle_input = view_handle_input;
 }
 
-void view_draw(Arena* frame, const ParkTuiView* view, Size screen_size) {
+void view_draw(Arena* frame, const ParkTuiView* view) {
     assert(view != NULL);
 
     clear();

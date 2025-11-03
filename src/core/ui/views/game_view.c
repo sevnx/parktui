@@ -36,7 +36,7 @@ static const char* get_hud_window_label(HUDWindowKind kind) {
 char* get_hud_window_value(Arena* arena,
                            HUDWindowKind kind,
                            const HUDData* hud_data,
-                           int max_length);
+                           size_t max_length);
 
 // Draw functions (Static elements)
 void game_view_draw_hud_windows(const GameView* view);
@@ -58,6 +58,7 @@ void game_view_init_windows(void* view_ptr, Arena* arena, Size size) {
 
     window_init(&view->hud, arena, SCREEN_SIZE, position, "", TOP_BAR_SECTION_COUNT, false);
     for (uint16_t i = 0; i < TOP_BAR_SECTION_COUNT; i++) {
+        // Last section takes remaining width avilable
         uint16_t section_width = (i == TOP_BAR_SECTION_COUNT - 1)
                               ? view->hud.content_win.size.width -
                                   i * (view->hud.content_win.size.width / TOP_BAR_SECTION_COUNT)
@@ -73,7 +74,7 @@ void game_view_init_windows(void* view_ptr, Arena* arena, Size size) {
     }
 
     // Middle bar
-    const int middle_height = SCREEN_SIZE.height - TOP_BAR_HEIGHT - STATUS_BAR_HEIGHT;
+    const uint16_t middle_height = SCREEN_SIZE.height - TOP_BAR_HEIGHT - STATUS_BAR_HEIGHT;
     window_init(&view->middle,
                 arena,
                 (Size){ .width = SCREEN_SIZE.width, .height = middle_height },
@@ -173,8 +174,8 @@ void game_view_update_content(Arena* frame, const GameView* view) {
 char* get_hud_window_value(Arena* arena,
                            HUDWindowKind kind,
                            const HUDData* hud_data,
-                           int max_length) {
-    char* value = arena_alloc(arena, max_length);
+                           size_t max_length) {
+    char* value = arena_alloc(arena, max_length + 1);
     switch (kind) {
         case HUD_WINDOW_BALANCE:;
             snprintf(value, max_length, "$%.2f", *hud_data->balance);

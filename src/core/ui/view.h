@@ -41,7 +41,7 @@ void view_init(
   void (*view_refresh)(void* view_ptr, Arena* frame),
   void (*view_handle_input)(void* view_ptr, Action* action, bool* needs_redraw, int ch));
 
-void view_draw(Arena* frame, const ParkTuiView* view, Size screen_size);
+void view_draw(Arena* frame, const ParkTuiView* view);
 
 void view_refresh(Arena* frame, const ParkTuiView* view);
 
