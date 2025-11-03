@@ -59,10 +59,11 @@ void game_view_init_windows(void* view_ptr, Arena* arena, Size size) {
     window_init(&view->hud, arena, SCREEN_SIZE, position, "", TOP_BAR_SECTION_COUNT, false);
     for (uint16_t i = 0; i < TOP_BAR_SECTION_COUNT; i++) {
         // Last section takes remaining width avilable
-        uint16_t section_width = (i == TOP_BAR_SECTION_COUNT - 1)
-                              ? view->hud.content_win.size.width -
-                                  i * (view->hud.content_win.size.width / TOP_BAR_SECTION_COUNT)
-                              : view->hud.content_win.size.width / TOP_BAR_SECTION_COUNT;
+        uint16_t section_width =
+          (i == TOP_BAR_SECTION_COUNT - 1)
+            ? view->hud.content_win.size.width -
+                i * (view->hud.content_win.size.width / TOP_BAR_SECTION_COUNT)
+            : view->hud.content_win.size.width / TOP_BAR_SECTION_COUNT;
         window_add_child(
           &view->hud,
           arena,
@@ -175,7 +176,7 @@ char* get_hud_window_value(Arena* arena,
                            HUDWindowKind kind,
                            const HUDData* hud_data,
                            size_t max_length) {
-    char* value = arena_alloc(arena, max_length + 1);
+    char* value = arena_alloc(arena, max_length);
     switch (kind) {
         case HUD_WINDOW_BALANCE:;
             snprintf(value, max_length, "$%.2f", *hud_data->balance);

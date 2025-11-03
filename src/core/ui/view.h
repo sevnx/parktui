@@ -9,7 +9,10 @@
 
 #define SCREEN_WIDTH 140
 #define SCREEN_HEIGHT 45
-#define SCREEN_SIZE (Size) {.width = SCREEN_WIDTH, .height = SCREEN_HEIGHT }
+#define SCREEN_SIZE                                                                                \
+    (Size) {                                                                                       \
+        .width = SCREEN_WIDTH, .height = SCREEN_HEIGHT                                             \
+    }
 
 typedef struct {
     ViewKind screen_kind;

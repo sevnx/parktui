@@ -121,7 +121,7 @@ void game_process_frame(Game* game) {
     ViewKind current_kind = ui_get_current_kind(&game->ui_handler);
     if (current_kind == SCREEN_GAME) {
         game->counter++;
-        ui_request_refresh(&game->ui_handler);
+        game->ui_handler.needs_refresh = true;
     }
     LOG_INFO("Frame processed");
 }

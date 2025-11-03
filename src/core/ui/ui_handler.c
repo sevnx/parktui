@@ -112,12 +112,6 @@ void ui_try_refresh(UIHandler* handler) {
     }
 }
 
-void ui_request_refresh(UIHandler* handler) {
-    assert(handler != NULL);
-
-    handler->needs_refresh = true;
-}
-
 void ui_handle_resize(UIHandler* handler) {
     assert(handler != NULL);
 

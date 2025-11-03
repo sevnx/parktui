@@ -18,6 +18,7 @@ typedef struct {
     GameConfig config;
     GameMemory memory;
     UIHandler ui_handler;
+    // TODO: Move this to a session state or similar
     int counter;
     double satisfaction;
     double balance;
