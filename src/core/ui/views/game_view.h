@@ -1,8 +1,8 @@
 #pragma once
 
-#include "alloc/arena.h"
 #include "core/action.h"
-#include "ui/window.h"
+#include "lib/alloc/arena.h"
+#include "lib/ui/window.h"
 
 /** Data displayed in the HUD. */
 typedef struct {
@@ -24,13 +24,14 @@ typedef struct {
     int* count;
 } GameView;
 
-void game_view_init(
-  Arena* arena, GameView* view, HUDData* hud_data, int* count, Size size, Position position);
+void game_view_init_data(GameView* view, HUDData* hud_data, int* count);
 
-void game_view_cleanup(void* view_ptr);
+void game_view_init_windows(void* view_ptr, Arena* arena, Size screen_size);
 
-void game_view_draw(Arena* frame, const void* view_ptr);
+void game_view_draw(void* view_ptr, Arena* frame);
 
-void game_view_redraw(Arena* frame, const void* view_ptr);
+void game_view_refresh(void* view_ptr, Arena* frame);
+
+void game_view_cleanup_windows(void* view_ptr);
 
 void game_view_handle_input(void* view_ptr, Action* action, bool* needs_redraw, int ch);

@@ -1,6 +1,6 @@
 #include "core/game.h"
-#include "logger/logger.h"
-#include "ui/terminal.h"
+#include "lib/logger/logger.h"
+#include "lib/ui/terminal.h"
 
 int main() {
     if (init_logger() != 0) {

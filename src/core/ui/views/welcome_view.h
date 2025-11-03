@@ -1,7 +1,7 @@
 #pragma once
 
 #include "core/action.h"
-#include "ui/window.h"
+#include "lib/ui/window.h"
 
 typedef enum {
     LEVEL_NORMAL,
@@ -18,12 +18,14 @@ typedef struct {
     LEVEL level;
 } WelcomeView;
 
-void welcome_view_init(WelcomeView* screen, Arena* arena, Size size, Position position);
+void welcome_view_init_data(WelcomeView* view);
 
-void welcome_view_draw(Arena* arena, const void* view_ptr);
+void welcome_view_init_windows(void* view_ptr, Arena* arena, Size size);
 
-void welcome_view_redraw(Arena* arena, const void* view_ptr);
+void welcome_view_draw(void* view_ptr, Arena* frame);
 
-void welcome_view_cleanup(void* view_ptr);
+void welcome_view_refresh(void* view_ptr, Arena* frame);
+
+void welcome_view_cleanup_windows(void* view_ptr);
 
 void welcome_view_handle_input(void* view_ptr, Action* action, bool* needs_redraw, int ch);

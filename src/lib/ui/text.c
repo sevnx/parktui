@@ -1,6 +1,6 @@
 #include "text.h"
 
-#include "alloc/arena.h"
+#include "lib/alloc/arena.h"
 #include <assert.h>
 #include <stdlib.h>
 #include <string.h>
@@ -11,8 +11,6 @@ void text_draw(
     assert(window != NULL);
     assert(text != NULL);
     assert(config != NULL);
-
-    ArenaSnapshotSize snapshot = arena_snapshot(arena);
 
     int x = 0;
     int y = 0;
@@ -81,6 +79,5 @@ void text_draw(
     }
 
     mvwprintw(window->content_win.win, y, x, "%s", formatted_text);
-    arena_restore(arena, snapshot);
     wrefresh(window->content_win.win);
 }

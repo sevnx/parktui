@@ -1,11 +1,12 @@
 #pragma once
 
-#include "views/list.h"
+#include "ui/view_list.h"
 
 typedef enum {
     ACTION_NOOP,
     ACTION_QUIT,
     ACTION_CHANGE_SCREEN,
+    ACTION_HANDLE_RESIZE,
 } ActionTag;
 
 typedef union {
@@ -18,6 +19,9 @@ typedef union {
     struct {
         char unused;
     } noop;
+    struct {
+        char unused;
+    } handle_resize;
 } ActionData;
 
 typedef struct {

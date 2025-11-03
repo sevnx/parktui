@@ -33,18 +33,20 @@ LDLIBS ?= -lncurses
 # https://www.gnu.org/software/make/manual/html_node/File-Name-Functions.html
 SOURCES := \
 	main.c \
-	logger/logger.c \
-	alloc/arena.c \
-	ui/terminal.c \
-	ui/window.c \
-	ui/view.c \
-	ui/layout_utils.c \
-	ui/text.c \
-	views/welcome_view.c \
-	views/game_view.c \
-	views/error_view.c \
+	lib/logger/logger.c \
+	lib/alloc/arena.c \
+	lib/ui/terminal.c \
+	lib/ui/window.c \
+	lib/ui/layout_utils.c \
+	lib/ui/text.c \
+	lib/time/instant.c \
 	core/game.c \
-	time/instant.c
+	core/ui/view.c \
+	core/ui/view_stack.c \
+	core/ui/ui_handler.c \
+	core/ui/views/welcome_view.c \
+	core/ui/views/game_view.c \
+	core/ui/views/error_view.c \
 
 SOURCES := $(addprefix ${SRC_DIR}/,${SOURCES})
 OBJECTS := $(patsubst ${SRC_DIR}/%.c,${BUILD_DIR}/${OBJDIR}/%.o,${SOURCES})
