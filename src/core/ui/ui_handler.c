@@ -65,10 +65,11 @@ void ui_init(UIHandler* handler,
     view_stack_init(&handler->view_stack, handler->ui_arena);
 }
 
-void ui_set_base(UIHandler* handler, void* view_ptr, ViewKind screen_kind) {
+void ui_set_base(UIHandler* handler, void* view_ptr, ViewKind screen_kind, Size screen_size) {
     assert(handler != NULL);
     assert(view_ptr != NULL);
     assert(screen_kind != SCREEN_NONE);
+    assert(screen_size.width > 0 && screen_size.height > 0);
 
     if (handler->view_stack.base.view.view_ptr != NULL) {
         view_cleanup(&handler->view_stack.base.view);
@@ -80,34 +81,33 @@ void ui_set_base(UIHandler* handler, void* view_ptr, ViewKind screen_kind) {
     ViewCallbacks callbacks = view_callbacks[screen_kind];
     view_stack_set_base(&handler->view_stack,
                         screen_kind,
+                        screen_size,
                         view_ptr,
                         callbacks.view_cleanup_windows,
                         callbacks.view_init_windows,
                         callbacks.view_draw,
                         callbacks.view_refresh,
                         callbacks.view_handle_input);
-
-    callbacks.view_init_windows(view_ptr, handler->ui_arena, handler->term_size);
 }
 
-void ui_push_overlay(UIHandler* handler, void* view_ptr, ViewKind screen_kind) {
+void ui_push_overlay(UIHandler* handler, void* view_ptr, ViewKind screen_kind, Size screen_size) {
     assert(handler != NULL);
     assert(view_ptr != NULL);
     assert(screen_kind != SCREEN_NONE);
+    assert(screen_size.width > 0 && screen_size.height > 0);
 
     LOG_DEBUG("UI - PUSH OVERLAY - %d", screen_kind);
 
     ViewCallbacks callbacks = view_callbacks[screen_kind];
     view_stack_push_overlay(&handler->view_stack,
                             screen_kind,
+                            screen_size,
                             view_ptr,
                             callbacks.view_cleanup_windows,
                             callbacks.view_init_windows,
                             callbacks.view_draw,
                             callbacks.view_refresh,
                             callbacks.view_handle_input);
-
-    callbacks.view_init_windows(view_ptr, handler->ui_arena, handler->term_size);
 }
 
 void ui_draw(UIHandler* handler) {
@@ -164,7 +164,7 @@ void ui_handle_resize(UIHandler* handler) {
                  SCREEN_SIZE.width,
                  SCREEN_SIZE.height);
         error_view_init_data(error_term_size_view, message);
-        ui_push_overlay(handler, error_term_size_view, SCREEN_ERROR_TERM_SIZE);
+        ui_push_overlay(handler, error_term_size_view, SCREEN_ERROR_TERM_SIZE, handler->term_size);
         return;
     } else {
         view_stack_resize_current(&handler->view_stack, handler->term_size);

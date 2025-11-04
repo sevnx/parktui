@@ -17,7 +17,7 @@ void fsm_state_configuring_on_enter(void* fsm) {
     }
 
     welcome_view_init_data(welcome_view, &fsm_ptr->session_config.level);
-    ui_set_base(&fsm_ptr->game->ui_handler, welcome_view, SCREEN_WELCOME);
+    ui_set_base(&fsm_ptr->game->ui_handler, welcome_view, SCREEN_WELCOME, fsm_ptr->game->ui_handler.term_size);
 }
 
 void fsm_state_configuring_on_exit(void* fsm) {

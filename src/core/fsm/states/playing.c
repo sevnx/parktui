@@ -35,7 +35,7 @@ void fsm_state_playing_on_enter(void* fsm) {
     }
 
     game_view_init_data(game_view, hud_data, &TEMP_PLACES_COUNT);
-    ui_set_base(&fsm_ptr->game->ui_handler, game_view, SCREEN_GAME);
+    ui_set_base(&fsm_ptr->game->ui_handler, game_view, SCREEN_GAME, fsm_ptr->game->ui_handler.term_size);
 }
 
 void fsm_state_playing_on_exit(void* fsm) {

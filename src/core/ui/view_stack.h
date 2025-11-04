@@ -2,6 +2,7 @@
 
 #include "core/action.h"
 #include "lib/alloc/arena.h"
+#include "lib/coords/size.h"
 #include "view.h"
 #include "view_list.h"
 
@@ -9,7 +10,8 @@
 
 typedef struct {
     ParkTuiView view;
-    ArenaSnapshotSize arena_snapshot;
+    ArenaSnapshotSize entry_data_snapshot;
+    ArenaSnapshotSize entry_view_snapshot;
 } ViewStackEntry;
 
 typedef struct {
@@ -24,6 +26,7 @@ void view_stack_init(ViewStack* stack, Arena* arena);
 void view_stack_set_base(
   ViewStack* stack,
   ViewKind screen_kind,
+  Size screen_size,
   void* view_ptr,
   void (*view_cleanup_windows)(void* view_ptr),
   void (*view_init_windows)(void* view_ptr, Arena* arena, Size screen_size),
@@ -34,6 +37,7 @@ void view_stack_set_base(
 void view_stack_push_overlay(
   ViewStack* stack,
   ViewKind screen_kind,
+  Size screen_size,
   void* view_ptr,
   void (*view_cleanup_windows)(void* view_ptr),
   void (*view_init_windows)(void* view_ptr, Arena* arena, Size screen_size),
