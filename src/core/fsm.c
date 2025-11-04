@@ -88,10 +88,19 @@ void fsm_transition_to(FSM* fsm, StateKind next_state) {
     assert(fsm != NULL);
     assert(next_state != fsm->current_state);
 
+    bool is_first_transition = fsm->current_state == STATE_NONE;
+
     if (fsm->current_state != STATE_NONE) {
         fsm->states[fsm->current_state].on_exit(fsm);
     }
     fsm->current_state = next_state;
     fsm->states[fsm->current_state].on_enter(fsm);
+
+    // We need to handle this to ensure that terminal has correct size otherwise we show the error
+    // screen.
+    if (is_first_transition) {
+        ui_handle_resize(&fsm->game->ui_handler);
+    }
+
     ui_draw(&fsm->game->ui_handler);
 }

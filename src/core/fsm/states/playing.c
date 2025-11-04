@@ -39,9 +39,7 @@ void fsm_state_playing_on_enter(void* fsm) {
 }
 
 void fsm_state_playing_on_exit(void* fsm) {
-    FSM* fsm_ptr = (FSM*)fsm;
-
-    ui_reset_base(&fsm_ptr->game->ui_handler);
+    (void)fsm;
 }
 
 void fsm_state_playing_on_frame(void* fsm) {

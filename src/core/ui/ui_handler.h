@@ -16,9 +16,6 @@ void ui_init(UIHandler* handler,
              Arena* frame_arena,
              uint8_t default_frames_per_second);
 
-/** Cleans the base view */
-void ui_reset_base(UIHandler* handler);
-
 /** Sets the base view of the UI, replacing the current one if any */
 void ui_set_base(UIHandler* handler, void* view_ptr, ViewKind screen_kind);
 

@@ -65,26 +65,15 @@ void ui_init(UIHandler* handler,
     view_stack_init(&handler->view_stack, handler->ui_arena);
 }
 
-void ui_reset_base(UIHandler* handler) {
-    assert(handler != NULL);
-    assert(handler->view_stack.base.view.view_ptr != NULL);
-
-    LOG_DEBUG("UI - RESET BASE VIEW - %d", handler->view_stack.base.view.screen_kind);
-
-    ViewKind current_view = ui_get_current_kind(handler);
-    if (current_view != handler->view_stack.base.view.screen_kind) {
-        LOG_CRITICAL("Trying to reset base view when current view is not the base view");
-        return;
-    }
-
-    view_cleanup(view_stack_get_current_view(&handler->view_stack));
-    arena_clear(handler->ui_arena);
-}
-
 void ui_set_base(UIHandler* handler, void* view_ptr, ViewKind screen_kind) {
     assert(handler != NULL);
     assert(view_ptr != NULL);
     assert(screen_kind != SCREEN_NONE);
+
+    if (handler->view_stack.base.view.view_ptr != NULL) {
+        view_cleanup(&handler->view_stack.base.view);
+        arena_clear(handler->ui_arena);
+    }
 
     LOG_DEBUG("UI - SET BASE VIEW - %d", screen_kind);
 
