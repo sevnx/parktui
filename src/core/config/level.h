@@ -1,6 +1,7 @@
 #pragma once
 
 typedef enum {
+    LEVEL_NONE = -1,
     LEVEL_NORMAL,
     LEVEL_NIGHTMARE,
     LEVEL_HELL,

@@ -10,6 +10,7 @@ typedef struct {
     ParkTuiWindow instructions;
     ParkTuiWindow copyright;
     Level* current_level;
+    Level previous_level;
 } WelcomeView;
 
 void welcome_view_init_data(WelcomeView* view, Level* current_level);
