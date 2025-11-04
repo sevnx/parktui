@@ -5,12 +5,13 @@
 typedef enum { TO_VISIT, VISITED, IGNORED } VisitedState;
 
 bool is_same_group(CellType originType, CellType neighborType);
-uint8_t flood_fill_group(Map* map,
-                         VisitedState** visited,
-                         Position startPosition,
-                         Position* slotPositions,
-                         Position* specialPositions,
-                         uint8_t* specialPositionCount);
+void flood_fill_group(Map* map,
+                      VisitedState** visited,
+                      Position startPosition,
+                      Position* slotPositions,
+                      uint8_t* slotPositionCount,
+                      Position* specialPositions,
+                      uint8_t* specialPositionCount);
 
 void init_parking(Arena* arena, Parking* parking, const char* filePath) {
     load_map(&parking->map, filePath, arena);
@@ -52,7 +53,7 @@ void init_parking(Arena* arena, Parking* parking, const char* filePath) {
 
             Cell* cell = &parking->map.cells[x][y];
             flood_fill_group(
-              &parking->map, visited, (Position){ .x = x, .y = y }, NULL, NULL, NULL);
+              &parking->map, visited, (Position){ .x = x, .y = y }, NULL, NULL, NULL, NULL);
 
             switch (cell->type) {
                 case PARKING_SLOT:
@@ -131,12 +132,13 @@ void init_parking(Arena* arena, Parking* parking, const char* filePath) {
             Position specialPositions[256];
             uint8_t slotPositionCount = 0;
             uint8_t specialPositionCount = 0;
-            slotPositionCount = flood_fill_group(&parking->map,
-                                                 visited,
-                                                 (Position){ .x = x, .y = y },
-                                                 slotPositions,
-                                                 specialPositions,
-                                                 &specialPositionCount);
+            flood_fill_group(&parking->map,
+                             visited,
+                             (Position){ .x = x, .y = y },
+                             slotPositions,
+                             &slotPositionCount,
+                             specialPositions,
+                             &specialPositionCount);
 
             for (int i = 0; i < slotPositionCount; i++) {
                 Position pos = slotPositions[i];
@@ -226,12 +228,13 @@ bool is_same_group(CellType originType, CellType neighborType) {
     }
 }
 
-uint8_t flood_fill_group(Map* map,
-                         VisitedState** visited,
-                         Position startPosition,
-                         Position* slotPositions,
-                         Position* specialPositions,
-                         uint8_t* specialPositionCount) {
+void flood_fill_group(Map* map,
+                      VisitedState** visited,
+                      Position startPosition,
+                      Position* slotPositions,
+                      uint8_t* slotPositionCount,
+                      Position* specialPositions,
+                      uint8_t* specialPositionCount) {
     CellType slotType = map->cells[startPosition.x][startPosition.y].type;
 
     Position queue[256];
@@ -285,5 +288,7 @@ uint8_t flood_fill_group(Map* map,
         *specialPositionCount = specialCount;
     }
 
-    return positionCount;
+    if (slotPositionCount != NULL) {
+        *slotPositionCount = positionCount;
+    }
 }
