@@ -207,7 +207,7 @@ void game_view_draw_status_bar(Arena* frame, const GameView* view) {
                                            .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
                                            .absolute = { .x = 0, .y = 0 } };
     text_draw(frame, &view->status_bar, &text_config, "Status");
-    wrefresh(view->status_bar.content_win.win);
+    wnoutrefresh(view->status_bar.content_win.win);
 }
 
 void game_view_update_hud_content(Arena* frame, const GameView* view) {
@@ -220,7 +220,6 @@ void game_view_update_hud_content(Arena* frame, const GameView* view) {
         char* value = get_hud_window_value(
           frame, (HUDWindowKind)i, view->hud_data, window->content_win.size.width);
         text_draw(frame, window, &text_config, "%s", value);
-        wrefresh(window->content_win.win);
     }
 }
 

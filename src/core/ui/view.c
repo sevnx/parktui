@@ -1,6 +1,7 @@
 #include "view.h"
 
 #include <assert.h>
+#include <curses.h>
 #include <ncurses.h>
 #include <stddef.h>
 
@@ -38,12 +39,14 @@ void view_draw(Arena* frame, const ParkTuiView* view) {
 
     view->view_draw(view->view_ptr, frame);
     view->view_refresh(view->view_ptr, frame);
+    doupdate();
 }
 
 void view_refresh(Arena* frame, const ParkTuiView* view) {
     assert(view != NULL && view->view_refresh != NULL);
 
     view->view_refresh(view->view_ptr, frame);
+    doupdate();
 }
 
 void view_cleanup(ParkTuiView* view) {
