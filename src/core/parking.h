@@ -5,14 +5,14 @@
 typedef struct Parking {
     Map map;
 
-    ParkingSlot* parkingSlot;
+    ParkingSlot* parkingSlots;
     uint8_t numberOfParkingSlot;
     uint8_t numberOfParkingSlotOccupied;
 
-    EntryExitSlot* entry;
+    EntryExitSlot* entries;
     uint8_t numberOfEntry;
 
-    EntryExitSlot* exit;
+    EntryExitSlot* exits;
     uint8_t numberOfExit;
 } Parking;
 

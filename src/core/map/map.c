@@ -22,9 +22,9 @@ void load_map(Map* map, const char* filePath, Arena* arena) {
     map->size.width = width;
     map->size.height = height;
 
-    map->cell = arena_alloc(arena, height * sizeof(Cell*));
+    map->cells = arena_alloc(arena, height * sizeof(Cell*));
     for (uint16_t x = 0; x < height; x++) {
-        map->cell[x] = arena_alloc(arena, width * sizeof(Cell));
+        map->cells[x] = arena_alloc(arena, width * sizeof(Cell));
     }
 
     uint16_t x = 0, y = 0;
@@ -39,7 +39,7 @@ void load_map(Map* map, const char* filePath, Arena* arena) {
             continue;
         }
 
-        Cell* cell = &map->cell[x][y];
+        Cell* cell = &map->cells[x][y];
 
         switch (character) {
             case 'W':
@@ -67,7 +67,7 @@ void load_map(Map* map, const char* filePath, Arena* arena) {
                 break;
 
             case 'T':
-                cell->type = TICKETMACHINE;
+                cell->type = TICKET_MACHINE;
                 break;
             case 'B':
                 cell->type = BARRIER;
@@ -83,13 +83,13 @@ void load_map(Map* map, const char* filePath, Arena* arena) {
                 if (b2 == 0x86) {
                     switch (b3) {
                         case 0x90: // ←
-                            cell->data.road.direction = EAST;
+                            cell->data.road.direction = WEST;
                             break;
                         case 0x91: // ↑
                             cell->data.road.direction = NORTH;
                             break;
                         case 0x92: // →
-                            cell->data.road.direction = WEST;
+                            cell->data.road.direction = EAST;
                             break;
                         case 0x93: // ↓
                             cell->data.road.direction = SOUTH;

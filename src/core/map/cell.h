@@ -10,7 +10,7 @@ typedef enum {
     ENTRY,
     EXIT,
     BARRIER,
-    TICKETMACHINE,
+    TICKET_MACHINE,
 } CellType;
 
 typedef union {

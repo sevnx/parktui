@@ -4,7 +4,7 @@
 #include "shared/size.h"
 
 typedef struct Map {
-    Cell** cell;
+    Cell** cells;
     Size size;
 } Map;
 

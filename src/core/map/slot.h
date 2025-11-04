@@ -4,7 +4,7 @@
 typedef struct Slot {
     bool occupied;
     Position* positions;
-    int positionCount;
+    uint8_t positionCount;
 } Slot;
 
 typedef struct ParkingSlot {
@@ -13,7 +13,7 @@ typedef struct ParkingSlot {
     uint8_t indicatorPositionCount;
 } ParkingSlot;
 
-typedef struct EntrySlot {
+typedef struct EntryExitSlot {
     Slot slot;
     Position* barrierPositions;
     uint8_t barrierPositionCount;

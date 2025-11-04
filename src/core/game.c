@@ -18,6 +18,8 @@ typedef enum {
     GAME_LOOP_CONTINUE,
 } GameLoopStatus;
 
+static const char* MAP_PATH = "resources/maps/default_map.txt";
+
 void game_screen_switch(Game* game, ViewKind next_screen);
 void game_run_loop(Game* game);
 void game_process_frame(Game* game);
@@ -44,7 +46,7 @@ void game_init(Game* game) {
     game->config = DEFAULT_GAME_CONFIG;
     game->previous_kind = SCREEN_NONE;
     game->term_size = (Size){ .width = 0, .height = 0 };
-    init_parking(game->memory.game_arena, &game->parking, "resources/maps/default_map.txt");
+    init_parking(game->memory.game_arena, &game->parking, MAP_PATH);
     wtimeout(stdscr, MS_PER_SEC / game->config.frames_per_second);
 }
 
