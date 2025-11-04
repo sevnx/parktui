@@ -7,7 +7,7 @@
 #include <sys/mman.h>
 
 Arena* arena_new(size_t capacity) {
-    LOG_DEBUG("ARENA - MALLOC - %zu", sizeof(Arena) + sizeof(uint8_t) * capacity);
+    LOG_TRACE("ARENA - MALLOC - %zu", sizeof(Arena) + sizeof(uint8_t) * capacity);
     size_t size = sizeof(Arena) + sizeof(uint8_t) * capacity;
     Arena* arena = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
     if (arena == MAP_FAILED) {
@@ -24,7 +24,7 @@ void arena_free(Arena* arena) {
         return;
     }
     size_t size = sizeof(Arena) + sizeof(uint8_t) * arena->capacity;
-    LOG_DEBUG("ARENA - FREE - %zu", size);
+    LOG_TRACE("ARENA - FREE - %zu", size);
     int result = munmap(arena, size);
     if (result != 0) {
         fprintf(stderr, "Failed to free arena\n");
@@ -33,7 +33,7 @@ void arena_free(Arena* arena) {
 }
 
 void arena_clear(Arena* arena) {
-    LOG_DEBUG("ARENA - CLEAR | CURRENT SIZE %zu | CAPACITY %zu", arena->size, arena->capacity);
+    LOG_TRACE("ARENA - CLEAR | CURRENT SIZE %zu | CAPACITY %zu", arena->size, arena->capacity);
 
     arena->size = 0;
 }
@@ -47,7 +47,7 @@ void* arena_alloc(Arena* arena, size_t size) {
         return NULL;
     }
 
-    LOG_DEBUG(
+    LOG_TRACE(
       "ARENA - ALLOC | SIZE %zu | TOTAL %zu | CAPACITY %zu", size, arena->size, arena->capacity);
 
     void* ptr = arena->data + arena->size;
@@ -56,12 +56,12 @@ void* arena_alloc(Arena* arena, size_t size) {
 }
 
 ArenaSnapshotSize arena_snapshot(const Arena* arena) {
-    LOG_DEBUG("ARENA - SNAPSHOT | CURRENT SIZE %zu", arena->size);
+    LOG_TRACE("ARENA - SNAPSHOT | CURRENT SIZE %zu", arena->size);
     return arena->size;
 }
 
 void arena_restore(Arena* arena, ArenaSnapshotSize snapshot) {
-    LOG_DEBUG("ARENA - RESTORE | CURRENT SIZE %zu | SNAPSHOT SIZE %zu", arena->size, snapshot);
+    LOG_TRACE("ARENA - RESTORE | CURRENT SIZE %zu | SNAPSHOT SIZE %zu", arena->size, snapshot);
     if (snapshot > arena->capacity) {
         fprintf(stderr, "Snapshot size is greater than arena capacity\n");
         exit(EXIT_FAILURE);
