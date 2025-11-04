@@ -1,4 +1,4 @@
-#include "core/fsm/states/configurating.h"
+#include "core/fsm/states/configuring.h"
 #include "core/config.h"
 #include "core/config/level.h"
 #include "core/fsm.h"
@@ -6,7 +6,7 @@
 #include "core/ui/views/welcome_view.h"
 #include <stdlib.h>
 
-void fsm_state_configurating_on_enter(void* fsm) {
+void fsm_state_configuring_on_enter(void* fsm) {
     FSM* fsm_ptr = (FSM*)fsm;
     fsm_ptr->session_config = (SessionConfig){ .level = DEFAULT_LEVEL };
 
@@ -20,16 +20,17 @@ void fsm_state_configurating_on_enter(void* fsm) {
     ui_set_base(&fsm_ptr->game->ui_handler, welcome_view, SCREEN_WELCOME);
 }
 
-void fsm_state_configurating_on_exit(void* fsm) {
+void fsm_state_configuring_on_exit(void* fsm) {
     (void)fsm;
 }
 
-void fsm_state_configurating_on_frame(void* fsm) {
+void fsm_state_configuring_on_frame(void* fsm) {
     (void)fsm;
 }
 
-void fsm_state_configurating_on_input(void* fsm, Action* action, int ch) {
+void fsm_state_configuring_on_input(void* fsm, Action* action, int ch) {
     FSM* fsm_ptr = (FSM*)fsm;
 
     ui_handle_input(&fsm_ptr->game->ui_handler, action, ch);
 }
+

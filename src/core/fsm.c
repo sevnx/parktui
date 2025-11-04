@@ -1,7 +1,7 @@
 #include "fsm.h"
 #include "core/action.h"
 #include "core/fsm/states.h"
-#include "core/fsm/states/configurating.h"
+#include "core/fsm/states/configuring.h"
 #include "core/fsm/states/playing.h"
 #include "lib/time/constants.h"
 #include "lib/time/instant.h"
@@ -9,11 +9,11 @@
 #include <ncurses.h>
 
 static const State states[] = {
-    [STATE_CONFIGURATING] = {
-        .on_enter = fsm_state_configurating_on_enter,
-        .on_exit = fsm_state_configurating_on_exit,
-        .on_frame = fsm_state_configurating_on_frame,
-        .on_input = fsm_state_configurating_on_input,
+    [STATE_CONFIGURING] = {
+        .on_enter = fsm_state_configuring_on_enter,
+        .on_exit = fsm_state_configuring_on_exit,
+        .on_frame = fsm_state_configuring_on_frame,
+        .on_input = fsm_state_configuring_on_input,
     },
     [STATE_PLAYING] = {
         .on_enter = fsm_state_playing_on_enter,

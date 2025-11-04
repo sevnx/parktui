@@ -43,7 +43,7 @@ SOURCES := \
 	core/game.c \
 	core/fsm.c \
 	core/session.c \
-	core/fsm/states/configurating.c \
+	core/fsm/states/configuring.c \
 	core/fsm/states/playing.c \
 	core/config/level.c \
 	core/ui/view.c \
