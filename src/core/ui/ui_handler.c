@@ -154,8 +154,8 @@ void ui_handle_resize(UIHandler* handler) {
     assert(handler != NULL);
 
     getmaxyx(stdscr, handler->term_size.height, handler->term_size.width);
-    ViewKind current_view = ui_get_current_kind(handler);
 
+    ViewKind current_view = ui_get_current_kind(handler);
     if (current_view == SCREEN_ERROR_TERM_SIZE) {
         ui_pop_overlay(handler);
     }

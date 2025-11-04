@@ -33,6 +33,8 @@ void arena_free(Arena* arena) {
 }
 
 void arena_clear(Arena* arena) {
+    LOG_DEBUG("ARENA - CLEAR | CURRENT SIZE %zu | CAPACITY %zu", arena->size, arena->capacity);
+
     arena->size = 0;
 }
 
@@ -40,12 +42,13 @@ void* arena_alloc(Arena* arena, size_t size) {
     if (size == 0) {
         return NULL;
     }
-    
+
     if (arena->size + size > arena->capacity) {
         return NULL;
     }
 
-    LOG_DEBUG("ARENA - ALLOC | %zu / %zu", size, arena->size);
+    LOG_DEBUG(
+      "ARENA - ALLOC | SIZE %zu | TOTAL %zu | CAPACITY %zu", size, arena->size, arena->capacity);
 
     void* ptr = arena->data + arena->size;
     arena->size += size;
@@ -53,12 +56,12 @@ void* arena_alloc(Arena* arena, size_t size) {
 }
 
 ArenaSnapshotSize arena_snapshot(const Arena* arena) {
-    LOG_DEBUG("ARENA - SNAPSHOT - %zu", arena->size);
+    LOG_DEBUG("ARENA - SNAPSHOT | CURRENT SIZE %zu", arena->size);
     return arena->size;
 }
 
 void arena_restore(Arena* arena, ArenaSnapshotSize snapshot) {
-    LOG_DEBUG("ARENA - RESTORE - %zu", snapshot);
+    LOG_DEBUG("ARENA - RESTORE | CURRENT SIZE %zu | SNAPSHOT SIZE %zu", arena->size, snapshot);
     if (snapshot > arena->capacity) {
         fprintf(stderr, "Snapshot size is greater than arena capacity\n");
         exit(EXIT_FAILURE);

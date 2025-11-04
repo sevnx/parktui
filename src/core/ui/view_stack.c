@@ -1,4 +1,5 @@
 #include "view_stack.h"
+#include "lib/alloc/arena.h"
 #include "view.h"
 #include <assert.h>
 
@@ -85,7 +86,7 @@ void view_stack_push_overlay(
 
     overlay->arena_snapshot = arena_snapshot(stack->arena);
 
-    stack->count++;   
+    stack->count++;
 }
 
 void view_stack_resize_current(ViewStack* stack, Size size) {
@@ -104,11 +105,9 @@ void view_stack_pop_overlay(ViewStack* stack) {
     assert(stack->count > 0);
 
     ViewStackEntry* current = view_stack_get_current(stack);
-
     current->view.view_cleanup_windows(current->view.view_ptr);
-
-    // Restore the previous overlay, resetting to its arena snapshot
-    arena_restore(stack->arena, stack->overlays[stack->count--].arena_snapshot);
+    arena_restore(stack->arena, current->arena_snapshot);
+    stack->count--;
 }
 
 ViewStackEntry* view_stack_get_current(ViewStack* stack) {
