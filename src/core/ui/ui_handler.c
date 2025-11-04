@@ -136,6 +136,8 @@ void ui_try_refresh(UIHandler* handler) {
 
         view_refresh(handler->frame_arena, current);
         arena_clear(handler->frame_arena);
+
+        handler->needs_refresh = false;
     }
 }
 
