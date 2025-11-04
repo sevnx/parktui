@@ -2,6 +2,7 @@
 #include "core/config.h"
 #include "core/config/level.h"
 #include "core/fsm.h"
+#include "core/ui/ui_handler.h"
 #include "core/ui/views/welcome_view.h"
 #include <stdlib.h>
 
@@ -17,6 +18,8 @@ void fsm_state_configurating_on_enter(void* fsm) {
 
     welcome_view_init_data(welcome_view, &fsm_ptr->session_config.level);
     ui_set_base(&fsm_ptr->game->ui_handler, welcome_view, SCREEN_WELCOME);
+    ui_handle_resize(&fsm_ptr->game->ui_handler);
+    ui_draw(&fsm_ptr->game->ui_handler);
 }
 
 void fsm_state_configurating_on_exit(void* fsm) {

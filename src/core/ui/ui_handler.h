@@ -32,7 +32,7 @@ void ui_pop_overlay(UIHandler* handler);
 void ui_draw(UIHandler* handler);
 
 /** Tries to refresh the current view if a refresh is requested */
-void ui_refresh(UIHandler* handler);
+void ui_try_refresh(UIHandler* handler);
 
 /** Resizes the current view */
 void ui_handle_resize(UIHandler* handler);

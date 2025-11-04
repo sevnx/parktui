@@ -62,6 +62,8 @@ void fsm_infinite_loop(FSM* fsm) {
 
             fsm->states[fsm->current_state].on_frame(fsm);
         }
+
+        ui_try_refresh(&fsm->game->ui_handler);
     }
 }
 

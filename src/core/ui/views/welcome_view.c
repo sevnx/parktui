@@ -27,8 +27,8 @@ static const char* COPYRIGHT = "©   Florian COLLIN | Seweryn CZYKINOWSKI | Lili
 static const unsigned short int WELCOME_TITLE_LINES =
   sizeof(WELCOME_TITLE) / sizeof(WELCOME_TITLE[0]);
 static const uint8_t NB_LEVELS = LEVEL_DEATH_SENTENCE + 1; // Last enum item + 1
-static const char* LEVEL_SELECTED_FORMAT = " > %s < ";
-static const uint16_t LEVEL_SELECTED_FORMAT_LENGHT = 6;
+static const char LEVEL_SELECTED_FORMAT[] = "> %s <";
+static const size_t LEVEL_SELECTED_FORMAT_LENGTH = sizeof(LEVEL_SELECTED_FORMAT) - 1;
 
 void welcome_view_init_data(WelcomeView* view, Level* current_level) {
     view->current_level = current_level;
@@ -99,10 +99,10 @@ void welcome_view_init_windows(void* view_ptr, Arena* arena, Size size) {
         window_add_child(
           &view->levels,
           arena,
-          (Size){ .width = max + LEVEL_SELECTED_FORMAT_LENGHT + WINDOW_BORDER_WIDTH * 2,
+          (Size){ .width = max + LEVEL_SELECTED_FORMAT_LENGTH + WINDOW_BORDER_WIDTH * 2,
                   .height = 1 + WINDOW_BORDER_WIDTH * 2 },
           (Position){ .x = view->levels.content_win.size.width / 2 -
-                           (max + LEVEL_SELECTED_FORMAT_LENGHT + WINDOW_BORDER_WIDTH * 2) / 2,
+                           (max + LEVEL_SELECTED_FORMAT_LENGTH + WINDOW_BORDER_WIDTH * 2) / 2,
                       .y = start_level + (uint16_t)level * (1 + WINDOW_BORDER_WIDTH * 2) },
           "",
           0,
@@ -146,21 +146,21 @@ void welcome_view_refresh(void* view_ptr, Arena* frame) {
     };
 
     char* level_string = arena_alloc(
-      frame, (size_t)(view->levels.outer_win.size.width - LEVEL_SELECTED_FORMAT_LENGHT));
+      frame, (size_t)(view->levels.outer_win.size.width - LEVEL_SELECTED_FORMAT_LENGTH));
     bool selected;
     for (int child = 0; child < NB_LEVELS; child++) {
         Level level = (Level)child;
         if (*view->current_level == level) {
             selected = true;
             snprintf(level_string,
-                     view->levels.outer_win.size.width - LEVEL_SELECTED_FORMAT_LENGHT -
+                     view->levels.outer_win.size.width - LEVEL_SELECTED_FORMAT_LENGTH -
                        WINDOW_BORDER_WIDTH * 2,
                      LEVEL_SELECTED_FORMAT,
                      level_to_string(level));
         } else {
             selected = false;
             snprintf(level_string,
-                     view->levels.outer_win.size.width - LEVEL_SELECTED_FORMAT_LENGHT - 2,
+                     view->levels.outer_win.size.width - LEVEL_SELECTED_FORMAT_LENGTH - 2,
                      "%s",
                      level_to_string(level));
         }
@@ -202,8 +202,8 @@ void welcome_view_handle_input(void* view_ptr, Action* action, bool* needs_redra
         case 'l':
             if ((int)*view->current_level < NB_LEVELS - 1) {
                 (*view->current_level)++;
+                *needs_redraw = true;
             }
-            *needs_redraw = true;
             break;
         case KEY_LEFT:
         case KEY_UP:
@@ -211,8 +211,8 @@ void welcome_view_handle_input(void* view_ptr, Action* action, bool* needs_redra
         case 'h':
             if (*view->current_level > 0) {
                 (*view->current_level)--;
+                *needs_redraw = true;
             }
-            *needs_redraw = true;
             break;
         default:
             break;

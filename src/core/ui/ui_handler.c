@@ -135,17 +135,19 @@ void ui_draw(UIHandler* handler) {
     arena_clear(handler->frame_arena);
 }
 
-void ui_refresh(UIHandler* handler) {
+void ui_try_refresh(UIHandler* handler) {
     assert(handler != NULL);
 
     ParkTuiView* current = view_stack_get_current_view(&handler->view_stack);
     assert(current != NULL);
     assert(current->screen_kind != SCREEN_NONE);
 
-    LOG_DEBUG("UI - REFRESH - %d", current->screen_kind);
+    if (handler->needs_refresh) {
+        LOG_DEBUG("UI - REFRESH - %d", current->screen_kind);
 
-    view_refresh(handler->frame_arena, current);
-    arena_clear(handler->frame_arena);
+        view_refresh(handler->frame_arena, current);
+        arena_clear(handler->frame_arena);
+    }
 }
 
 void ui_handle_resize(UIHandler* handler) {
@@ -153,10 +155,12 @@ void ui_handle_resize(UIHandler* handler) {
 
     getmaxyx(stdscr, handler->term_size.height, handler->term_size.width);
     ViewKind current_view = ui_get_current_kind(handler);
+
+    if (current_view == SCREEN_ERROR_TERM_SIZE) {
+        ui_pop_overlay(handler);
+    }
+
     if (!size_can_fit_in(handler->term_size, SCREEN_SIZE)) {
-        if (current_view == SCREEN_ERROR_TERM_SIZE) {
-            ui_pop_overlay(handler);
-        }
         ErrorTermSizeView* error_term_size_view =
           arena_alloc(handler->ui_arena, sizeof(ErrorTermSizeView));
 
@@ -172,16 +176,14 @@ void ui_handle_resize(UIHandler* handler) {
         ui_push_overlay(handler, error_term_size_view, SCREEN_ERROR_TERM_SIZE);
         return;
     } else {
-        if (current_view == SCREEN_ERROR_TERM_SIZE) {
-            ui_pop_overlay(handler);
-        } else {
-            view_stack_resize_current(&handler->view_stack, handler->term_size);
-        }
+        view_stack_resize_current(&handler->view_stack, handler->term_size);
     }
 }
 
 void ui_pop_overlay(UIHandler* handler) {
     assert(handler != NULL);
+
+    LOG_DEBUG("UI - POP OVERLAY");
 
     view_stack_pop_overlay(&handler->view_stack);
 }
@@ -194,7 +196,7 @@ void ui_handle_input(UIHandler* handler, Action* action, int ch) {
     ParkTuiView* current = view_stack_get_current_view(&handler->view_stack);
     current->view_handle_input(current->view_ptr, action, &needs_redraw, ch);
     if (needs_redraw) {
-        ui_refresh(handler);
+        handler->needs_refresh = true;
     }
 }
 

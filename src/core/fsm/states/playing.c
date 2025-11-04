@@ -49,7 +49,7 @@ void fsm_state_playing_on_frame(void* fsm) {
     SessionState* session_state = &fsm_ptr->current_session->session_state;
     assert(session_state != NULL);
     session_state->time++;
-    ui_refresh(&fsm_ptr->game->ui_handler);
+    fsm_ptr->game->ui_handler.needs_refresh = true;
 }
 
 void fsm_state_playing_on_input(void* fsm, Action* action, int ch) {

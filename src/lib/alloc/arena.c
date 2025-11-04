@@ -37,10 +37,16 @@ void arena_clear(Arena* arena) {
 }
 
 void* arena_alloc(Arena* arena, size_t size) {
-    LOG_DEBUG("ARENA - ALLOC - %zu", size);
+    if (size == 0) {
+        return NULL;
+    }
+    
     if (arena->size + size > arena->capacity) {
         return NULL;
     }
+
+    LOG_DEBUG("ARENA - ALLOC | %zu / %zu", size, arena->size);
+
     void* ptr = arena->data + arena->size;
     arena->size += size;
     return ptr;
