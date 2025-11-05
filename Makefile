@@ -47,6 +47,7 @@ SOURCES := \
 	core/ui/views/welcome_view.c \
 	core/ui/views/game_view.c \
 	core/ui/views/error_view.c \
+	core/scratch_arena.c \
 	core/parking.c \
 	core/map/map.c \
 
