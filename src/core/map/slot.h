@@ -1,5 +1,5 @@
 #pragma once
-#include "shared/position.h"
+#include "lib/coords/position.h"
 
 typedef struct Slot {
     bool occupied;

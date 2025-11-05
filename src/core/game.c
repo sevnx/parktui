@@ -44,8 +44,6 @@ void game_init(Game* game) {
 
     ui_init(&game->ui_handler, game->memory.ui_arena, game->memory.frame_arena);
     game->config = DEFAULT_GAME_CONFIG;
-    game->previous_kind = SCREEN_NONE;
-    game->term_size = (Size){ .width = 0, .height = 0 };
     init_parking(game->memory.game_arena, &game->parking, MAP_PATH);
     wtimeout(stdscr, MS_PER_SEC / game->config.frames_per_second);
 }
@@ -118,9 +116,10 @@ GameLoopStatus game_process_input(Game* game, int ch) {
 }
 
 void game_process_frame(Game* game) {
-    if (game->current->screen_kind == SCREEN_GAME) {
+    ViewKind current_kind = ui_get_current_kind(&game->ui_handler);
+    if (current_kind == SCREEN_GAME) {
         game->counter++;
-        game->current->needs_redraw = true;
+        game->ui_handler.needs_refresh = true;
     }
     LOG_INFO("Frame processed");
 }

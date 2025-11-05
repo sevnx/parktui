@@ -44,10 +44,9 @@ void game_view_draw_map(Arena* frame, const GameView* view);
 void game_view_draw_status_bar(Arena* frame, const GameView* view);
 
 // Update functions (Dynamic elements)
-void game_view_update_content(Arena* frame, const GameView* view);
 void game_view_update_hud_content(Arena* frame, const GameView* view);
 
-void game_view_init_data(GameView* view, HUDData* hud_data, Map* map,) {
+void game_view_init_data(GameView* view, HUDData* hud_data, Map* map) {
     view->hud_data = hud_data;
     view->map = map;
 }
@@ -114,7 +113,6 @@ void game_view_refresh(void* view_ptr, Arena* frame) {
     const GameView* view = (const GameView*)view_ptr;
 
     game_view_update_hud_content(frame, view);
-    game_view_update_content(frame, view);
 }
 
 void game_view_handle_input(void* view_ptr, Action* action, bool* needs_redraw, int ch) {
@@ -137,7 +135,7 @@ void game_view_draw_hud_windows(const GameView* view) {
 void game_view_draw_map(Arena* frame, const GameView* view) {
     for (uint16_t x = 0; x < view->map->size.height; x++) {
         for (uint16_t y = 0; y < view->map->size.width; y++) {
-            Cell* cell = &view->map->cell[x][y];
+            Cell* cell = &view->map->cells[x][y];
             chtype ch = ' ';
             uint8_t color = TERM_COLOR_WHITE;
 
@@ -147,27 +145,26 @@ void game_view_draw_map(Arena* frame, const GameView* view) {
                     break;
 
                 case ROAD: {
-                    if (cell->data.road.directionCount == 1) {
-                        switch (cell->data.road.directions[0]) {
-                            case UP: {
-                                ch = ACS_UARROW;
-                                break;
-                            }
-                            case DOWN:  {
+                    switch (cell->data.road.direction) {
+                        case NORTH: {
+                            ch = ACS_UARROW;
+                            break;
+                        }
+                        case SOUTH: {
                             ch = ACS_DARROW;
                             break;
-                            }
-                            case LEFT:  {
+                        }
+                        case WEST: {
                             ch = ACS_LARROW;
                             break;
-                            }
-                            case RIGHT: {
+                        }
+                        case EAST: {
                             ch = ACS_RARROW;
                             break;
-                            }
                         }
-                    } else {
-                        ch = L'.';
+                        default: {
+                            ch = L'.';
+                        }
                     }
                     break;
                 }
@@ -178,7 +175,7 @@ void game_view_draw_map(Arena* frame, const GameView* view) {
 
                 case PARKING_SLOT_INDICATOR:
                     ch = ACS_BLOCK;
-                    if (cell->data.indicator.indicator->slot->occupied)
+                    if (cell->data.indicator.indicator->slot.occupied)
                         color = TERM_COLOR_RED;
                     else
                         color = TERM_COLOR_GREEN;
@@ -194,7 +191,7 @@ void game_view_draw_map(Arena* frame, const GameView* view) {
                     color = TERM_COLOR_YELLOW;
                     break;
 
-                case TICKETMACHINE:
+                case TICKET_MACHINE:
                     ch = ACS_BTEE;
                     color = TERM_COLOR_CYAN;
                     break;
@@ -229,15 +226,6 @@ void game_view_update_hud_content(Arena* frame, const GameView* view) {
         text_draw(frame, window, &text_config, "%s", value);
         wrefresh(window->content_win.win);
     }
-}
-
-void game_view_update_content(Arena* frame, const GameView* view) {
-    wclear(view->middle.content_win.win);
-    TextConfig text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
-                                           .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
-                                           .absolute = { .x = 0, .y = 0 } };
-    text_draw(frame, &view->middle, &text_config, "%d", *view->count);
-    wrefresh(view->middle.content_win.win);
 }
 
 char* get_hud_window_value(Arena* arena,

@@ -1,7 +1,7 @@
 #pragma once
-#include "alloc/arena.h"
+#include "lib/alloc/arena.h"
 #include "cell.h"
-#include "shared/size.h"
+#include "lib/coords/size.h"
 
 typedef struct Map {
     Cell** cells;
