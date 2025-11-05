@@ -84,7 +84,7 @@ void window_add_child(ParkTuiWindow* parent,
 void window_draw_border(const ParkTuiWindow* window, BorderConfig border_config) {
     assert(window->has_border_padding);
     if (border_config.color == TERM_COLOR_TRANSPARENT) {
-        wclear(window->outer_win.win);
+        werase(window->outer_win.win);
         return;
     }
     wattron(window->outer_win.win, COLOR_PAIR(border_config.color));

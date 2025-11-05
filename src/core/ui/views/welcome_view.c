@@ -176,7 +176,7 @@ void welcome_view_refresh(void* view_ptr, Arena* frame) {
     Level previous_level = view->previous_level;
     if (previous_level != LEVEL_NONE) {
         ParkTuiWindow* previous_level_window = view->levels.childs[previous_level];
-        wclear(previous_level_window->content_win.win);
+        werase(previous_level_window->content_win.win);
         window_draw_border(previous_level_window, (BorderConfig){ .color = TERM_COLOR_WHITE });
         text_draw(
           frame, previous_level_window, &level_text_config, "%s", level_to_string(previous_level));

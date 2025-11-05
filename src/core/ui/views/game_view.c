@@ -213,7 +213,7 @@ void game_view_draw_status_bar(Arena* frame, const GameView* view) {
 void game_view_update_hud_content(Arena* frame, const GameView* view) {
     for (int i = 0; i < TOP_BAR_SECTION_COUNT; i++) {
         const ParkTuiWindow* window = view->hud.childs[i];
-        wclear(window->content_win.win);
+        werase(window->content_win.win);
         TextConfig text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
                                                .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
                                                .absolute = { .x = 0, .y = 0 } };
