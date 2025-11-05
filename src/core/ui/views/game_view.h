@@ -7,8 +7,8 @@
 
 /** Data displayed in the HUD. */
 typedef struct {
-    int* occupied_places;
-    int* total_places;
+    uint8_t* occupied_places;
+    uint8_t* total_places;
     /** Satisfaction value (0.0 to 1.0) */
     double* satisfaction;
     /** Balance state in dollars */

@@ -44,6 +44,7 @@ void game_init(Game* game) {
 
     ui_init(&game->ui_handler, game->memory.ui_arena, game->memory.frame_arena);
     game->config = DEFAULT_GAME_CONFIG;
+    game->counter = 0;
     init_parking(game->memory.game_arena, &game->parking, MAP_PATH);
     wtimeout(stdscr, MS_PER_SEC / game->config.frames_per_second);
 }
@@ -138,9 +139,9 @@ void game_screen_switch(Game* game, ViewKind next_screen) {
             }
 
             HUDData* hud_data = arena_alloc(game->memory.ui_arena, sizeof(HUDData));
-            // TODO: Add actual data from map
-            hud_data->occupied_places = &game->counter;
-            hud_data->total_places = &game->counter;
+
+            hud_data->occupied_places = &game->parking.numberOfParkingSlotOccupied;
+            hud_data->total_places = &game->parking.numberOfParkingSlot;
             hud_data->satisfaction = &game->satisfaction;
             hud_data->balance = &game->balance;
             hud_data->time = &game->counter;
