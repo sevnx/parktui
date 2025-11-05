@@ -73,14 +73,14 @@ void init_parking(Arena* arena, Parking* parking, const char* file_path) {
 
     // Init the tabs and variable based on counting
     parking->parking_slots = arena_alloc(arena, parking_slot_count * sizeof(ParkingSlot));
-    parking->number_of_parking_slot = parking_slot_count;
-    parking->number_of_parking_slot_occupied = 0;
+    parking->parking_slot_count = parking_slot_count;
+    parking->parking_slot_occupied_count = 0;
 
     parking->entries = arena_alloc(arena, entry_count * sizeof(EntryExitSlot));
-    parking->number_of_entry = entry_count;
+    parking->entry_count = entry_count;
 
     parking->exits = arena_alloc(arena, exit_count * sizeof(EntryExitSlot));
-    parking->number_of_exit = exit_count;
+    parking->exit_count = exit_count;
 
     for (uint16_t x = 0; x < parking->map.size.height; x++) {
         for (uint16_t y = 0; y < parking->map.size.width; y++) {
