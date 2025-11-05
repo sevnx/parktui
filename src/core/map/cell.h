@@ -21,7 +21,7 @@ typedef union {
         Direction direction;
     } road;
     struct {
-        ParkingSlot* parkingSlot;
+        ParkingSlot* parking_slot;
     } parking_slot;
     struct {
         ParkingSlot* indicator;

@@ -1,9 +1,9 @@
 #pragma once
 
 #include "core/action.h"
+#include "core/map/map.h"
 #include "lib/alloc/arena.h"
 #include "lib/ui/window.h"
-#include "core/map/map.h"
 
 /** Data displayed in the HUD. */
 typedef struct {

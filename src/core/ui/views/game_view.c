@@ -137,7 +137,7 @@ void game_view_draw_map(Arena* frame, const GameView* view) {
         for (uint16_t y = 0; y < view->map->size.width; y++) {
             Cell* cell = &view->map->cells[x][y];
             chtype ch = ' ';
-            uint8_t color = TERM_COLOR_WHITE;
+            TermColor color = TERM_COLOR_WHITE;
 
             switch (cell->type) {
                 case WALL:

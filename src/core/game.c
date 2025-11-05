@@ -18,6 +18,7 @@ typedef enum {
     GAME_LOOP_CONTINUE,
 } GameLoopStatus;
 
+// TODO : place this in configuration
 static const char* MAP_PATH = "resources/maps/default_map.txt";
 
 void game_screen_switch(Game* game, ViewKind next_screen);
@@ -140,8 +141,8 @@ void game_screen_switch(Game* game, ViewKind next_screen) {
 
             HUDData* hud_data = arena_alloc(game->memory.ui_arena, sizeof(HUDData));
 
-            hud_data->occupied_places = &game->parking.numberOfParkingSlotOccupied;
-            hud_data->total_places = &game->parking.numberOfParkingSlot;
+            hud_data->occupied_places = &game->parking.number_of_parking_slot_occupied;
+            hud_data->total_places = &game->parking.number_of_parking_slot;
             hud_data->satisfaction = &game->satisfaction;
             hud_data->balance = &game->balance;
             hud_data->time = &game->counter;

@@ -4,19 +4,19 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-void load_map(Map* map, const char* filePath, Arena* arena) {
-    FILE* file = fopen(filePath, "r");
+void load_map(Map* map, const char* file_path, Arena* arena) {
+    FILE* file = fopen(file_path, "r");
 
     if (!file) {
         return;
-        // TODO : gérer la mauvaise ouverture du fichier
+        // TODO : handle file failed to open
     }
 
     uint16_t width, height;
     if (fscanf(file, "%hu %hu\n", &width, &height) != 2) {
         fclose(file);
         return;
-        // TODO : gérer le cas où les dimensions ne sont pas au début de fichier
+        // TODO : handle dimension not at the beginning of the file
     }
 
     map->size.width = width;
@@ -48,7 +48,7 @@ void load_map(Map* map, const char* filePath, Arena* arena) {
 
             case 'S':
                 cell->type = PARKING_SLOT;
-                cell->data.parking_slot.parkingSlot = NULL;
+                cell->data.parking_slot.parking_slot = NULL;
                 break;
 
             case 'X':
@@ -74,14 +74,11 @@ void load_map(Map* map, const char* filePath, Arena* arena) {
                 cell->data.barrier.barrier = NULL;
                 break;
             case 0xE2: { // Start of UTF-8 arrows (3 bytes)
-                int b2 = fgetc(file);
-                int b3 = fgetc(file);
-
                 cell->type = ROAD;
 
                 // UTF-8 encoding of arrows : 0xE2 0x86 0x9X
-                if (b2 == 0x86) {
-                    switch (b3) {
+                if (fgetc(file) == 0x86) {
+                    switch (fgetc(file)) {
                         case 0x90: // ←
                             cell->data.road.direction = WEST;
                             break;

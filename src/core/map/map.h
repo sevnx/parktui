@@ -1,6 +1,6 @@
 #pragma once
-#include "lib/alloc/arena.h"
 #include "cell.h"
+#include "lib/alloc/arena.h"
 #include "lib/coords/size.h"
 
 typedef struct Map {
@@ -8,4 +8,4 @@ typedef struct Map {
     Size size;
 } Map;
 
-void load_map(Map* map, const char* filePath, Arena* arena);
+void load_map(Map* map, const char* file_path, Arena* arena);
