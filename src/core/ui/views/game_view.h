@@ -1,13 +1,14 @@
 #pragma once
 
 #include "core/action.h"
+#include "core/map/map.h"
 #include "lib/alloc/arena.h"
 #include "lib/ui/window.h"
 
 /** Data displayed in the HUD. */
 typedef struct {
-    int* occupied_places;
-    int* total_places;
+    uint8_t* occupied_places;
+    uint8_t* total_places;
     /** Satisfaction value (0.0 to 1.0) */
     double* satisfaction;
     /** Balance state in dollars */
@@ -21,10 +22,10 @@ typedef struct {
     ParkTuiWindow hud;
     ParkTuiWindow middle;
     ParkTuiWindow status_bar;
-    int* count;
+    Map* map;
 } GameView;
 
-void game_view_init_data(GameView* view, HUDData* hud_data, int* count);
+void game_view_init_data(GameView* view, HUDData* hud_data, Map* map);
 
 void game_view_init_windows(void* view_ptr, Arena* arena, Size screen_size);
 

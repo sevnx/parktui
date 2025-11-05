@@ -3,6 +3,7 @@
 #include "config.h"
 #include "core/ui/ui_handler.h"
 #include "lib/alloc/arena.h"
+#include "parking.h"
 
 #define GAME_ARENA_CAPACITY 1024 * 1024
 #define UI_ARENA_CAPACITY 1024 * 1024
@@ -22,6 +23,7 @@ typedef struct {
     int counter;
     double satisfaction;
     double balance;
+    Parking parking;
 } Game;
 
 void game_init(Game* game);

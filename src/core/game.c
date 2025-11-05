@@ -18,6 +18,9 @@ typedef enum {
     GAME_LOOP_CONTINUE,
 } GameLoopStatus;
 
+// TODO : place this in configuration
+static const char* MAP_PATH = "resources/maps/default_map.txt";
+
 void game_screen_switch(Game* game, ViewKind next_screen);
 void game_run_loop(Game* game);
 void game_process_frame(Game* game);
@@ -43,10 +46,7 @@ void game_init(Game* game) {
     ui_init(&game->ui_handler, game->memory.ui_arena, game->memory.frame_arena);
     game->config = DEFAULT_GAME_CONFIG;
     game->counter = 0;
-    // TODO: Move initialization to configuration
-    game->balance = 1000.0;
-    game->satisfaction = 0.5;
-
+    init_parking(game->memory.game_arena, &game->parking, MAP_PATH);
     wtimeout(stdscr, MS_PER_SEC / game->config.frames_per_second);
 }
 
@@ -140,14 +140,14 @@ void game_screen_switch(Game* game, ViewKind next_screen) {
             }
 
             HUDData* hud_data = arena_alloc(game->memory.ui_arena, sizeof(HUDData));
-            // TODO: Add actual data from map
-            hud_data->occupied_places = &game->counter;
-            hud_data->total_places = &game->counter;
+
+            hud_data->occupied_places = &game->parking.parking_slot_occupied_count;
+            hud_data->total_places = &game->parking.parking_slot_count;
             hud_data->satisfaction = &game->satisfaction;
             hud_data->balance = &game->balance;
             hud_data->time = &game->counter;
 
-            game_view_init_data(game_view, hud_data, &game->counter);
+            game_view_init_data(game_view, hud_data, &game->parking.map);
             ui_set_base(&game->ui_handler, game_view, next_screen);
 
             break;

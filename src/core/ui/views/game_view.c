@@ -40,15 +40,15 @@ char* get_hud_window_value(Arena* arena,
 
 // Draw functions (Static elements)
 void game_view_draw_hud_windows(const GameView* view);
+void game_view_draw_map(Arena* frame, const GameView* view);
 void game_view_draw_status_bar(Arena* frame, const GameView* view);
 
 // Update functions (Dynamic elements)
-void game_view_update_content(Arena* frame, const GameView* view);
 void game_view_update_hud_content(Arena* frame, const GameView* view);
 
-void game_view_init_data(GameView* view, HUDData* hud_data, int* count) {
+void game_view_init_data(GameView* view, HUDData* hud_data, Map* map) {
     view->hud_data = hud_data;
-    view->count = count;
+    view->map = map;
 }
 
 void game_view_init_windows(void* view_ptr, Arena* arena, Size size) {
@@ -105,6 +105,7 @@ void game_view_draw(void* view_ptr, Arena* frame) {
     const GameView* view = (const GameView*)view_ptr;
 
     game_view_draw_hud_windows(view);
+    game_view_draw_map(frame, view);
     game_view_draw_status_bar(frame, view);
 }
 
@@ -112,20 +113,11 @@ void game_view_refresh(void* view_ptr, Arena* frame) {
     const GameView* view = (const GameView*)view_ptr;
 
     game_view_update_hud_content(frame, view);
-    game_view_update_content(frame, view);
 }
 
 void game_view_handle_input(void* view_ptr, Action* action, bool* needs_redraw, int ch) {
     GameView* view = (GameView*)view_ptr;
     switch (ch) {
-        case '+':
-            (*view->count)++;
-            *needs_redraw = true;
-            break;
-        case '-':
-            (*view->count)--;
-            *needs_redraw = true;
-            break;
         case 'q':
             action->tag = ACTION_QUIT;
             break;
@@ -138,6 +130,79 @@ void game_view_draw_hud_windows(const GameView* view) {
     for (int i = 0; i < TOP_BAR_SECTION_COUNT; i++) {
         window_draw_border(view->hud.childs[i], (BorderConfig){ .color = TERM_COLOR_WHITE });
     }
+}
+
+void game_view_draw_map(Arena* frame, const GameView* view) {
+    for (uint16_t x = 0; x < view->map->size.height; x++) {
+        for (uint16_t y = 0; y < view->map->size.width; y++) {
+            Cell* cell = &view->map->cells[x][y];
+            chtype ch = ' ';
+            TermColor color = TERM_COLOR_WHITE;
+
+            switch (cell->type) {
+                case WALL:
+                    ch = ACS_BLOCK;
+                    break;
+
+                case ROAD: {
+                    switch (cell->data.road.direction) {
+                        case NORTH: {
+                            ch = ACS_UARROW;
+                            break;
+                        }
+                        case SOUTH: {
+                            ch = ACS_DARROW;
+                            break;
+                        }
+                        case WEST: {
+                            ch = ACS_LARROW;
+                            break;
+                        }
+                        case EAST: {
+                            ch = ACS_RARROW;
+                            break;
+                        }
+                        default: {
+                            ch = L'.';
+                        }
+                    }
+                    break;
+                }
+
+                case PARKING_SLOT:
+                    ch = L'/';
+                    break;
+
+                case PARKING_SLOT_INDICATOR:
+                    ch = ACS_BLOCK;
+                    if (cell->data.indicator.indicator->slot.occupied)
+                        color = TERM_COLOR_RED;
+                    else
+                        color = TERM_COLOR_GREEN;
+                    break;
+
+                case ENTRY:
+                case EXIT:
+                    ch = ' ';
+                    break;
+
+                case BARRIER:
+                    ch = ACS_VLINE;
+                    color = TERM_COLOR_YELLOW;
+                    break;
+
+                case TICKET_MACHINE:
+                    ch = ACS_BTEE;
+                    color = TERM_COLOR_CYAN;
+                    break;
+            }
+
+            wattron(view->middle.content_win.win, COLOR_PAIR(color));
+            mvwaddch(view->middle.content_win.win, x, y, ch);
+            wattroff(view->middle.content_win.win, COLOR_PAIR(color));
+        }
+    }
+    wrefresh(view->middle.content_win.win);
 }
 
 void game_view_draw_status_bar(Arena* frame, const GameView* view) {
@@ -161,15 +226,6 @@ void game_view_update_hud_content(Arena* frame, const GameView* view) {
         text_draw(frame, window, &text_config, "%s", value);
         wrefresh(window->content_win.win);
     }
-}
-
-void game_view_update_content(Arena* frame, const GameView* view) {
-    wclear(view->middle.content_win.win);
-    TextConfig text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
-                                           .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
-                                           .absolute = { .x = 0, .y = 0 } };
-    text_draw(frame, &view->middle, &text_config, "%d", *view->count);
-    wrefresh(view->middle.content_win.win);
 }
 
 char* get_hud_window_value(Arena* arena,
