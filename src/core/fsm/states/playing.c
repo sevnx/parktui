@@ -5,9 +5,6 @@
 #include <assert.h>
 #include <stdlib.h>
 
-// TODO: Remove once map is implemented
-static int TEMP_PLACES_COUNT = 0;
-
 void fsm_state_playing_on_enter(void* fsm) {
     FSM* fsm_ptr = (FSM*)fsm;
 
@@ -22,8 +19,8 @@ void fsm_state_playing_on_enter(void* fsm) {
 
     HUDData* hud_data = arena_alloc(fsm_ptr->game->memory.ui_arena, sizeof(HUDData));
     SessionState* session_state = &fsm_ptr->current_session->session_state;
-    hud_data->occupied_places = &TEMP_PLACES_COUNT;
-    hud_data->total_places = &TEMP_PLACES_COUNT;
+    hud_data->occupied_places = &fsm_ptr->game->parking.parking_slot_occupied_count;
+    hud_data->total_places = &fsm_ptr->game->parking.parking_slot_count;
     hud_data->satisfaction = &session_state->satisfaction;
     hud_data->balance = &session_state->balance;
     hud_data->time = &session_state->time;
@@ -34,7 +31,7 @@ void fsm_state_playing_on_enter(void* fsm) {
         exit(EXIT_FAILURE);
     }
 
-    game_view_init_data(game_view, hud_data, &TEMP_PLACES_COUNT);
+    game_view_init_data(game_view, hud_data, &fsm_ptr->game->parking.map);
     ui_set_base(
       &fsm_ptr->game->ui_handler, game_view, SCREEN_GAME, fsm_ptr->game->ui_handler.term_size);
 }

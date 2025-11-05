@@ -30,15 +30,13 @@ void game_init(Game* game) {
         exit(EXIT_FAILURE);
     }
 
+    init_parking(game->memory.game_arena, &game->parking, MAP_PATH);
     GameConfig config = DEFAULT_GAME_CONFIG;
     ui_init(
       &game->ui_handler, game->memory.ui_arena, game->memory.frame_arena, config.frames_per_second);
-    init_parking(game->memory.game_arena, &game->parking, MAP_PATH);
 }
 
 void game_start(Game* game) {
-    game_screen_switch(game, SCREEN_WELCOME);
-
     FSM fsm;
     fsm_init(&fsm, game, STATE_CONFIGURING);
     fsm_infinite_loop(&fsm);

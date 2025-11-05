@@ -40,7 +40,7 @@ char* get_hud_window_value(Arena* arena,
 
 // Draw functions (Static elements)
 void game_view_draw_hud_windows(const GameView* view);
-void game_view_draw_map(Arena* frame, const GameView* view);
+void game_view_draw_map(const GameView* view);
 void game_view_draw_status_bar(Arena* frame, const GameView* view);
 
 // Update functions (Dynamic elements)
@@ -105,7 +105,7 @@ void game_view_draw(void* view_ptr, Arena* frame) {
     const GameView* view = (const GameView*)view_ptr;
 
     game_view_draw_hud_windows(view);
-    game_view_draw_map(frame, view);
+    game_view_draw_map(view);
     game_view_draw_status_bar(frame, view);
 }
 
@@ -128,7 +128,7 @@ void game_view_draw_hud_windows(const GameView* view) {
     }
 }
 
-void game_view_draw_map(Arena* frame, const GameView* view) {
+void game_view_draw_map(const GameView* view) {
     for (uint16_t x = 0; x < view->map->size.height; x++) {
         for (uint16_t y = 0; y < view->map->size.width; y++) {
             Cell* cell = &view->map->cells[x][y];
