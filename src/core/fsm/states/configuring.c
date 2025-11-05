@@ -32,7 +32,7 @@ void fsm_state_configuring_on_frame(void* fsm) {
 }
 
 void fsm_state_configuring_on_input(void* fsm, Action* action, int ch) {
-    FSM* fsm_ptr = (FSM*)fsm;
-
-    ui_handle_input(&fsm_ptr->game->ui_handler, action, ch);
+    (void)fsm;
+    (void)action;
+    (void)ch;
 }

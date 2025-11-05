@@ -53,6 +53,11 @@ void fsm_infinite_loop(FSM* fsm) {
                 action.tag = ACTION_HANDLE_RESIZE;
             } else {
                 fsm->states[fsm->current_state].on_input(fsm, &action, input_ch);
+
+                // If no action decided by state, then handled by the UI handler (so the view)
+                if (action.tag == ACTION_NOOP) {
+                    ui_handle_input(&fsm->game->ui_handler, &action, input_ch);
+                }
             }
 
             fsm_execute_action(fsm, &action);

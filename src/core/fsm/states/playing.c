@@ -52,14 +52,13 @@ void fsm_state_playing_on_frame(void* fsm) {
 }
 
 void fsm_state_playing_on_input(void* fsm, Action* action, int ch) {
-    FSM* fsm_ptr = (FSM*)fsm;
+    (void)fsm;
 
     switch (ch) {
         case 'q':
             action->tag = ACTION_QUIT;
             break;
         default:
-            ui_handle_input(&fsm_ptr->game->ui_handler, action, ch);
             break;
     }
 }
