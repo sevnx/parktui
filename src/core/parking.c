@@ -1,4 +1,5 @@
 #include "parking.h"
+#include "core/scratch_arena.h"
 
 #include <stdlib.h>
 
@@ -16,11 +17,10 @@ void flood_fill_group(Map* map,
 void init_parking(Arena* arena, Parking* parking, const char* filePath) {
     load_map(&parking->map, filePath, arena);
 
-    // Creating a copy of the map called visited to only treat the important cell
-    VisitedState** visited = malloc(parking->map.size.height * sizeof(VisitedState*));
-    for (uint16_t i = 0; i < parking->map.size.height; i++) {
-        visited[i] = malloc(parking->map.size.width * sizeof(VisitedState));
-    } // TODO : allocate this tab in a tempArena
+    Arena* tempArena = scratch_arena_get();
+    VisitedState** visited = (VisitedState**)arena_alloc(tempArena, parking->map.size.height * sizeof(VisitedState*));
+    for (uint16_t i = 0; i < parking->map.size.height; i++)
+        visited[i] = (VisitedState*)arena_alloc(tempArena, parking->map.size.width * sizeof(VisitedState));
 
     for (uint16_t x = 0; x < parking->map.size.height; x++) {
         for (uint16_t y = 0; y < parking->map.size.width; y++) {
@@ -202,10 +202,7 @@ void init_parking(Arena* arena, Parking* parking, const char* filePath) {
         }
     }
 
-    for (uint16_t i = 0; i < parking->map.size.height; i++) {
-        free(visited[i]);
-    }
-    free(visited);
+    arena_free(tempArena);
 }
 
 bool is_same_group(CellType originType, CellType neighborType) {
