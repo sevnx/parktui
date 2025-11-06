@@ -5,6 +5,7 @@
 #include "parking.h"
 
 #define GAME_ARENA_CAPACITY 1024 * 1024
+#define FSM_ARENA_CAPACITY 1024 * 1024
 #define UI_ARENA_CAPACITY 1024 * 1024
 #define FRAME_ARENA_CAPACITY 1024 * 4
 

@@ -8,25 +8,28 @@
 #include <assert.h>
 #include <ncurses.h>
 
-static const State states[] = {
-    [STATE_CONFIGURING] = {
-        .on_enter = fsm_state_configuring_on_enter,
-        .on_exit = fsm_state_configuring_on_exit,
-        .on_frame = fsm_state_configuring_on_frame,
-        .on_input = fsm_state_configuring_on_input,
-    },
-    [STATE_PLAYING] = {
-        .on_enter = fsm_state_playing_on_enter,
-        .on_exit = fsm_state_playing_on_exit,
-        .on_frame = fsm_state_playing_on_frame,
-        .on_input = fsm_state_playing_on_input,
-    },
-};
-
 void fsm_execute_action(FSM* fsm, Action* action);
 
-void fsm_init(FSM* fsm, Game* game, StateKind initial_state) {
+void fsm_init(FSM* fsm, Arena* arena, Game* game, StateKind initial_state) {
+    static State states[] = {
+        [STATE_CONFIGURING] = {
+            .state_data = NULL,
+            .on_enter = fsm_state_configuring_on_enter,
+            .on_exit = fsm_state_configuring_on_exit,
+            .on_frame = fsm_state_configuring_on_frame,
+            .on_input = fsm_state_configuring_on_input,
+        },
+        [STATE_PLAYING] = {
+            .state_data = NULL,
+            .on_enter = fsm_state_playing_on_enter,
+            .on_exit = fsm_state_playing_on_exit,
+            .on_frame = fsm_state_playing_on_frame,
+            .on_input = fsm_state_playing_on_input,
+        },
+    };
+
     fsm->game = game;
+    fsm->state_arena = arena;
     fsm->states = states;
     fsm->loop_status = FSM_LOOP_QUIT;
     fsm->current_state = STATE_NONE;
@@ -100,6 +103,7 @@ void fsm_transition_to(FSM* fsm, StateKind next_state) {
     }
     fsm->current_state = next_state;
     fsm->states[fsm->current_state].on_enter(fsm);
+    arena_clear(fsm->state_arena);
 
     // We need to handle this to ensure that terminal has correct size otherwise we show the error
     // screen.

@@ -1,30 +1,21 @@
 #include "session.h"
+#include "core/config/session_config.h"
 #include <assert.h>
 #include <stdlib.h>
 
-void session_state_init(SessionState* session_state, Level level) {
+void session_state_init(SessionState* session_state, SessionConfig session_config) {
     assert(session_state != NULL);
 
-    session_state->satisfaction = 0.5;
+    session_state->satisfaction = session_config.starting_satisfaction;
+    session_state->balance = session_config.starting_balance;
     session_state->time = 0;
-
-    switch (level) {
-        case LEVEL_NORMAL:
-            session_state->balance = 5000.0;
-            break;
-        case LEVEL_NIGHTMARE:
-            session_state->balance = 2000.0;
-            break;
-        case LEVEL_HELL:
-            session_state->balance = 1000.0;
-            break;
-        case LEVEL_DEATH_SENTENCE:
-            session_state->balance = 0.0;
-            break;
-    }
 }
 
-void session_init(Session* session, Level level) {
+void session_init(Session* session, SessionConfig session_config) {
     assert(session != NULL);
-    session_state_init(&session->session_state, level);
+    assert(session_config.starting_balance >= 0);
+    assert(session_config.starting_satisfaction >= 0.0 &&
+           session_config.starting_satisfaction <= 1.0);
+
+    session_state_init(&session->session_state, session_config);
 }

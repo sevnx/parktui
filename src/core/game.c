@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <unistd.h>
 
-#include "core/config.h"
+#include "core/config/game_config.h"
 #include "core/fsm.h"
 #include "core/ui/ui_handler.h"
 #include "lib/time/instant.h"
@@ -37,9 +37,16 @@ void game_init(Game* game) {
 }
 
 void game_start(Game* game) {
+    Arena* arena = arena_new(FSM_ARENA_CAPACITY);
+    if (arena == NULL) {
+        fprintf(stderr, "Failed to allocate arena\n");
+        exit(EXIT_FAILURE);
+    }
+
     FSM fsm;
-    fsm_init(&fsm, game, STATE_CONFIGURING);
+    fsm_init(&fsm, arena, game, STATE_CONFIGURING);
     fsm_infinite_loop(&fsm);
+    arena_free(arena);
 }
 
 void game_cleanup(Game* game) {

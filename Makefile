@@ -46,6 +46,8 @@ SOURCES := \
 	core/fsm/states/configuring.c \
 	core/fsm/states/playing.c \
 	core/config/level.c \
+	core/config/session_config.c \
+	core/config/game_config.c \
 	core/ui/view.c \
 	core/ui/view_stack.c \
 	core/ui/ui_handler.c \

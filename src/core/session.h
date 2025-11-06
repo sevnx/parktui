@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/config/level.h"
+#include "core/config/session_config.h"
 
 typedef struct {
     double satisfaction;
@@ -8,10 +8,10 @@ typedef struct {
     int time;
 } SessionState;
 
-void session_state_init(SessionState* session_state, Level level);
+void session_state_init(SessionState* session_state, SessionConfig session_config);
 
 typedef struct {
     SessionState session_state;
 } Session;
 
-void session_init(Session* session, Level level);
+void session_init(Session* session, SessionConfig session_config);

@@ -1,0 +1,11 @@
+#pragma once
+
+#include "core/config/level.h"
+#include <stdint.h>
+
+typedef struct {
+    int16_t starting_balance;
+    double starting_satisfaction;
+} SessionConfig;
+
+void session_config_init_from_level(SessionConfig* session_config, Level level);

@@ -11,6 +11,7 @@ const char* level_to_string(Level level) {
             return "HELL";
         case LEVEL_DEATH_SENTENCE:
             return "DEATH SENTENCE";
+        case LEVEL_NONE:
         default:
             return NULL;
     }

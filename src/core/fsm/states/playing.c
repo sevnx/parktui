@@ -14,7 +14,7 @@ void fsm_state_playing_on_enter(void* fsm) {
             fprintf(stderr, "Failed to allocate session\n");
             exit(EXIT_FAILURE);
         }
-        session_init(fsm_ptr->current_session, fsm_ptr->session_config.level);
+        session_init(fsm_ptr->current_session, fsm_ptr->session_config);
     }
 
     HUDData* hud_data = arena_alloc(fsm_ptr->game->memory.ui_arena, sizeof(HUDData));
