@@ -10,51 +10,47 @@
 #include "core/ui/ui_handler.h"
 #include "lib/time/instant.h"
 
-// TODO : place this in configuration
-static const char* MAP_PATH = "resources/maps/default_map.txt";
-
-void game_init(Game* game) {
-    game->memory.ui_arena = arena_new(UI_ARENA_CAPACITY);
-    if (game->memory.ui_arena == NULL) {
-        fprintf(stderr, "Failed to allocate UI arena\n");
+void game_arenas_init(GameArenas* memory) {
+    memory->session = arena_new(SESSION_ARENA_CAPACITY);
+    if (memory->session == NULL) {
+        fprintf(stderr, "Failed to allocate session arena\n");
         exit(EXIT_FAILURE);
     }
-    game->memory.game_arena = arena_new(GAME_ARENA_CAPACITY);
-    if (game->memory.game_arena == NULL) {
-        fprintf(stderr, "Failed to allocate game arena\n");
+    memory->ui = arena_new(UI_ARENA_CAPACITY);
+    if (memory->ui == NULL) {
+        fprintf(stderr, "Failed to allocate ui arena\n");
         exit(EXIT_FAILURE);
     }
-    game->memory.frame_arena = arena_new(FRAME_ARENA_CAPACITY);
-    if (game->memory.frame_arena == NULL) {
+    memory->frame = arena_new(FRAME_ARENA_CAPACITY);
+    if (memory->frame == NULL) {
         fprintf(stderr, "Failed to allocate frame arena\n");
         exit(EXIT_FAILURE);
     }
-
-    init_parking(game->memory.game_arena, &game->parking, MAP_PATH);
-    GameConfig config = DEFAULT_GAME_CONFIG;
-    ui_init(
-      &game->ui_handler, game->memory.ui_arena, game->memory.frame_arena, config.frames_per_second);
-}
-
-void game_start(Game* game) {
-    Arena* arena = arena_new(FSM_ARENA_CAPACITY);
-    if (arena == NULL) {
-        fprintf(stderr, "Failed to allocate arena\n");
+    memory->fsm_state = arena_new(STATE_ARENA_CAPACITY);
+    if (memory->fsm_state == NULL) {
+        fprintf(stderr, "Failed to allocate state arena\n");
         exit(EXIT_FAILURE);
     }
-
-    FSM fsm;
-    fsm_init(&fsm, arena, game, STATE_CONFIGURING);
-    fsm_infinite_loop(&fsm);
-    arena_free(arena);
 }
 
-void game_cleanup(Game* game) {
-    assert(game != NULL);
-    assert(ui_get_current_kind(&game->ui_handler) != SCREEN_NONE);
+void game_arenas_cleanup(GameArenas* memory) {
+    arena_free(memory->session);
+    arena_free(memory->ui);
+    arena_free(memory->frame);
+    arena_free(memory->fsm_state);
+}
 
-    ui_cleanup(&game->ui_handler);
-    arena_free(game->memory.ui_arena);
-    arena_free(game->memory.game_arena);
-    arena_free(game->memory.frame_arena);
+void game_run() {
+    GameArenas memory;
+    UIHandler ui_handler;
+    FSM fsm;
+
+    game_arenas_init(&memory);
+    ui_init(&ui_handler, memory.ui, memory.frame, DEFAULT_GAME_CONFIG.frames_per_second);
+
+    fsm_init(&fsm, &memory, &ui_handler, STATE_CONFIGURING);
+    fsm_infinite_loop(&fsm);
+
+    ui_cleanup(&ui_handler);
+    game_arenas_cleanup(&memory);
 }

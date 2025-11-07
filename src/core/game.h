@@ -1,28 +1,20 @@
 #pragma once
 
-#include "core/ui/ui_handler.h"
 #include "lib/alloc/arena.h"
-#include "parking.h"
 
-#define GAME_ARENA_CAPACITY 1024 * 1024
-#define FSM_ARENA_CAPACITY 1024 * 1024
+#define SESSION_ARENA_CAPACITY 1024 * 1024
 #define UI_ARENA_CAPACITY 1024 * 1024
+#define STATE_ARENA_CAPACITY 1024 * 1024
 #define FRAME_ARENA_CAPACITY 1024 * 4
 
 typedef struct {
-    Arena* game_arena;
-    Arena* ui_arena;
-    Arena* frame_arena;
-} GameMemory;
+    Arena* session;
+    Arena* ui;
+    Arena* frame;
+    Arena* fsm_state;
+} GameArenas;
 
-typedef struct {
-    GameMemory memory;
-    UIHandler ui_handler;
-    Parking parking;
-} Game;
+void game_arenas_init(GameArenas* memory);
+void game_arenas_cleanup(GameArenas* memory);
 
-void game_init(Game* game);
-
-void game_start(Game* game);
-
-void game_cleanup(Game* game);
+void game_run();

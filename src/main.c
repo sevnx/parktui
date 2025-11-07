@@ -9,10 +9,7 @@ int main() {
 
     setup_ncurses();
 
-    Game game;
-    game_init(&game);
-    game_start(&game);
-    game_cleanup(&game);
+    game_run();
 
     cleanup_ncurses();
     close_logger();

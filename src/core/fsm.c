@@ -10,7 +10,7 @@
 
 void fsm_execute_action(FSM* fsm, Action* action);
 
-void fsm_init(FSM* fsm, Arena* arena, Game* game, StateKind initial_state) {
+void fsm_init(FSM* fsm, GameArenas* game_memory, UIHandler* ui_handler, StateKind initial_state) {
     static State states[] = {
         [STATE_CONFIGURING] = {
             .state_data = NULL,
@@ -28,27 +28,25 @@ void fsm_init(FSM* fsm, Arena* arena, Game* game, StateKind initial_state) {
         },
     };
 
-    fsm->game = game;
-    fsm->state_arena = arena;
+    fsm->arenas = game_memory;
+    fsm->ui = ui_handler;
     fsm->states = states;
-    fsm->loop_status = FSM_LOOP_QUIT;
+    fsm->status = FSM_LOOP_QUIT;
     fsm->current_state = STATE_NONE;
     fsm->current_session = NULL;
     fsm_transition_to(fsm, initial_state);
 }
 
 void fsm_infinite_loop(FSM* fsm) {
-    fsm->loop_status = FSM_LOOP_CONTINUE;
+    fsm->status = FSM_LOOP_CONTINUE;
     Instant last_cycle = instant_now();
-    int input_ch = ERR;
-    Action action;
-    while (fsm->loop_status == FSM_LOOP_CONTINUE) {
-        input_ch = getch();
+    Action action = (Action){ .tag = ACTION_NOOP };
+    while (fsm->status == FSM_LOOP_CONTINUE) {
+        int input_ch = getch();
         if (input_ch != ERR) {
             Instant current_time = instant_now();
             int64_t elapsed_ms = instant_diff_ms(&current_time, &last_cycle);
-            int64_t remaining_ms =
-              MS_PER_SEC / fsm->game->ui_handler.default_frames_per_second - elapsed_ms;
+            int64_t remaining_ms = MS_PER_SEC / fsm->ui->default_frames_per_second - elapsed_ms;
             wtimeout(stdscr, remaining_ms > 0 ? (int32_t)remaining_ms : 0);
 
             action = (Action){ .tag = ACTION_NOOP };
@@ -59,19 +57,19 @@ void fsm_infinite_loop(FSM* fsm) {
 
                 // If no action decided by state, then handled by the UI handler (so the view)
                 if (action.tag == ACTION_NOOP) {
-                    ui_handle_input(&fsm->game->ui_handler, &action, input_ch);
+                    ui_handle_input(fsm->ui, &action, input_ch);
                 }
             }
 
             fsm_execute_action(fsm, &action);
         } else {
             last_cycle = instant_now();
-            wtimeout(stdscr, MS_PER_SEC / fsm->game->ui_handler.default_frames_per_second);
+            wtimeout(stdscr, MS_PER_SEC / fsm->ui->default_frames_per_second);
 
             fsm->states[fsm->current_state].on_frame(fsm);
         }
 
-        ui_try_refresh(&fsm->game->ui_handler);
+        ui_try_refresh(fsm->ui);
     }
 }
 
@@ -80,14 +78,14 @@ void fsm_execute_action(FSM* fsm, Action* action) {
         case ACTION_NOOP:
             break;
         case ACTION_QUIT:
-            fsm->loop_status = FSM_LOOP_QUIT;
+            fsm->status = FSM_LOOP_QUIT;
             break;
         case ACTION_TRANSITION_TO:
             fsm_transition_to(fsm, action->data.transition_to.state);
             break;
         case ACTION_HANDLE_RESIZE:
-            ui_handle_resize(&fsm->game->ui_handler);
-            ui_draw(&fsm->game->ui_handler);
+            ui_handle_resize(fsm->ui);
+            ui_draw(fsm->ui);
             break;
     }
 }
@@ -103,13 +101,13 @@ void fsm_transition_to(FSM* fsm, StateKind next_state) {
     }
     fsm->current_state = next_state;
     fsm->states[fsm->current_state].on_enter(fsm);
-    arena_clear(fsm->state_arena);
+    arena_clear(fsm->arenas->fsm_state);
 
     // We need to handle this to ensure that terminal has correct size otherwise we show the error
     // screen.
     if (is_first_transition) {
-        ui_handle_resize(&fsm->game->ui_handler);
+        ui_handle_resize(fsm->ui);
     }
 
-    ui_draw(&fsm->game->ui_handler);
+    ui_draw(fsm->ui);
 }

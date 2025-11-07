@@ -11,7 +11,7 @@ void fsm_state_configuring_on_enter(void* fsm) {
 
     State* state = &fsm_ptr->states[STATE_CONFIGURING];
     ConfiguringState* configuring_state =
-      arena_alloc(fsm_ptr->state_arena, sizeof(ConfiguringState));
+      arena_alloc(fsm_ptr->arenas->fsm_state, sizeof(ConfiguringState));
     if (configuring_state == NULL) {
         fprintf(stderr, "Failed to allocate configuring state\n");
         exit(EXIT_FAILURE);
@@ -19,17 +19,14 @@ void fsm_state_configuring_on_enter(void* fsm) {
     configuring_state->level = LEVEL_NORMAL;
     state->state_data = configuring_state;
 
-    WelcomeView* welcome_view = arena_alloc(fsm_ptr->game->memory.ui_arena, sizeof(WelcomeView));
+    WelcomeView* welcome_view = arena_alloc(fsm_ptr->arenas->ui, sizeof(WelcomeView));
     if (welcome_view == NULL) {
         fprintf(stderr, "Failed to allocate welcome view\n");
         exit(EXIT_FAILURE);
     }
 
     welcome_view_init_data(welcome_view, &configuring_state->level);
-    ui_set_base(&fsm_ptr->game->ui_handler,
-                welcome_view,
-                SCREEN_WELCOME,
-                fsm_ptr->game->ui_handler.term_size);
+    ui_set_base(fsm_ptr->ui, welcome_view, SCREEN_WELCOME, fsm_ptr->ui->term_size);
 }
 
 void fsm_state_configuring_on_exit(void* fsm) {

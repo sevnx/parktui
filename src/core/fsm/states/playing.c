@@ -9,31 +9,30 @@ void fsm_state_playing_on_enter(void* fsm) {
     FSM* fsm_ptr = (FSM*)fsm;
 
     if (fsm_ptr->current_session == NULL) {
-        fsm_ptr->current_session = arena_alloc(fsm_ptr->game->memory.ui_arena, sizeof(Session));
+        fsm_ptr->current_session = arena_alloc(fsm_ptr->arenas->ui, sizeof(Session));
         if (fsm_ptr->current_session == NULL) {
             fprintf(stderr, "Failed to allocate session\n");
             exit(EXIT_FAILURE);
         }
-        session_init(fsm_ptr->current_session, fsm_ptr->session_config);
+        session_init(fsm_ptr->current_session, fsm_ptr->arenas->session, fsm_ptr->session_config);
     }
 
-    HUDData* hud_data = arena_alloc(fsm_ptr->game->memory.ui_arena, sizeof(HUDData));
+    HUDData* hud_data = arena_alloc(fsm_ptr->arenas->ui, sizeof(HUDData));
     SessionState* session_state = &fsm_ptr->current_session->session_state;
-    hud_data->occupied_places = &fsm_ptr->game->parking.parking_slot_occupied_count;
-    hud_data->total_places = &fsm_ptr->game->parking.parking_slot_count;
+    hud_data->occupied_places = &fsm_ptr->current_session->parking.parking_slot_occupied_count;
+    hud_data->total_places = &fsm_ptr->current_session->parking.parking_slot_count;
     hud_data->satisfaction = &session_state->satisfaction;
     hud_data->balance = &session_state->balance;
     hud_data->time = &session_state->time;
 
-    GameView* game_view = arena_alloc(fsm_ptr->game->memory.ui_arena, sizeof(GameView));
+    GameView* game_view = arena_alloc(fsm_ptr->arenas->ui, sizeof(GameView));
     if (game_view == NULL) {
         fprintf(stderr, "Failed to allocate game view\n");
         exit(EXIT_FAILURE);
     }
 
-    game_view_init_data(game_view, hud_data, &fsm_ptr->game->parking.map);
-    ui_set_base(
-      &fsm_ptr->game->ui_handler, game_view, SCREEN_GAME, fsm_ptr->game->ui_handler.term_size);
+    game_view_init_data(game_view, hud_data, &fsm_ptr->current_session->parking.map);
+    ui_set_base(fsm_ptr->ui, game_view, SCREEN_GAME, fsm_ptr->ui->term_size);
 }
 
 void fsm_state_playing_on_exit(void* fsm) {
@@ -45,7 +44,7 @@ void fsm_state_playing_on_frame(void* fsm) {
     SessionState* session_state = &fsm_ptr->current_session->session_state;
     assert(session_state != NULL);
     session_state->time++;
-    fsm_ptr->game->ui_handler.needs_refresh = true;
+    fsm_ptr->ui->needs_refresh = true;
 }
 
 void fsm_state_playing_on_input(void* fsm, Action* action, int ch) {

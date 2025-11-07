@@ -1,9 +1,11 @@
 #pragma once
 
+#include "core/action.h"
 #include "core/config/session_config.h"
 #include "core/fsm/states.h"
 #include "core/game.h"
 #include "core/session.h"
+#include "core/ui/ui_handler.h"
 
 typedef enum {
     FSM_LOOP_QUIT,
@@ -25,17 +27,22 @@ typedef struct {
 } State;
 
 typedef struct {
-    Game* game;
+    // --- GAME ELEMENTS --- //
+    GameArenas* arenas;
+    UIHandler* ui;
+
+    // --- FSM ELEMENTS --- //
+    FSMLoopStatus status;
     State* states;
+    StateKind current_state;
+
+    // --- STATE ELEMENTS --- //
     SessionConfig session_config;
     Session* current_session;
-    StateKind current_state;
-    FSMLoopStatus loop_status;
-    Arena* state_arena;
 } FSM;
 
 /** Initializes the FSM */
-void fsm_init(FSM* fsm, Arena* arena, Game* game, StateKind initial_state);
+void fsm_init(FSM* fsm, GameArenas* arenas, UIHandler* ui_handler, StateKind initial_state);
 
 /** Runs the FSM in an infinite loop */
 void fsm_infinite_loop(FSM* fsm);
