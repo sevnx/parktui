@@ -6,6 +6,4 @@ typedef struct {
     uint8_t frames_per_second;
 } GameConfig;
 
-static const GameConfig DEFAULT_GAME_CONFIG = {
-    .frames_per_second = 1,
-};
+extern const GameConfig DEFAULT_GAME_CONFIG;

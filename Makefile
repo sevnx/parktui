@@ -41,12 +41,19 @@ SOURCES := \
 	lib/ui/text.c \
 	lib/time/instant.c \
 	core/game.c \
+	core/fsm.c \
+	core/session.c \
+	core/fsm/states/configuring.c \
+	core/fsm/states/playing.c \
+	core/config/level.c \
+	core/config/session_config.c \
+	core/config/game_config.c \
 	core/ui/view.c \
 	core/ui/view_stack.c \
 	core/ui/ui_handler.c \
-	core/ui/views/welcome_view.c \
-	core/ui/views/game_view.c \
-	core/ui/views/error_view.c \
+	core/ui/views/welcome.c \
+	core/ui/views/session.c \
+	core/ui/views/error.c \
 	core/scratch_arena.c \
 	core/parking.c \
 	core/map/map.c \
@@ -99,8 +106,11 @@ build-static: container | ${BUILD_DIR}
 # ---
 #  Dev utils
 # ---
+PHONY += rebuild
+rebuild: clean compile
+
 PHONY += reload
-reload: clean compile
+reload: rebuild
 	./${BUILD_DIR}/${TARGET}
 
 PHONY += bear

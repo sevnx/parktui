@@ -22,6 +22,9 @@ We assume that the terminal supports colors. If it does not, we exit the program
 
 ## Best practices
 
+- Use `wnoutrefresh` instead of `wrefresh` to avoid flickering, and then use `doupdate` to update the screen.
+- If a content is overriden, we don't need to clear beforehand.
+
 ## Known issues
 
 - [x] The current handling of borders makes it so we need a +4 to fit all the content in the window.

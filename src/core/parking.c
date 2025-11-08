@@ -14,7 +14,7 @@ void flood_fill_group(Map* map,
                       Position* special_positions,
                       uint8_t* special_position_count);
 
-void init_parking(Arena* arena, Parking* parking, const char* file_path) {
+void parking_init(Arena* arena, Parking* parking, const char* file_path) {
     load_map(&parking->map, file_path, arena);
 
     Arena* temp_arena = scratch_arena_get();

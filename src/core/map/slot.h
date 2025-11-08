@@ -1,5 +1,7 @@
 #pragma once
+
 #include "lib/coords/position.h"
+#include <stdbool.h>
 
 typedef struct Slot {
     bool occupied;

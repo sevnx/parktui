@@ -16,4 +16,4 @@ typedef struct Parking {
     uint8_t exit_count;
 } Parking;
 
-void init_parking(Arena* arena, Parking* parking, const char* file_path);
+void parking_init(Arena* arena, Parking* parking, const char* file_path);

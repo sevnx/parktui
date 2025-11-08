@@ -1,4 +1,4 @@
-#include "error_view.h"
+#include "error.h"
 
 #include <assert.h>
 #include <ncurses.h>
@@ -8,7 +8,7 @@
 
 static const char* window_title = "Error";
 
-void error_view_init_data(ErrorTermSizeView* view, const char* message) {
+void error_view_init_data(ErrorView* view, const char* message) {
     assert(view != NULL);
 
     const char* safe_message = (message != NULL) ? message : "An unknown error occurred";
@@ -16,13 +16,13 @@ void error_view_init_data(ErrorTermSizeView* view, const char* message) {
 }
 
 void error_view_init_windows(void* view_ptr, Arena* arena, Size screen_size) {
-    ErrorTermSizeView* view = (ErrorTermSizeView*)view_ptr;
+    ErrorView* view = (ErrorView*)view_ptr;
     window_init(
       &view->window, arena, screen_size, (Position){ .x = 0, .y = 0 }, window_title, 0, true);
 }
 
 void error_view_draw(void* view_ptr, Arena* frame) {
-    const ErrorTermSizeView* view = (ErrorTermSizeView*)view_ptr;
+    const ErrorView* view = (ErrorView*)view_ptr;
     window_draw_border(&view->window, (BorderConfig){ .color = TERM_COLOR_RED });
 
     TextConfig text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
@@ -38,7 +38,7 @@ void error_view_refresh(void* view_ptr, Arena* frame) {
 }
 
 void error_view_cleanup_windows(void* view_ptr) {
-    ErrorTermSizeView* view = (ErrorTermSizeView*)view_ptr;
+    ErrorView* view = (ErrorView*)view_ptr;
     window_destroy(&view->window);
 }
 

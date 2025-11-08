@@ -79,5 +79,5 @@ void text_draw(
     }
 
     mvwprintw(window->content_win.win, y, x, "%s", formatted_text);
-    wrefresh(window->content_win.win);
+    wnoutrefresh(window->content_win.win);
 }

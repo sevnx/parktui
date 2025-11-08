@@ -1,4 +1,5 @@
 #include "view_stack.h"
+#include "lib/alloc/arena.h"
 #include "view.h"
 #include <assert.h>
 
@@ -35,6 +36,7 @@ void view_stack_init(ViewStack* stack, Arena* arena) {
 void view_stack_set_base(
   ViewStack* stack,
   ViewKind screen_kind,
+  Size screen_size,
   void* view_ptr,
   void (*view_cleanup_windows)(void* view_ptr),
   void (*view_init_windows)(void* view_ptr, Arena* arena, Size screen_size),
@@ -57,12 +59,15 @@ void view_stack_set_base(
     stack->base.view.view_refresh = view_refresh;
     stack->base.view.view_handle_input = view_handle_input;
 
-    stack->base.arena_snapshot = arena_snapshot(stack->arena);
+    stack->base.entry_data_snapshot = arena_snapshot(stack->arena);
+    view_init_windows(view_ptr, stack->arena, screen_size);
+    stack->base.entry_view_snapshot = arena_snapshot(stack->arena);
 }
 
 void view_stack_push_overlay(
   ViewStack* stack,
   ViewKind screen_kind,
+  Size screen_size,
   void* view_ptr,
   void (*view_cleanup_windows)(void* view_ptr),
   void (*view_init_windows)(void* view_ptr, Arena* arena, Size screen_size),
@@ -83,7 +88,9 @@ void view_stack_push_overlay(
     overlay->view.view_refresh = view_refresh;
     overlay->view.view_handle_input = view_handle_input;
 
-    overlay->arena_snapshot = arena_snapshot(stack->arena);
+    overlay->entry_data_snapshot = arena_snapshot(stack->arena);
+    view_init_windows(view_ptr, stack->arena, screen_size);
+    overlay->entry_view_snapshot = arena_snapshot(stack->arena);
 
     stack->count++;
 }
@@ -95,20 +102,21 @@ void view_stack_resize_current(ViewStack* stack, Size size) {
 
     ViewStackEntry* current = view_stack_get_current(stack);
     current->view.view_cleanup_windows(current->view.view_ptr);
-    arena_restore(stack->arena, current->arena_snapshot);
+    arena_restore(stack->arena, current->entry_data_snapshot);
     current->view.view_init_windows(current->view.view_ptr, stack->arena, size);
+    current->entry_view_snapshot = arena_snapshot(stack->arena);
 }
 
 void view_stack_pop_overlay(ViewStack* stack) {
     assert(stack != NULL);
     assert(stack->count > 0);
 
-    ViewStackEntry* current = view_stack_get_current(stack);
-    current->view.view_cleanup_windows(current->view.view_ptr);
-
-    // Restore the previous overlay, resetting to its arena snapshot
+    ViewStackEntry* previous = view_stack_get_current(stack);
+    previous->view.view_cleanup_windows(previous->view.view_ptr);
     stack->count--;
-    arena_restore(stack->arena, stack->overlays[stack->count].arena_snapshot);
+
+    ViewStackEntry* new = view_stack_get_current(stack);
+    arena_restore(stack->arena, new->entry_view_snapshot);
 }
 
 ViewStackEntry* view_stack_get_current(ViewStack* stack) {
@@ -120,7 +128,11 @@ ViewStackEntry* view_stack_get_current(ViewStack* stack) {
 }
 
 ParkTuiView* view_stack_get_current_view(ViewStack* stack) {
-    return &view_stack_get_current(stack)->view;
+    assert(stack != NULL);
+
+    ViewStackEntry* current = view_stack_get_current(stack);
+    assert(current != NULL);
+    return &current->view;
 }
 
 void view_stack_cleanup(ViewStack* stack) {
