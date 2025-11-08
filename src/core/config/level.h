@@ -1,10 +1,10 @@
 #pragma once
 
+#include <stdint.h>
 #include <wchar.h>
 
-typedef enum {
-    LEVEL_NONE = -1,
-    LEVEL_NORMAL,
+typedef enum : int8_t {
+    LEVEL_NORMAL = 0,
     LEVEL_NIGHTMARE,
     LEVEL_HELL,
     LEVEL_DEATH_SENTENCE,

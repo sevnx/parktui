@@ -1,0 +1,31 @@
+#pragma once
+
+#include "core/action.h"
+#include "core/ui/components/menu_select.h"
+#include "lib/ui/window.h"
+
+typedef enum : int8_t {
+    PAUSE_OPTION_RESUME = 0,
+    PAUSE_OPTION_RETURN_TO_MENU,
+    PAUSE_OPTION_QUIT,
+} PauseOption;
+
+#define NB_PAUSE_OPTIONS 3
+
+typedef struct {
+    ParkTuiWindow title;
+    int8_t selected_option;
+    MenuSelect option_select;
+} PauseView;
+
+void pause_view_init_data(PauseView* view);
+
+void pause_view_init_windows(void* view_ptr, Arena* arena, Size size);
+
+void pause_view_draw(void* view_ptr, Arena* frame);
+
+void pause_view_refresh(void* view_ptr, Arena* frame);
+
+void pause_view_cleanup_windows(void* view_ptr);
+
+void pause_view_handle_input(void* view_ptr, Action* action, bool* needs_redraw, int ch);

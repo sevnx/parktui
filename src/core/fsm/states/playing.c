@@ -1,7 +1,10 @@
 #include "playing.h"
 #include "core/fsm.h"
 #include "core/session.h"
+#include "core/ui/ui_handler.h"
 #include "core/ui/views/session.h"
+#include "lib/logger/logger.h"
+#include "lib/ui/terminal.h"
 #include <assert.h>
 #include <stdlib.h>
 
@@ -9,7 +12,7 @@ void fsm_state_playing_on_enter(void* fsm) {
     FSM* fsm_ptr = (FSM*)fsm;
 
     if (fsm_ptr->current_session == NULL) {
-        fsm_ptr->current_session = arena_alloc(fsm_ptr->arenas->ui, sizeof(Session));
+        fsm_ptr->current_session = arena_alloc(fsm_ptr->arenas->session, sizeof(Session));
         if (fsm_ptr->current_session == NULL) {
             fprintf(stderr, "Failed to allocate session\n");
             exit(EXIT_FAILURE);
@@ -25,14 +28,22 @@ void fsm_state_playing_on_enter(void* fsm) {
     hud_data->balance = &session_state->balance;
     hud_data->time = &session_state->time;
 
-    SessionView* game_view = arena_alloc(fsm_ptr->arenas->ui, sizeof(SessionView));
-    if (game_view == NULL) {
-        fprintf(stderr, "Failed to allocate game view\n");
-        exit(EXIT_FAILURE);
-    }
+    UIHandler* ui = fsm_ptr->ui;
 
-    session_view_init_data(game_view, hud_data, &fsm_ptr->current_session->parking.map);
-    ui_set_base(fsm_ptr->ui, game_view, SCREEN_GAME, fsm_ptr->ui->term_size);
+    if (ui->view_stack.base.view.view_ptr != NULL &&
+        ui->view_stack.base.view.screen_kind == SCREEN_GAME) {
+        LOG_WARN("Game view already set, skipping");
+        return;
+    } else {
+        SessionView* game_view = arena_alloc(fsm_ptr->arenas->ui, sizeof(SessionView));
+        if (game_view == NULL) {
+            fprintf(stderr, "Failed to allocate game view\n");
+            exit(EXIT_FAILURE);
+        }
+
+        session_view_init_data(game_view, hud_data, &fsm_ptr->current_session->parking.map);
+        ui_set_base(fsm_ptr->ui, game_view, SCREEN_GAME, fsm_ptr->ui->term_size);
+    }
 }
 
 void fsm_state_playing_on_exit(void* fsm) {
@@ -51,8 +62,9 @@ void fsm_state_playing_on_input(void* fsm, Action* action, int ch) {
     (void)fsm;
 
     switch (ch) {
-        case 'q':
-            action->tag = ACTION_QUIT;
+        case TERM_ESC_KEY:
+            action->tag = ACTION_TRANSITION_TO;
+            action->data.transition_to.state = STATE_PAUSE;
             break;
         default:
             break;

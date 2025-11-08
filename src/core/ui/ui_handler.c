@@ -1,6 +1,7 @@
 #include "ui_handler.h"
 #include "core/ui/view_list.h"
 #include "core/ui/views/error.h"
+#include "core/ui/views/pause.h"
 #include "core/ui/views/session.h"
 #include "core/ui/views/welcome.h"
 #include "lib/alloc/arena.h"
@@ -38,6 +39,13 @@ static const ViewCallbacks view_callbacks[] = {
         .view_draw = error_view_draw,
         .view_refresh = error_view_refresh,
         .view_handle_input = error_view_handle_input,
+    },
+    [SCREEN_PAUSE] = {
+        .view_cleanup_windows = pause_view_cleanup_windows,
+        .view_init_windows = pause_view_init_windows,
+        .view_draw = pause_view_draw,
+        .view_refresh = pause_view_refresh,
+        .view_handle_input = pause_view_handle_input,
     },
     [SCREEN_NONE] = {
         .view_cleanup_windows = NULL,
@@ -89,6 +97,22 @@ void ui_set_base(UIHandler* handler, void* view_ptr, ViewKind screen_kind, Size 
                         callbacks.view_draw,
                         callbacks.view_refresh,
                         callbacks.view_handle_input);
+}
+
+void ui_reset_base(UIHandler* handler) {
+    assert(handler != NULL);
+
+    if (handler->view_stack.base.view.view_ptr != NULL) {
+        view_cleanup(&handler->view_stack.base.view);
+        arena_clear(handler->ui_arena);
+    }
+
+    handler->view_stack.base.view.view_ptr = NULL;
+    handler->view_stack.base.view.view_cleanup_windows = NULL;
+    handler->view_stack.base.view.view_init_windows = NULL;
+    handler->view_stack.base.view.view_draw = NULL;
+    handler->view_stack.base.view.view_refresh = NULL;
+    handler->view_stack.base.view.view_handle_input = NULL;
 }
 
 void ui_push_overlay(UIHandler* handler, void* view_ptr, ViewKind screen_kind, Size screen_size) {

@@ -4,4 +4,5 @@ typedef enum {
     STATE_NONE = -1,
     STATE_CONFIGURING = 0,
     STATE_PLAYING,
+    STATE_PAUSE,
 } StateKind;

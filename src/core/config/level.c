@@ -11,7 +11,6 @@ const wchar_t* level_to_string(Level level) {
             return L"HELL";
         case LEVEL_DEATH_SENTENCE:
             return L"DEATH SENTENCE";
-        case LEVEL_NONE:
         default:
             return NULL;
     }

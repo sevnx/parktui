@@ -2,15 +2,14 @@
 
 #include "core/action.h"
 #include "core/config/level.h"
+#include "core/ui/components/menu_select.h"
 #include "lib/ui/window.h"
 
 typedef struct {
     ParkTuiWindow title;
-    ParkTuiWindow levels;
+    MenuSelect level_select;
     ParkTuiWindow instructions;
     ParkTuiWindow copyright;
-    Level* current_level;
-    Level previous_level;
 } WelcomeView;
 
 void welcome_view_init_data(WelcomeView* view, Level* current_level);

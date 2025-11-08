@@ -19,6 +19,9 @@ void ui_init(UIHandler* handler,
 /** Sets the base view of the UI, replacing the current one if any */
 void ui_set_base(UIHandler* handler, void* view_ptr, ViewKind screen_kind, Size screen_size);
 
+/** Resets the base view of the UI */
+void ui_reset_base(UIHandler* handler);
+
 /** Pushes an overlay view on top of the current one */
 void ui_push_overlay(UIHandler* handler, void* view_ptr, ViewKind screen_kind, Size screen_size);
 
