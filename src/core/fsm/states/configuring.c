@@ -3,7 +3,7 @@
 #include "core/config/session_config.h"
 #include "core/fsm.h"
 #include "core/ui/ui_handler.h"
-#include "core/ui/views/welcome_view.h"
+#include "core/ui/views/welcome.h"
 #include <stdlib.h>
 
 void fsm_state_configuring_on_enter(void* fsm) {

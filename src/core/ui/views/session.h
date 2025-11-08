@@ -23,16 +23,16 @@ typedef struct {
     ParkTuiWindow middle;
     ParkTuiWindow status_bar;
     Map* map;
-} GameView;
+} SessionView;
 
-void game_view_init_data(GameView* view, HUDData* hud_data, Map* map);
+void session_view_init_data(SessionView* view, HUDData* hud_data, Map* map);
 
-void game_view_init_windows(void* view_ptr, Arena* arena, Size screen_size);
+void session_view_init_windows(void* view_ptr, Arena* arena, Size screen_size);
 
-void game_view_draw(void* view_ptr, Arena* frame);
+void session_view_draw(void* view_ptr, Arena* frame);
 
-void game_view_refresh(void* view_ptr, Arena* frame);
+void session_view_refresh(void* view_ptr, Arena* frame);
 
-void game_view_cleanup_windows(void* view_ptr);
+void session_view_cleanup_windows(void* view_ptr);
 
-void game_view_handle_input(void* view_ptr, Action* action, bool* needs_redraw, int ch);
+void session_view_handle_input(void* view_ptr, Action* action, bool* needs_redraw, int ch);

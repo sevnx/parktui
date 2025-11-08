@@ -1,7 +1,7 @@
 #include "playing.h"
 #include "core/fsm.h"
 #include "core/session.h"
-#include "core/ui/views/game_view.h"
+#include "core/ui/views/session.h"
 #include <assert.h>
 #include <stdlib.h>
 
@@ -25,13 +25,13 @@ void fsm_state_playing_on_enter(void* fsm) {
     hud_data->balance = &session_state->balance;
     hud_data->time = &session_state->time;
 
-    GameView* game_view = arena_alloc(fsm_ptr->arenas->ui, sizeof(GameView));
+    SessionView* game_view = arena_alloc(fsm_ptr->arenas->ui, sizeof(SessionView));
     if (game_view == NULL) {
         fprintf(stderr, "Failed to allocate game view\n");
         exit(EXIT_FAILURE);
     }
 
-    game_view_init_data(game_view, hud_data, &fsm_ptr->current_session->parking.map);
+    session_view_init_data(game_view, hud_data, &fsm_ptr->current_session->parking.map);
     ui_set_base(fsm_ptr->ui, game_view, SCREEN_GAME, fsm_ptr->ui->term_size);
 }
 

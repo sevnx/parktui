@@ -1,8 +1,8 @@
 #include "ui_handler.h"
 #include "core/ui/view_list.h"
-#include "core/ui/views/error_view.h"
-#include "core/ui/views/game_view.h"
-#include "core/ui/views/welcome_view.h"
+#include "core/ui/views/error.h"
+#include "core/ui/views/session.h"
+#include "core/ui/views/welcome.h"
 #include "lib/alloc/arena.h"
 #include "lib/logger/logger.h"
 #include "lib/ui/layout_utils.h"
@@ -18,11 +18,11 @@ typedef struct {
 
 static const ViewCallbacks view_callbacks[] = {
     [SCREEN_GAME] = {
-        .view_cleanup_windows = game_view_cleanup_windows,
-        .view_init_windows = game_view_init_windows,
-        .view_draw = game_view_draw,
-        .view_refresh = game_view_refresh,
-        .view_handle_input = game_view_handle_input,
+        .view_cleanup_windows = session_view_cleanup_windows,
+        .view_init_windows = session_view_init_windows,
+        .view_draw = session_view_draw,
+        .view_refresh = session_view_refresh,
+        .view_handle_input = session_view_handle_input,
     },
     [SCREEN_WELCOME] = {
         .view_cleanup_windows = welcome_view_cleanup_windows,
@@ -31,7 +31,7 @@ static const ViewCallbacks view_callbacks[] = {
         .view_refresh = welcome_view_refresh,
         .view_handle_input = welcome_view_handle_input,
     },
-    [SCREEN_ERROR_TERM_SIZE] = {
+    [SCREEN_ERROR] = {
         .view_cleanup_windows = error_view_cleanup_windows,
         .view_init_windows = error_view_init_windows,
         .view_draw = error_view_draw,
@@ -147,13 +147,12 @@ void ui_handle_resize(UIHandler* handler) {
     getmaxyx(stdscr, handler->term_size.height, handler->term_size.width);
 
     ViewKind current_view = ui_get_current_kind(handler);
-    if (current_view == SCREEN_ERROR_TERM_SIZE) {
+    if (current_view == SCREEN_ERROR) {
         ui_pop_overlay(handler);
     }
 
     if (!size_can_fit_in(handler->term_size, SCREEN_SIZE)) {
-        ErrorTermSizeView* error_term_size_view =
-          arena_alloc(handler->ui_arena, sizeof(ErrorTermSizeView));
+        ErrorView* error_term_size_view = arena_alloc(handler->ui_arena, sizeof(ErrorView));
 
         char message[ERROR_VIEW_MESSAGE_MAX_LENGTH];
         snprintf(message,
@@ -164,7 +163,7 @@ void ui_handle_resize(UIHandler* handler) {
                  SCREEN_SIZE.width,
                  SCREEN_SIZE.height);
         error_view_init_data(error_term_size_view, message);
-        ui_push_overlay(handler, error_term_size_view, SCREEN_ERROR_TERM_SIZE, handler->term_size);
+        ui_push_overlay(handler, error_term_size_view, SCREEN_ERROR, handler->term_size);
         return;
     } else {
         view_stack_resize_current(&handler->view_stack, handler->term_size);

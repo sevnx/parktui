@@ -51,9 +51,9 @@ SOURCES := \
 	core/ui/view.c \
 	core/ui/view_stack.c \
 	core/ui/ui_handler.c \
-	core/ui/views/welcome_view.c \
-	core/ui/views/game_view.c \
-	core/ui/views/error_view.c \
+	core/ui/views/welcome.c \
+	core/ui/views/session.c \
+	core/ui/views/error.c \
 	core/scratch_arena.c \
 	core/parking.c \
 	core/map/map.c \
@@ -106,8 +106,11 @@ build-static: container | ${BUILD_DIR}
 # ---
 #  Dev utils
 # ---
+PHONY += rebuild
+rebuild: clean compile
+
 PHONY += reload
-reload: clean compile
+reload: rebuild
 	./${BUILD_DIR}/${TARGET}
 
 PHONY += bear

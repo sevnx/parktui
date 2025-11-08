@@ -8,9 +8,9 @@
 typedef struct {
     ParkTuiWindow window;
     char message[ERROR_VIEW_MESSAGE_MAX_LENGTH];
-} ErrorTermSizeView;
+} ErrorView;
 
-void error_view_init_data(ErrorTermSizeView* view, const char* message);
+void error_view_init_data(ErrorView* view, const char* message);
 
 void error_view_init_windows(void* view_ptr, Arena* arena, Size size);
 

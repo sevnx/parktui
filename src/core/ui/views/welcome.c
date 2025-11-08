@@ -1,4 +1,4 @@
-#include "welcome_view.h"
+#include "welcome.h"
 #include "core/config/level.h"
 #include "core/fsm/states.h"
 #include "core/ui/view.h"
