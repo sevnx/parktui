@@ -1,10 +1,10 @@
 #pragma once
 
-#include "core/action.h"
 #include "core/config/session_config.h"
+#include "core/fsm/action.h"
 #include "core/fsm/states.h"
-#include "core/game.h"
-#include "core/session.h"
+#include "core/game/game.h"
+#include "core/game/session.h"
 #include "core/ui/ui_handler.h"
 
 typedef enum {

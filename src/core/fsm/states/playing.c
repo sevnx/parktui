@@ -1,6 +1,6 @@
 #include "playing.h"
-#include "core/fsm.h"
-#include "core/session.h"
+#include "core/fsm/fsm.h"
+#include "core/game/session.h"
 #include "core/ui/ui_handler.h"
 #include "core/ui/views/session.h"
 #include "lib/logger/logger.h"

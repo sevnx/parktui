@@ -1,5 +1,5 @@
 #include "paused.h"
-#include "core/fsm.h"
+#include "core/fsm/fsm.h"
 #include "core/fsm/states/paused.h"
 #include "core/ui/ui_handler.h"
 #include "core/ui/views/pause.h"

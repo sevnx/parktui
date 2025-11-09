@@ -1,7 +1,7 @@
 #include "core/fsm/states/configuring.h"
 #include "core/config/level.h"
 #include "core/config/session_config.h"
-#include "core/fsm.h"
+#include "core/fsm/fsm.h"
 #include "core/ui/ui_handler.h"
 #include "core/ui/views/welcome.h"
 #include <stdlib.h>
