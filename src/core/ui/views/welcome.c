@@ -7,9 +7,9 @@
 #include "lib/ui/window.h"
 #include "lib/utils/math.h"
 
+#include "lib/ncurses_portable/ncurses_portable.h"
 #include <assert.h>
 #include <curses.h>
-#include <ncursesw/ncurses.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>

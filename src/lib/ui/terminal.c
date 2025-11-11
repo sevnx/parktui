@@ -1,7 +1,7 @@
 #include "terminal.h"
 
+#include "lib/ncurses_portable/ncurses_portable.h"
 #include <locale.h>
-#include <ncursesw/ncurses.h>
 #include <stdlib.h>
 
 static void init_color_pairs() {
