@@ -2,16 +2,16 @@
 #include "terminal.h"
 
 #include <assert.h>
-#include <ncurses.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <wchar.h>
 
 void window_init(ParkTuiWindow* window,
                  Arena* arena,
                  Size size,
                  Position position,
-                 const char* title,
+                 const wchar_t* title,
                  unsigned int max_childs,
                  bool has_border_padding) {
     window->outer_win.size = size;
@@ -30,7 +30,8 @@ void window_init(ParkTuiWindow* window,
                                      window->content_win.position.y,
                                      window->content_win.position.x);
 
-    snprintf(window->title, WINDOW_TITLE_MAX_LENGTH, "%s", title ? title : "");
+    wcsncpy(window->title, title ? title : L"", WINDOW_TITLE_MAX_LENGTH - 1);
+    window->title[WINDOW_TITLE_MAX_LENGTH - 1] = L'\0';
 
     window->nb_child = 0;
     window->max_childs = max_childs;
@@ -45,7 +46,7 @@ void window_add_child(ParkTuiWindow* parent,
                       Arena* arena,
                       Size size,
                       Position position,
-                      const char* title,
+                      const wchar_t* title,
                       unsigned int max_childs,
                       bool has_border_padding) {
     if (parent->nb_child >= parent->max_childs) {
@@ -68,7 +69,8 @@ void window_add_child(ParkTuiWindow* parent,
                                     child->content_win.position.y,
                                     child->content_win.position.x);
 
-    snprintf(child->title, WINDOW_TITLE_MAX_LENGTH, "%s", title ? title : "");
+    wcsncpy(child->title, title ? title : L"", WINDOW_TITLE_MAX_LENGTH - 1);
+    child->title[WINDOW_TITLE_MAX_LENGTH - 1] = L'\0';
 
     child->nb_child = 0;
     child->max_childs = max_childs;
@@ -91,9 +93,11 @@ void window_draw_border(const ParkTuiWindow* window, BorderConfig border_config)
     box(window->outer_win.win, 0, 0);
     wattroff(window->outer_win.win, COLOR_PAIR(border_config.color));
 
-    if (strlen(window->title) > 0) {
+    if (wcslen(window->title) > 0) {
         wattron(window->outer_win.win, A_BOLD);
-        mvwprintw(window->outer_win.win, 0, WINDOW_BORDER_WIDTH, "[ %s ]", window->title);
+        mvwaddwstr(window->outer_win.win, 0, WINDOW_BORDER_WIDTH, L"[ ");
+        waddwstr(window->outer_win.win, window->title);
+        waddwstr(window->outer_win.win, L" ]");
         wattroff(window->outer_win.win, A_BOLD);
     }
     wnoutrefresh(window->outer_win.win);

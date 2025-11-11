@@ -5,6 +5,7 @@
 #include "lib/ui/text.h"
 #include <assert.h>
 #include <stdint.h>
+#include <wchar.h>
 
 #define TOP_BAR_SECTION_COUNT 4
 #define TOP_BAR_HEIGHT 3
@@ -17,26 +18,26 @@ typedef enum {
     HUD_WINDOW_TIME,
 } HUDWindowKind;
 
-static const char* get_hud_window_label(HUDWindowKind kind) {
+static const wchar_t* get_hud_window_label(HUDWindowKind kind) {
     switch (kind) {
         case HUD_WINDOW_BALANCE:
-            return "Balance";
+            return L"Balance";
         case HUD_WINDOW_PLACES:
-            return "Places";
+            return L"Places";
         case HUD_WINDOW_SATISFACTION:
-            return "Satisfaction";
+            return L"Satisfaction";
         case HUD_WINDOW_TIME:
-            return "Time";
+            return L"Time";
         default:
             assert(false);
     }
     return NULL;
 }
 
-char* get_hud_window_value(Arena* arena,
-                           HUDWindowKind kind,
-                           const HUDData* hud_data,
-                           size_t max_length);
+wchar_t* get_hud_window_value(Arena* arena,
+                              HUDWindowKind kind,
+                              const HUDData* hud_data,
+                              size_t max_length);
 
 // Draw functions (Static elements)
 void game_view_draw_hud_windows(const SessionView* view);
@@ -56,7 +57,7 @@ void session_view_init_windows(void* view_ptr, Arena* arena, Size size) {
 
     Position position = get_centered_position(size, SCREEN_SIZE);
 
-    window_init(&view->hud, arena, SCREEN_SIZE, position, "", TOP_BAR_SECTION_COUNT, false);
+    window_init(&view->hud, arena, SCREEN_SIZE, position, L"", TOP_BAR_SECTION_COUNT, false);
     for (uint16_t i = 0; i < TOP_BAR_SECTION_COUNT; i++) {
         // Last section takes remaining width avilable
         uint16_t section_width =
@@ -80,7 +81,7 @@ void session_view_init_windows(void* view_ptr, Arena* arena, Size size) {
                 arena,
                 (Size){ .width = SCREEN_SIZE.width, .height = middle_height },
                 (Position){ .x = position.x, .y = position.y + TOP_BAR_HEIGHT },
-                "",
+                L"",
                 0,
                 false);
 
@@ -89,7 +90,7 @@ void session_view_init_windows(void* view_ptr, Arena* arena, Size size) {
                 arena,
                 (Size){ .width = SCREEN_SIZE.width, .height = STATUS_BAR_HEIGHT },
                 (Position){ .x = position.x, .y = position.y + TOP_BAR_HEIGHT + middle_height },
-                "STATUS",
+                L"STATUS",
                 0,
                 true);
 }
@@ -132,45 +133,40 @@ void game_view_draw_map(const SessionView* view) {
     for (uint16_t x = 0; x < view->map->size.height; x++) {
         for (uint16_t y = 0; y < view->map->size.width; y++) {
             Cell* cell = &view->map->cells[x][y];
-            chtype ch = ' ';
+            wchar_t ch = L' ';
             TermColor color = TERM_COLOR_WHITE;
 
             switch (cell->type) {
                 case WALL:
-                    ch = ACS_BLOCK;
+                    ch = L'█';
                     break;
 
-                case ROAD: {
+                case ROAD:
                     switch (cell->data.road.direction) {
-                        case NORTH: {
-                            ch = ACS_UARROW;
+                        case NORTH:
+                            ch = L'↑';
                             break;
-                        }
-                        case SOUTH: {
-                            ch = ACS_DARROW;
+                        case SOUTH:
+                            ch = L'↓';
                             break;
-                        }
-                        case WEST: {
-                            ch = ACS_LARROW;
+                        case WEST:
+                            ch = L'←';
                             break;
-                        }
-                        case EAST: {
-                            ch = ACS_RARROW;
+                        case EAST:
+                            ch = L'→';
                             break;
-                        }
-                        default: {
+                        default:
                             ch = L'.';
-                        }
+                            break;
                     }
                     break;
-                }
 
                 case PARKING_SLOT:
                     ch = L'/';
                     break;
 
                 case PARKING_SLOT_INDICATOR:
-                    ch = ACS_BLOCK;
+                    ch = L'■';
                     if (cell->data.indicator.indicator->slot.occupied)
                         color = TERM_COLOR_RED;
                     else
@@ -179,22 +175,22 @@ void game_view_draw_map(const SessionView* view) {
 
                 case ENTRY:
                 case EXIT:
-                    ch = ' ';
+                    ch = L' ';
                     break;
 
                 case BARRIER:
-                    ch = ACS_VLINE;
+                    ch = L'│';
                     color = TERM_COLOR_YELLOW;
                     break;
 
                 case TICKET_MACHINE:
-                    ch = ACS_BTEE;
+                    ch = L'┴';
                     color = TERM_COLOR_CYAN;
                     break;
             }
 
             wattron(view->middle.content_win.win, COLOR_PAIR(color));
-            mvwaddch(view->middle.content_win.win, x, y, ch);
+            mvwaddnwstr(view->middle.content_win.win, x, y, &ch, 1);
             wattroff(view->middle.content_win.win, COLOR_PAIR(color));
         }
     }
@@ -206,7 +202,7 @@ void game_view_draw_status_bar(Arena* frame, const SessionView* view) {
     TextConfig text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
                                            .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
                                            .absolute = { .x = 0, .y = 0 } };
-    text_draw(frame, &view->status_bar, &text_config, "Status");
+    text_draw(frame, &view->status_bar, &text_config, L"Status");
     wnoutrefresh(view->status_bar.content_win.win);
 }
 
@@ -217,30 +213,30 @@ void game_view_update_hud_content(Arena* frame, const SessionView* view) {
         TextConfig text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
                                                .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
                                                .absolute = { .x = 0, .y = 0 } };
-        char* value = get_hud_window_value(
+        wchar_t* value = get_hud_window_value(
           frame, (HUDWindowKind)i, view->hud_data, window->content_win.size.width);
-        text_draw(frame, window, &text_config, "%s", value);
+        text_draw(frame, window, &text_config, L"%ls", value);
     }
 }
 
-char* get_hud_window_value(Arena* arena,
-                           HUDWindowKind kind,
-                           const HUDData* hud_data,
-                           size_t max_length) {
-    char* value = arena_alloc(arena, max_length);
+wchar_t* get_hud_window_value(Arena* arena,
+                              HUDWindowKind kind,
+                              const HUDData* hud_data,
+                              size_t max_length) {
+    wchar_t* value = arena_alloc(arena, max_length);
     switch (kind) {
         case HUD_WINDOW_BALANCE:;
-            snprintf(value, max_length, "$%.2f", *hud_data->balance);
+            swprintf(value, max_length, L"$%.2f", *hud_data->balance);
             break;
         case HUD_WINDOW_PLACES:;
-            snprintf(
-              value, max_length, "%d / %d", *hud_data->occupied_places, *hud_data->total_places);
+            swprintf(
+              value, max_length, L"%d / %d", *hud_data->occupied_places, *hud_data->total_places);
             break;
         case HUD_WINDOW_SATISFACTION:;
-            snprintf(value, max_length, "%.0f%%", *hud_data->satisfaction * 100);
+            swprintf(value, max_length, L"%.0f%%", *hud_data->satisfaction * 100);
             break;
         case HUD_WINDOW_TIME:
-            snprintf(value, max_length, "Time : %d s", *hud_data->time);
+            swprintf(value, max_length, L"Time : %d s", *hud_data->time);
             break;
     }
     return value;

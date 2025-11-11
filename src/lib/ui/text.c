@@ -1,12 +1,13 @@
 #include "text.h"
-
 #include "lib/alloc/arena.h"
 #include <assert.h>
+#include <stdarg.h>
+#include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
+#include <wchar.h>
 
 void text_draw(
-  Arena* arena, const ParkTuiWindow* window, TextConfig* config, const char* text, ...) {
+  Arena* arena, const ParkTuiWindow* window, TextConfig* config, const wchar_t* text, ...) {
     assert(arena != NULL);
     assert(window != NULL);
     assert(text != NULL);
@@ -20,19 +21,29 @@ void text_draw(
 
     va_list args_copy;
     va_copy(args_copy, args);
-    int formatted_length = vsnprintf(NULL, 0, text, args_copy);
+
+    FILE* file = fopen("/dev/null", "w");
+    if (!file) {
+        perror("fopen");
+        exit(EXIT_FAILURE);
+    }
+
+    int formatted_length = vfwprintf(file, text, args_copy);
+
+    fclose(file);
+
     if (formatted_length < 0) {
-        fprintf(stderr, "Failed to format text: %s\n", text);
+        fprintf(stderr, "Failed to format text: %ls\n", text);
         exit(EXIT_FAILURE);
     }
     va_end(args_copy);
 
-    char* formatted_text = arena_alloc(arena, (size_t)(formatted_length + 1));
+    wchar_t* formatted_text = arena_alloc(arena, sizeof(wchar_t) * (size_t)(formatted_length + 1));
     if (formatted_text == NULL) {
         fprintf(stderr, "Failed to allocate formatted text\n");
         exit(EXIT_FAILURE);
     }
-    vsnprintf(formatted_text, (size_t)(formatted_length + 1), text, args);
+    vswprintf(formatted_text, (size_t)(formatted_length + 1), text, args);
     va_end(args);
 
     switch (config->vertical_alignment) {
@@ -52,13 +63,14 @@ void text_draw(
 
     switch (config->horizontal_alignment) {
         case TEXT_HORIZONTAL_CENTER:
-            x = (window->content_win.size.width) / 2 - strlen(formatted_text) / 2;
+            x = (window->content_win.size.width) / 2 -
+                wcswidth(formatted_text, wcslen(formatted_text)) / 2;
             break;
         case TEXT_HORIZONTAL_LEFT:
             x = 0;
             break;
         case TEXT_HORIZONTAL_RIGHT:
-            x = window->content_win.size.width - strlen(formatted_text);
+            x = window->content_win.size.width - wcswidth(formatted_text, wcslen(formatted_text));
             break;
         case TEXT_HORIZONTAL_ABSOLUTE:
             x = config->absolute.x;
@@ -78,6 +90,6 @@ void text_draw(
         y = window->content_win.size.height - 1;
     }
 
-    mvwprintw(window->content_win.win, y, x, "%s", formatted_text);
+    mvwaddwstr(window->content_win.win, y, x, formatted_text);
     wnoutrefresh(window->content_win.win);
 }

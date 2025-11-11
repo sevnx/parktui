@@ -7,6 +7,7 @@
 #include "lib/logger/logger.h"
 #include "lib/ui/layout_utils.h"
 #include <assert.h>
+#include <wchar.h>
 
 typedef struct {
     void (*view_cleanup_windows)(void* view_ptr);
@@ -154,10 +155,10 @@ void ui_handle_resize(UIHandler* handler) {
     if (!size_can_fit_in(handler->term_size, SCREEN_SIZE)) {
         ErrorView* error_term_size_view = arena_alloc(handler->ui_arena, sizeof(ErrorView));
 
-        char message[ERROR_VIEW_MESSAGE_MAX_LENGTH];
-        snprintf(message,
+        wchar_t message[ERROR_VIEW_MESSAGE_MAX_LENGTH];
+        swprintf(message,
                  ERROR_VIEW_MESSAGE_MAX_LENGTH,
-                 "Terminal size (%dx%d) too small. Required size: (%dx%d)",
+                 L"Terminal size (%dx%d) too small. Required size: (%dx%d)",
                  handler->term_size.width,
                  handler->term_size.height,
                  SCREEN_SIZE.width,

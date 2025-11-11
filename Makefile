@@ -24,10 +24,12 @@ CFLAGS ?= -Wall \
 		 -Wswitch-enum \
 		 -Wconversion \
 		 -Wunreachable-code \
-		 -I${SRC_DIR}
+		 -I${SRC_DIR} \
+		 -D_XOPEN_SOURCE_EXTENDED \
+		 -D_XOPEN_SOURCE=700
 		 -std=C23
 LDFLAGS ?=
-LDLIBS ?= -lncurses
+LDLIBS ?= -lncursesw
 
 # https://www.gnu.org/software/make/manual/html_node/Text-Functions.html
 # https://www.gnu.org/software/make/manual/html_node/File-Name-Functions.html

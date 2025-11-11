@@ -1,8 +1,8 @@
 #include "view.h"
 
+#include "lib/ncurses/ncurses_portable.h"
 #include <assert.h>
 #include <curses.h>
-#include <ncurses.h>
 #include <stddef.h>
 
 void view_init(

@@ -1,18 +1,19 @@
 #include "error.h"
 
-#include <assert.h>
-#include <ncurses.h>
-#include <stdio.h>
-
+#include "lib/ncurses/ncurses_portable.h"
 #include "lib/ui/text.h"
+#include <assert.h>
+#include <stdio.h>
+#include <wchar.h>
 
-static const char* window_title = "Error";
+static const wchar_t* window_title = L"Error";
 
-void error_view_init_data(ErrorView* view, const char* message) {
+void error_view_init_data(ErrorView* view, const wchar_t* message) {
     assert(view != NULL);
+    assert(message != NULL);
 
-    const char* safe_message = (message != NULL) ? message : "An unknown error occurred";
-    snprintf(view->message, ERROR_VIEW_MESSAGE_MAX_LENGTH, "%s", safe_message);
+    wcsncpy(view->message, message, ERROR_VIEW_MESSAGE_MAX_LENGTH - 1);
+    view->message[ERROR_VIEW_MESSAGE_MAX_LENGTH - 1] = L'\0';
 }
 
 void error_view_init_windows(void* view_ptr, Arena* arena, Size screen_size) {
@@ -28,7 +29,7 @@ void error_view_draw(void* view_ptr, Arena* frame) {
     TextConfig text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
                                            .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
                                            .absolute = { .x = 0, .y = 0 } };
-    text_draw(frame, &view->window, &text_config, "%s", view->message);
+    text_draw(frame, &view->window, &text_config, L"%ls", view->message);
 }
 
 void error_view_refresh(void* view_ptr, Arena* frame) {

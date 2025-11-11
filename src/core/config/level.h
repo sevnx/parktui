@@ -1,5 +1,7 @@
 #pragma once
 
+#include <wchar.h>
+
 typedef enum {
     LEVEL_NONE = -1,
     LEVEL_NORMAL,
@@ -10,4 +12,4 @@ typedef enum {
 
 #define MAX_LEVEL LEVEL_DEATH_SENTENCE
 
-const char* level_to_string(Level level);
+const wchar_t* level_to_string(Level level);

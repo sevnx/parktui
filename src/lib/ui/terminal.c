@@ -1,7 +1,9 @@
 #include "terminal.h"
 
-#include <ncurses.h>
+#include "lib/ncurses/ncurses_portable.h"
+#include <locale.h>
 #include <stdlib.h>
+#include <string.h>
 
 static void init_color_pairs() {
     init_pair(TERM_COLOR_RED, COLOR_RED, -1);
@@ -14,6 +16,13 @@ static void init_color_pairs() {
 }
 
 void setup_ncurses() {
+
+    setlocale(LC_ALL, "");
+    if (!strstr(setlocale(LC_CTYPE, NULL), "UTF-8")) {
+        fprintf(stderr, "UTF-8 not supported\n");
+        exit(EXIT_FAILURE);
+    }
+
     WINDOW* scr = initscr();
     if (scr == NULL) {
         fprintf(stderr, "Error initializing ncurses\n");

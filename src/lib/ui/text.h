@@ -23,4 +23,4 @@ typedef struct {
 } TextConfig;
 
 void text_draw(
-  Arena* arena, const ParkTuiWindow* window, TextConfig* config, const char* text, ...);
+  Arena* arena, const ParkTuiWindow* window, TextConfig* config, const wchar_t* text, ...);

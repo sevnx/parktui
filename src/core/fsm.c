@@ -3,10 +3,10 @@
 #include "core/fsm/states.h"
 #include "core/fsm/states/configuring.h"
 #include "core/fsm/states/playing.h"
+#include "lib/ncurses/ncurses_portable.h"
 #include "lib/time/constants.h"
 #include "lib/time/instant.h"
 #include <assert.h>
-#include <ncurses.h>
 
 void fsm_execute_action(FSM* fsm, Action* action);
 

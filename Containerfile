@@ -3,7 +3,7 @@ WORKDIR /parking-simulator
 COPY . .
 
 # Add libtinfo because in debian libncurses depend on it and libtinfo was not included.
-RUN BUILD_DIR=build TARGET=app LDFLAGS="-static" LDLIBS="-lncurses -ltinfo" make
+RUN BUILD_DIR=build TARGET=app LDFLAGS="-static" LDLIBS="-lncursesw -ltinfo" make
 
 
 FROM scratch
