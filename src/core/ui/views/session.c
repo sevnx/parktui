@@ -179,7 +179,7 @@ void game_view_draw_map(const SessionView* view) {
                     break;
 
                 case BARRIER:
-                    ch = L'│'; // Unicode vertical line
+                    ch = L'│';
                     color = TERM_COLOR_YELLOW;
                     break;
 
