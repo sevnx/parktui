@@ -1,6 +1,6 @@
 #include "view.h"
 
-#include "lib/ncurses_portable/ncurses_portable.h"
+#include "lib/ncurses/ncurses_portable.h"
 #include <assert.h>
 #include <curses.h>
 #include <stddef.h>

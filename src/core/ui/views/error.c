@@ -1,6 +1,6 @@
 #include "error.h"
 
-#include "lib/ncurses_portable/ncurses_portable.h"
+#include "lib/ncurses/ncurses_portable.h"
 #include "lib/ui/text.h"
 #include <assert.h>
 #include <stdio.h>

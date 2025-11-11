@@ -1,6 +1,6 @@
 #pragma once
 
-#include "lib/ncurses_portable/ncurses_portable.h"
+#include "lib/ncurses/ncurses_portable.h"
 #include <stdint.h>
 
 #include "lib/alloc/arena.h"
