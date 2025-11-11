@@ -2,7 +2,7 @@
 
 #include <assert.h>
 #include <curses.h>
-#include <ncurses.h>
+#include <ncursesw/ncurses.h>
 #include <stddef.h>
 
 void view_init(

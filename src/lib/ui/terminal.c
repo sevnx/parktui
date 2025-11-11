@@ -1,6 +1,7 @@
 #include "terminal.h"
 
-#include <ncurses.h>
+#include <locale.h>
+#include <ncursesw/ncurses.h>
 #include <stdlib.h>
 
 static void init_color_pairs() {
@@ -14,6 +15,9 @@ static void init_color_pairs() {
 }
 
 void setup_ncurses() {
+
+    setlocale(LC_ALL, "");
+
     WINDOW* scr = initscr();
     if (scr == NULL) {
         fprintf(stderr, "Error initializing ncurses\n");

@@ -9,28 +9,30 @@
 
 #include <assert.h>
 #include <curses.h>
-#include <ncurses.h>
+#include <ncursesw/ncurses.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
+#include <wchar.h>
 
-static const char* WELCOME_TITLE[] = {
-    " /$$$$$$$                     /$$    /$$$$$$$$        /$$",
-    "| $$__  $$                   | $$   |__  $$__/       |__/",
-    "| $$  \\ $$ /$$$$$$   /$$$$$$ | $$   /$$| $$ /$$   /$$ /$$",
-    "| $$$$$$$/|____  $$ /$$__  $$| $$  /$$/| $$| $$  | $$| $$",
-    "| $$____/  /$$$$$$$| $$  \\__/| $$$$$$/ | $$| $$  | $$| $$",
-    "| $$      /$$__  $$| $$      | $$_  $$ | $$| $$  | $$| $$",
-    "| $$     |  $$$$$$$| $$      | $$ \\  $$| $$|  $$$$$$/| $$",
-    "|__/      \\_______/|__/      |__/  \\__/|__/ \\______/ |__/",
+static const wchar_t* WELCOME_TITLE[] = {
+    L" /$$$$$$$                     /$$    /$$$$$$$$        /$$",
+    L"| $$__  $$                   | $$   |__  $$__/       |__/",
+    L"| $$  \\ $$ /$$$$$$   /$$$$$$ | $$   /$$| $$ /$$   /$$ /$$",
+    L"| $$$$$$$/|____  $$ /$$__  $$| $$  /$$/| $$| $$  | $$| $$",
+    L"| $$____/  /$$$$$$$| $$  \\__/| $$$$$$/ | $$| $$  | $$| $$",
+    L"| $$      /$$__  $$| $$      | $$_  $$ | $$| $$  | $$| $$",
+    L"| $$     |  $$$$$$$| $$      | $$ \\  $$| $$|  $$$$$$/| $$",
+    L"|__/      \\_______/|__/      |__/  \\__/|__/ \\______/ |__/",
 };
-static const char* INSTRUCTION = "Move with UP/DOWN | press ENTER to start";
-static const char* COPYRIGHT = "©   Florian COLLIN | Seweryn CZYKINOWSKI | Lilian DUCHANOIS - 2025";
+static const wchar_t* INSTRUCTION = L"Move with UP/DOWN | press ENTER to start";
+static const wchar_t* COPYRIGHT =
+  L"©   Florian COLLIN | Seweryn CZYKINOWSKI | Lilian DUCHANOIS - 2025";
 static const unsigned short int WELCOME_TITLE_LINES =
   sizeof(WELCOME_TITLE) / sizeof(WELCOME_TITLE[0]);
 static const uint8_t NB_LEVELS = LEVEL_DEATH_SENTENCE + 1; // Last enum item + 1
-static const char LEVEL_SELECTED_FORMAT[] = "> %s <";
+static const wchar_t LEVEL_SELECTED_FORMAT[] = L"> %ls <";
 static const size_t LEVEL_SELECTED_FORMAT_LENGTH = sizeof(LEVEL_SELECTED_FORMAT) - 1;
 
 void welcome_view_init_data(WelcomeView* view, Level* current_level) {
@@ -50,7 +52,7 @@ void welcome_view_init_windows(void* view_ptr, Arena* arena, Size size) {
       arena,
       (Size){ .width = SCREEN_SIZE.width, .height = WELCOME_TITLE_LINES + WINDOW_BORDER_WIDTH * 2 },
       (Position){ .x = position.x, .y = position.y },
-      "",
+      L"",
       0,
       false);
 
@@ -61,7 +63,7 @@ void welcome_view_init_windows(void* view_ptr, Arena* arena, Size size) {
                 (Position){ .x = position.x,
                             .y = view->title.outer_win.position.y +
                                  view->title.outer_win.size.height + GAP_BETWEEN_TITLE_AND_PROMPT },
-                "",
+                L"",
                 0,
                 false);
 
@@ -71,7 +73,7 @@ void welcome_view_init_windows(void* view_ptr, Arena* arena, Size size) {
                 (Size){ .width = SCREEN_SIZE.width, .height = 1 + WINDOW_BORDER_WIDTH * 2 },
                 (Position){ .x = position.x,
                             .y = position.y + SCREEN_SIZE.height - 1 - WINDOW_BORDER_WIDTH * 2 },
-                "",
+                L"",
                 0,
                 true);
 
@@ -88,13 +90,13 @@ void welcome_view_init_windows(void* view_ptr, Arena* arena, Size size) {
       (Position){ .x = position.x,
                   .y = view->instructions.outer_win.position.y +
                        view->instructions.outer_win.size.height + GAP_BETWEEN_TITLE_AND_PROMPT },
-      "",
+      L"",
       NB_LEVELS,
       false);
 
     uint16_t max = 0;
     for (Level level = 0; level < NB_LEVELS; level++) {
-        max = MAX(max, (uint16_t)strlen(level_to_string(level)));
+        max = MAX(max, (uint16_t)wcslen(level_to_string(level)));
     }
 
     uint16_t start_level =
@@ -108,7 +110,7 @@ void welcome_view_init_windows(void* view_ptr, Arena* arena, Size size) {
           (Position){ .x = view->levels.content_win.size.width / 2 -
                            (max + LEVEL_SELECTED_FORMAT_LENGTH + WINDOW_BORDER_WIDTH * 2) / 2,
                       .y = start_level + (uint16_t)level * (1 + WINDOW_BORDER_WIDTH * 2) },
-          "",
+          L"",
           0,
           true);
     }
@@ -123,7 +125,7 @@ void welcome_view_draw(void* view_ptr, Arena* frame) {
                                                  .absolute = { .x = 0, .y = 0 } };
     for (uint16_t i = 0; i < WELCOME_TITLE_LINES; i++) {
         title_text_config.absolute.y = i;
-        text_draw(frame, &view->title, &title_text_config, "%s", WELCOME_TITLE[i]);
+        text_draw(frame, &view->title, &title_text_config, L"%ls", WELCOME_TITLE[i]);
     }
 
     // Draw instruction window
@@ -131,14 +133,14 @@ void welcome_view_draw(void* view_ptr, Arena* frame) {
       (TextConfig){ .vertical_alignment = TEXT_VERTICAL_ABSOLUTE,
                     .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
                     .absolute = { .x = 0, .y = 0 } };
-    text_draw(frame, &view->instructions, &instruction_text_config, "%s", INSTRUCTION);
+    text_draw(frame, &view->instructions, &instruction_text_config, L"%ls", INSTRUCTION);
 
     // Draw copyright window
     window_draw_border(&view->copyright, (BorderConfig){ .color = TERM_COLOR_WHITE });
     TextConfig copyright_text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
                                                      .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
                                                      .absolute = { .x = 0, .y = 0 } };
-    text_draw(frame, &view->copyright, &copyright_text_config, "%s", COPYRIGHT);
+    text_draw(frame, &view->copyright, &copyright_text_config, L"%ls", COPYRIGHT);
 
     // Draw base level windows
     TextConfig level_text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
@@ -149,7 +151,7 @@ void welcome_view_draw(void* view_ptr, Arena* frame) {
         text_draw(frame,
                   view->levels.childs[child],
                   &level_text_config,
-                  "%s",
+                  L"%ls",
                   level_to_string((Level)child));
     }
 }
@@ -163,23 +165,26 @@ void welcome_view_refresh(void* view_ptr, Arena* frame) {
     };
 
     Level current_level = *view->current_level;
-    char* level_string =
-      arena_alloc(frame, view->levels.childs[current_level]->content_win.size.width);
-    snprintf(level_string,
+    wchar_t* level_string = arena_alloc(
+      frame, sizeof(wchar_t) * view->levels.childs[current_level]->content_win.size.width);
+    swprintf(level_string,
              view->levels.childs[current_level]->content_win.size.width,
              LEVEL_SELECTED_FORMAT,
              level_to_string(current_level));
     window_draw_border(view->levels.childs[current_level],
                        (BorderConfig){ .color = TERM_COLOR_MAGENTA });
-    text_draw(frame, view->levels.childs[current_level], &level_text_config, "%s", level_string);
+    text_draw(frame, view->levels.childs[current_level], &level_text_config, L"%ls", level_string);
 
     Level previous_level = view->previous_level;
     if (previous_level != LEVEL_NONE) {
         ParkTuiWindow* previous_level_window = view->levels.childs[previous_level];
         werase(previous_level_window->content_win.win);
         window_draw_border(previous_level_window, (BorderConfig){ .color = TERM_COLOR_WHITE });
-        text_draw(
-          frame, previous_level_window, &level_text_config, "%s", level_to_string(previous_level));
+        text_draw(frame,
+                  previous_level_window,
+                  &level_text_config,
+                  L"%ls",
+                  level_to_string(previous_level));
     }
 }
 

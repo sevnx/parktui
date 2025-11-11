@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ncurses.h>
+#include <ncursesw/ncurses.h>
 #include <stdint.h>
 
 #include "lib/alloc/arena.h"
@@ -28,7 +28,7 @@ typedef struct ParkTuiWindow ParkTuiWindow;
 typedef struct ParkTuiWindow {
     ParkTuiInnerWindow outer_win;
     ParkTuiInnerWindow content_win;
-    char title[WINDOW_TITLE_MAX_LENGTH];
+    wchar_t title[WINDOW_TITLE_MAX_LENGTH];
     uint8_t nb_child;
     uint8_t max_childs;
     ParkTuiWindow** childs;
@@ -39,7 +39,7 @@ void window_init(ParkTuiWindow* window,
                  Arena* arena,
                  Size size,
                  Position position,
-                 const char* title,
+                 const wchar_t* title,
                  unsigned int max_childs,
                  bool has_border_padding);
 
@@ -51,6 +51,6 @@ void window_add_child(ParkTuiWindow* parent,
                       Arena* arena,
                       Size size,
                       Position position,
-                      const char* title,
+                      const wchar_t* title,
                       unsigned int max_childs,
                       bool has_border_padding);

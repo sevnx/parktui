@@ -25,6 +25,8 @@ CFLAGS ?= -Wall \
 		 -Wconversion \
 		 -Wunreachable-code \
 		 -I${SRC_DIR} \
+		 -D_XOPEN_SOURCE_EXTENDED \
+		 -D_XOPEN_SOURCE=700
 		 -std=C23
 LDFLAGS ?=
 LDLIBS ?= -lncursesw

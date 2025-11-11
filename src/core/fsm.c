@@ -6,7 +6,7 @@
 #include "lib/time/constants.h"
 #include "lib/time/instant.h"
 #include <assert.h>
-#include <ncurses.h>
+#include <ncursesw/ncurses.h>
 
 void fsm_execute_action(FSM* fsm, Action* action);
 

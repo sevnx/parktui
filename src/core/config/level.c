@@ -1,16 +1,16 @@
 #include "level.h"
 #include <stdlib.h>
 
-const char* level_to_string(Level level) {
+const wchar_t* level_to_string(Level level) {
     switch (level) {
         case LEVEL_NORMAL:
-            return "NORMAL";
+            return L"NORMAL";
         case LEVEL_NIGHTMARE:
-            return "NIGHTMARE";
+            return L"NIGHTMARE";
         case LEVEL_HELL:
-            return "HELL";
+            return L"HELL";
         case LEVEL_DEATH_SENTENCE:
-            return "DEATH SENTENCE";
+            return L"DEATH SENTENCE";
         case LEVEL_NONE:
         default:
             return NULL;
