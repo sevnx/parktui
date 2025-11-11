@@ -95,11 +95,9 @@ void window_draw_border(const ParkTuiWindow* window, BorderConfig border_config)
 
     if (wcslen(window->title) > 0) {
         wattron(window->outer_win.win, A_BOLD);
-        wchar_t formatted_title[WINDOW_TITLE_MAX_LENGTH + 10];
-        swprintf(
-          formatted_title, sizeof(formatted_title) / sizeof(wchar_t), L"[ %ls ]", window->title);
-
-        mvwaddwstr(window->outer_win.win, 0, WINDOW_BORDER_WIDTH, formatted_title);
+        mvwaddwstr(window->outer_win.win, 0, WINDOW_BORDER_WIDTH, L"[ ");
+        waddwstr(window->outer_win.win, window->title);
+        waddwstr(window->outer_win.win, L" ]");
         wattroff(window->outer_win.win, A_BOLD);
     }
     wnoutrefresh(window->outer_win.win);

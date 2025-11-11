@@ -10,9 +10,9 @@ static const wchar_t* window_title = L"Error";
 
 void error_view_init_data(ErrorView* view, const wchar_t* message) {
     assert(view != NULL);
+    assert(message != NULL);
 
-    const wchar_t* safe_message = (message != NULL) ? message : L"An unknown error occurred";
-    wcsncpy(view->message, safe_message, ERROR_VIEW_MESSAGE_MAX_LENGTH - 1);
+    wcsncpy(view->message, message, ERROR_VIEW_MESSAGE_MAX_LENGTH - 1);
     view->message[ERROR_VIEW_MESSAGE_MAX_LENGTH - 1] = L'\0';
 }
 

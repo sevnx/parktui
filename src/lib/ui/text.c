@@ -13,8 +13,6 @@ void text_draw(
     assert(text != NULL);
     assert(config != NULL);
 
-    wchar_t* formatted_text = NULL;
-
     int x = 0;
     int y = 0;
 
@@ -40,7 +38,7 @@ void text_draw(
     }
     va_end(args_copy);
 
-    formatted_text = arena_alloc(arena, sizeof(wchar_t) * (size_t)(formatted_length + 1));
+    wchar_t* formatted_text = arena_alloc(arena, sizeof(wchar_t) * (size_t)(formatted_length + 1));
     if (formatted_text == NULL) {
         fprintf(stderr, "Failed to allocate formatted text\n");
         exit(EXIT_FAILURE);
