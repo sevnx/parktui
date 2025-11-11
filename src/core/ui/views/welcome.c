@@ -33,7 +33,8 @@ static const unsigned short int WELCOME_TITLE_LINES =
   sizeof(WELCOME_TITLE) / sizeof(WELCOME_TITLE[0]);
 static const uint8_t NB_LEVELS = LEVEL_DEATH_SENTENCE + 1; // Last enum item + 1
 static const wchar_t LEVEL_SELECTED_FORMAT[] = L"> %ls <";
-static const size_t LEVEL_SELECTED_FORMAT_LENGTH = sizeof(LEVEL_SELECTED_FORMAT) / sizeof(wchar_t) - 1;
+static const size_t LEVEL_SELECTED_FORMAT_LENGTH =
+  sizeof(LEVEL_SELECTED_FORMAT) / sizeof(wchar_t) - 1;
 
 void welcome_view_init_data(WelcomeView* view, Level* current_level) {
     view->current_level = current_level;
