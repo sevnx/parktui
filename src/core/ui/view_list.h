@@ -6,4 +6,5 @@ typedef enum {
     SCREEN_WELCOME,
     SCREEN_ERROR,
     SCREEN_PAUSE,
+    SCREEN_MODAL,
 } ViewKind;

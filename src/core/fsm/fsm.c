@@ -42,14 +42,16 @@ void fsm_init(FSM* fsm, GameArenas* game_memory, UIHandler* ui_handler, StateKin
     fsm->status = FSM_LOOP_QUIT;
     fsm->current_state = STATE_NONE;
     fsm->current_session = NULL;
+    modal_init_empty(&fsm->modal_context);
     fsm_transition_to(fsm, initial_state);
 }
 
 void fsm_infinite_loop(FSM* fsm) {
     fsm->status = FSM_LOOP_CONTINUE;
     Instant last_cycle = instant_now();
-    Action action = (Action){ .tag = ACTION_NOOP };
+    Action action;
     while (fsm->status == FSM_LOOP_CONTINUE) {
+        action = (Action){ .tag = ACTION_NOOP };
         int input_ch = getch();
         if (input_ch != ERR) {
             Instant current_time = instant_now();
@@ -57,7 +59,6 @@ void fsm_infinite_loop(FSM* fsm) {
             int64_t remaining_ms = MS_PER_SEC / fsm->ui->default_frames_per_second - elapsed_ms;
             wtimeout(stdscr, remaining_ms > 0 ? (int32_t)remaining_ms : 0);
 
-            action = (Action){ .tag = ACTION_NOOP };
             if (input_ch == KEY_RESIZE) {
                 action.tag = ACTION_HANDLE_RESIZE;
             } else {
@@ -68,8 +69,6 @@ void fsm_infinite_loop(FSM* fsm) {
                     ui_handle_input(fsm->ui, &action, input_ch);
                 }
             }
-
-            fsm_execute_action(fsm, &action);
         } else {
             last_cycle = instant_now();
             wtimeout(stdscr, MS_PER_SEC / fsm->ui->default_frames_per_second);
@@ -77,6 +76,7 @@ void fsm_infinite_loop(FSM* fsm) {
             fsm->states[fsm->current_state].on_frame(fsm);
         }
 
+        fsm_execute_action(fsm, &action);
         ui_try_refresh(fsm->ui);
     }
 }

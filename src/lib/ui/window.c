@@ -1,10 +1,8 @@
 #include "window.h"
-#include "terminal.h"
-
 #include "lib/error/unwrap.h"
+#include "terminal.h"
 #include <assert.h>
 #include <stdint.h>
-#include <stdio.h>
 #include <string.h>
 #include <wchar.h>
 
@@ -61,9 +59,12 @@ void window_add_child(ParkTuiWindow* parent,
     child->outer_win.win =
       UNWRAP_PTR(derwin(parent->content_win.win, size.height, size.width, position.y, position.x));
 
-    child->content_win.position = (Position){ .x = WINDOW_BORDER_WIDTH, .y = WINDOW_BORDER_WIDTH };
-    child->content_win.size = (Size){ .width = size.width - 2 * WINDOW_BORDER_WIDTH,
-                                      .height = size.height - 2 * WINDOW_BORDER_WIDTH };
+    child->content_win.position = (Position){ .x = (has_border_padding) ? WINDOW_BORDER_WIDTH : 0,
+                                              .y = (has_border_padding) ? WINDOW_BORDER_WIDTH : 0 };
+    child->content_win.size =
+      (Size){ .width = size.width - (has_border_padding ? 2 * WINDOW_BORDER_WIDTH : 0),
+              .height = size.height - (has_border_padding ? 2 * WINDOW_BORDER_WIDTH : 0) };
+
     child->content_win.win = UNWRAP_PTR(derwin(child->outer_win.win,
                                                child->content_win.size.height,
                                                child->content_win.size.width,

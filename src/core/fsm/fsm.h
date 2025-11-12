@@ -2,6 +2,7 @@
 
 #include "core/config/session_config.h"
 #include "core/fsm/action.h"
+#include "core/fsm/modal.h"
 #include "core/fsm/states.h"
 #include "core/game/game.h"
 #include "core/game/session.h"
@@ -37,6 +38,7 @@ typedef struct {
     StateKind current_state;
 
     // --- STATE ELEMENTS --- //
+    ModalContext modal_context;
     SessionConfig session_config;
     Session* current_session;
 } FSM;
