@@ -2,6 +2,7 @@
 #include "core/action.h"
 #include "core/fsm/states.h"
 #include "core/fsm/states/configuring.h"
+#include "core/fsm/states/paused.h"
 #include "core/fsm/states/playing.h"
 #include "lib/ncurses/ncurses_portable.h"
 #include "lib/time/constants.h"
@@ -25,6 +26,13 @@ void fsm_init(FSM* fsm, GameArenas* game_memory, UIHandler* ui_handler, StateKin
             .on_exit = fsm_state_playing_on_exit,
             .on_frame = fsm_state_playing_on_frame,
             .on_input = fsm_state_playing_on_input,
+        },
+        [STATE_PAUSE] = {
+            .state_data = NULL,
+            .on_enter = fsm_state_paused_on_enter,
+            .on_exit = fsm_state_paused_on_exit,
+            .on_frame = fsm_state_paused_on_frame,
+            .on_input = fsm_state_paused_on_input,
         },
     };
 

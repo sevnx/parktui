@@ -1,5 +1,6 @@
 #include "parking.h"
 #include "core/scratch_arena.h"
+#include "lib/alloc/arena.h"
 
 #include <stdlib.h>
 
@@ -203,7 +204,7 @@ void parking_init(Arena* arena, Parking* parking, const char* file_path) {
         }
     }
 
-    arena_free(temp_arena);
+    arena_clear(temp_arena);
 }
 
 bool is_same_group(CellType origin_type, CellType neighbor_type) {

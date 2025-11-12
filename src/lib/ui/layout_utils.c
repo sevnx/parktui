@@ -21,3 +21,7 @@ Position get_centered_position(Size available, Size required) {
     return (Position){ .x = (available.width - required.width) / 2,
                        .y = (available.height - required.height) / 2 };
 }
+
+uint16_t window_get_bottom_height(ParkTuiWindow* window) {
+    return window->outer_win.position.y + window->outer_win.size.height - 1;
+}

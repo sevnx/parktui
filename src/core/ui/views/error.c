@@ -3,7 +3,6 @@
 #include "lib/ncurses/ncurses_portable.h"
 #include "lib/ui/text.h"
 #include <assert.h>
-#include <stdio.h>
 #include <wchar.h>
 
 static const wchar_t* window_title = L"Error";

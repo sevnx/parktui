@@ -2,6 +2,8 @@
 
 #include <stdint.h>
 
+#define TERM_ESC_KEY 27
+
 typedef enum : uint8_t {
     TERM_COLOR_RED = 1,
     TERM_COLOR_GREEN,

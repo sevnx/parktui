@@ -23,7 +23,6 @@ void session_config_init_from_level(SessionConfig* session_config, Level level) 
             session_config->starting_balance = 0;
             session_config->starting_satisfaction = 0.5;
             break;
-        case LEVEL_NONE:
         default:
             assert(false);
     }

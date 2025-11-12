@@ -7,7 +7,7 @@
 
 #include <stdbool.h>
 
-#define SCREEN_WIDTH 140
+#define SCREEN_WIDTH 139
 #define SCREEN_HEIGHT 45
 #define SCREEN_SIZE                                                                                \
     (Size) {                                                                                       \

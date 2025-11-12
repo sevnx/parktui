@@ -1,11 +1,11 @@
 #include "welcome.h"
 #include "core/config/level.h"
 #include "core/fsm/states.h"
+#include "core/ui/components/menu_select.h"
 #include "core/ui/view.h"
 #include "lib/ui/layout_utils.h"
 #include "lib/ui/text.h"
 #include "lib/ui/window.h"
-#include "lib/utils/math.h"
 
 #include "lib/ncurses/ncurses_portable.h"
 #include <assert.h>
@@ -13,7 +13,6 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <string.h>
 #include <wchar.h>
 
 static const wchar_t* WELCOME_TITLE[] = {
@@ -28,17 +27,14 @@ static const wchar_t* WELCOME_TITLE[] = {
 };
 static const wchar_t* INSTRUCTION = L"Move with UP/DOWN | press ENTER to start";
 static const wchar_t* COPYRIGHT =
-  L"©   Florian COLLIN | Seweryn CZYKINOWSKI | Lilian DUCHANOIS - 2025";
+  L"© Florian COLLIN | Seweryn CZYKINOWSKI | Lilian DUCHANOIS - 2025";
 static const unsigned short int WELCOME_TITLE_LINES =
   sizeof(WELCOME_TITLE) / sizeof(WELCOME_TITLE[0]);
 static const uint8_t NB_LEVELS = LEVEL_DEATH_SENTENCE + 1; // Last enum item + 1
-static const wchar_t LEVEL_SELECTED_FORMAT[] = L"> %ls <";
-static const size_t LEVEL_SELECTED_FORMAT_LENGTH =
-  sizeof(LEVEL_SELECTED_FORMAT) / sizeof(wchar_t) - 1;
 
 void welcome_view_init_data(WelcomeView* view, Level* current_level) {
-    view->current_level = current_level;
-    view->previous_level = LEVEL_NONE;
+    menu_select_init_data(
+      &view->level_select, current_level, NB_LEVELS, TERM_COLOR_MAGENTA, level_to_string);
 }
 
 void welcome_view_init_windows(void* view_ptr, Arena* arena, Size size) {
@@ -60,7 +56,7 @@ void welcome_view_init_windows(void* view_ptr, Arena* arena, Size size) {
     // INSTRUCTIONS SECTION | STICK UNDER THE TITLE
     window_init(&view->instructions,
                 arena,
-                (Size){ .width = SCREEN_SIZE.width, .height = 1 + WINDOW_BORDER_WIDTH * 2 },
+                (Size){ .width = SCREEN_SIZE.width, .height = 1 },
                 (Position){ .x = position.x,
                             .y = view->title.outer_win.position.y +
                                  view->title.outer_win.size.height + GAP_BETWEEN_TITLE_AND_PROMPT },
@@ -79,46 +75,18 @@ void welcome_view_init_windows(void* view_ptr, Arena* arena, Size size) {
                 true);
 
     // LEVELS SECTION | REMAINING SPACE
-    window_init(
-      &view->levels,
+    const uint16_t level_select_height =
+      view->copyright.outer_win.position.y - view->instructions.outer_win.position.y;
+
+    menu_select_init_windows(
+      &view->level_select,
       arena,
-      (Size){
-        .width = SCREEN_SIZE.width,
-        .height = view->copyright.outer_win.position.y -
-                  (view->instructions.outer_win.position.y +
-                   view->instructions.outer_win.size.height + GAP_BETWEEN_TITLE_AND_PROMPT),
-      },
-      (Position){ .x = position.x,
-                  .y = view->instructions.outer_win.position.y +
-                       view->instructions.outer_win.size.height + GAP_BETWEEN_TITLE_AND_PROMPT },
-      L"",
-      NB_LEVELS,
-      false);
-
-    uint16_t max = 0;
-    for (Level level = 0; level < NB_LEVELS; level++) {
-        max = MAX(max, (uint16_t)wcslen(level_to_string(level)));
-    }
-
-    uint16_t start_level =
-      (view->levels.outer_win.size.height - NB_LEVELS * (1 + WINDOW_BORDER_WIDTH * 2)) / 2;
-    for (Level level = 0; level < NB_LEVELS; level++) {
-        window_add_child(
-          &view->levels,
-          arena,
-          (Size){ .width = max + LEVEL_SELECTED_FORMAT_LENGTH + WINDOW_BORDER_WIDTH * 2,
-                  .height = 1 + WINDOW_BORDER_WIDTH * 2 },
-          (Position){ .x = view->levels.content_win.size.width / 2 -
-                           (max + LEVEL_SELECTED_FORMAT_LENGTH + WINDOW_BORDER_WIDTH * 2) / 2,
-                      .y = start_level + (uint16_t)level * (1 + WINDOW_BORDER_WIDTH * 2) },
-          L"",
-          0,
-          true);
-    }
+      (Size){ .width = SCREEN_SIZE.width, .height = level_select_height },
+      (Position){ .x = position.x, .y = view->instructions.outer_win.position.y + 1 });
 }
 
 void welcome_view_draw(void* view_ptr, Arena* frame) {
-    const WelcomeView* view = (const WelcomeView*)view_ptr;
+    WelcomeView* view = (WelcomeView*)view_ptr;
 
     // Draw title window
     TextConfig title_text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_ABSOLUTE,
@@ -144,56 +112,20 @@ void welcome_view_draw(void* view_ptr, Arena* frame) {
     text_draw(frame, &view->copyright, &copyright_text_config, L"%ls", COPYRIGHT);
 
     // Draw base level windows
-    TextConfig level_text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
-                                                 .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
-                                                 .absolute = { .x = 0, .y = 0 } };
-    for (int child = 0; child < NB_LEVELS; child++) {
-        window_draw_border(view->levels.childs[child], (BorderConfig){ .color = TERM_COLOR_WHITE });
-        text_draw(frame,
-                  view->levels.childs[child],
-                  &level_text_config,
-                  L"%ls",
-                  level_to_string((Level)child));
-    }
+    menu_select_draw(&view->level_select, frame);
 }
 
 void welcome_view_refresh(void* view_ptr, Arena* frame) {
-    const WelcomeView* view = (const WelcomeView*)view_ptr;
-    TextConfig level_text_config = (TextConfig){
-        .vertical_alignment = TEXT_VERTICAL_CENTER,
-        .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
-        .absolute = { .x = 0, .y = (view->levels.content_win.size.height / 2 - NB_LEVELS / 2) }
-    };
+    WelcomeView* view = (WelcomeView*)view_ptr;
 
-    Level current_level = *view->current_level;
-    wchar_t* level_string = arena_alloc(
-      frame, sizeof(wchar_t) * view->levels.childs[current_level]->content_win.size.width);
-    swprintf(level_string,
-             view->levels.childs[current_level]->content_win.size.width,
-             LEVEL_SELECTED_FORMAT,
-             level_to_string(current_level));
-    window_draw_border(view->levels.childs[current_level],
-                       (BorderConfig){ .color = TERM_COLOR_MAGENTA });
-    text_draw(frame, view->levels.childs[current_level], &level_text_config, L"%ls", level_string);
-
-    Level previous_level = view->previous_level;
-    if (previous_level != LEVEL_NONE) {
-        ParkTuiWindow* previous_level_window = view->levels.childs[previous_level];
-        werase(previous_level_window->content_win.win);
-        window_draw_border(previous_level_window, (BorderConfig){ .color = TERM_COLOR_WHITE });
-        text_draw(frame,
-                  previous_level_window,
-                  &level_text_config,
-                  L"%ls",
-                  level_to_string(previous_level));
-    }
+    menu_select_refresh(&view->level_select, frame);
 }
 
 void welcome_view_cleanup_windows(void* view_ptr) {
     WelcomeView* view = (WelcomeView*)view_ptr;
     window_destroy(&view->title);
     window_destroy(&view->instructions);
-    window_destroy(&view->levels);
+    menu_select_cleanup(&view->level_select);
     window_destroy(&view->copyright);
 }
 
@@ -207,27 +139,10 @@ void welcome_view_handle_input(void* view_ptr, Action* action, bool* needs_redra
         case 'q':
             action->tag = ACTION_QUIT;
             break;
-        case KEY_RIGHT:
-        case KEY_DOWN:
-        case 'j':
-        case 'l':
-            if ((int)*view->current_level < NB_LEVELS - 1) {
-                view->previous_level = *view->current_level;
-                (*view->current_level)++;
-                *needs_redraw = true;
-            }
-            break;
-        case KEY_LEFT:
-        case KEY_UP:
-        case 'k':
-        case 'h':
-            if (*view->current_level > 0) {
-                view->previous_level = *view->current_level;
-                (*view->current_level)--;
-                *needs_redraw = true;
-            }
-            break;
         default:
+            if (menu_select_handle_input(&view->level_select, ch)) {
+                *needs_redraw = true;
+            }
             break;
     }
 }

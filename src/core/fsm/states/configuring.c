@@ -9,6 +9,11 @@
 void fsm_state_configuring_on_enter(void* fsm) {
     FSM* fsm_ptr = (FSM*)fsm;
 
+    if (fsm_ptr->current_session != NULL) {
+        session_cleanup(fsm_ptr->current_session);
+        fsm_ptr->current_session = NULL;
+    }
+
     State* state = &fsm_ptr->states[STATE_CONFIGURING];
     ConfiguringState* configuring_state =
       arena_alloc(fsm_ptr->arenas->fsm_state, sizeof(ConfiguringState));
@@ -34,6 +39,8 @@ void fsm_state_configuring_on_exit(void* fsm) {
     ConfiguringState* configuring_state = fsm_ptr->states[STATE_CONFIGURING].state_data;
 
     session_config_init_from_level(&fsm_ptr->session_config, configuring_state->level);
+
+    ui_reset_base(fsm_ptr->ui);
 }
 
 void fsm_state_configuring_on_frame(void* fsm) {

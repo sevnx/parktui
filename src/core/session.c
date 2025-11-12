@@ -26,3 +26,9 @@ void session_init(Session* session, Arena* arena, SessionConfig session_config) 
     parking_init(arena, &session->parking, MAP_PATH);
     session->arena = arena;
 }
+
+void session_cleanup(Session* session) {
+    assert(session != NULL);
+
+    arena_clear(session->arena);
+}

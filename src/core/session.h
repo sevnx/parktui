@@ -18,3 +18,5 @@ typedef struct {
 } Session;
 
 void session_init(Session* session, Arena* arena, SessionConfig session_config);
+
+void session_cleanup(Session* session);
