@@ -1,7 +1,7 @@
 #pragma once
 
 #include "core/config/session_config.h"
-#include "core/parking.h"
+#include "parking.h"
 
 typedef struct {
     double satisfaction;

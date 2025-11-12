@@ -1,5 +1,5 @@
 #include "parking.h"
-#include "core/scratch_arena.h"
+#include "core/utils/scratch_arena.h"
 #include "lib/alloc/arena.h"
 
 #include <stdlib.h>

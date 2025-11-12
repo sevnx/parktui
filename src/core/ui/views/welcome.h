@@ -1,7 +1,7 @@
 #pragma once
 
-#include "core/action.h"
 #include "core/config/level.h"
+#include "core/fsm/action.h"
 #include "core/ui/components/menu_select.h"
 #include "lib/ui/window.h"
 

@@ -42,9 +42,10 @@ SOURCES := \
 	lib/ui/layout_utils.c \
 	lib/ui/text.c \
 	lib/time/instant.c \
-	core/game.c \
-	core/fsm.c \
-	core/session.c \
+	core/game/game.c \
+	core/game/session.c \
+	core/game/parking.c \
+	core/fsm/fsm.c \
 	core/fsm/states/configuring.c \
 	core/fsm/states/playing.c \
 	core/fsm/states/paused.c \
@@ -59,9 +60,8 @@ SOURCES := \
 	core/ui/views/error.c \
 	core/ui/views/pause.c \
 	core/ui/components/menu_select.c \
-	core/scratch_arena.c \
-	core/parking.c \
 	core/map/map.c \
+	core/utils/scratch_arena.c \
 
 SOURCES := $(addprefix ${SRC_DIR}/,${SOURCES})
 OBJECTS := $(patsubst ${SRC_DIR}/%.c,${BUILD_DIR}/${OBJDIR}/%.o,${SOURCES})

@@ -1,5 +1,5 @@
 #include "fsm.h"
-#include "core/action.h"
+#include "core/fsm/action.h"
 #include "core/fsm/states.h"
 #include "core/fsm/states/configuring.h"
 #include "core/fsm/states/paused.h"

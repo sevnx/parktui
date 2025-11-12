@@ -1,4 +1,4 @@
-#include "core/game.h"
+#include "core/game/game.h"
 #include "lib/logger/logger.h"
 #include "lib/ui/terminal.h"
 

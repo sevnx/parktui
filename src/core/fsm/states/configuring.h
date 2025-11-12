@@ -1,7 +1,7 @@
 #pragma once
 
-#include "core/action.h"
 #include "core/config/level.h"
+#include "core/fsm/action.h"
 #include <stdbool.h>
 
 typedef struct {

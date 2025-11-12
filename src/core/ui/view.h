@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/action.h"
+#include "core/fsm/action.h"
 #include "core/ui/view_list.h"
 #include "lib/alloc/arena.h"
 #include "lib/coords/size.h"

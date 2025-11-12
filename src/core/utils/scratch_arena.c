@@ -1,4 +1,4 @@
-#include "core/scratch_arena.h"
+#include "scratch_arena.h"
 
 #include <stdio.h>
 #include <stdlib.h>

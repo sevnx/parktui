@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/action.h"
+#include "core/fsm/action.h"
 #include <stdbool.h>
 
 void fsm_state_paused_on_enter(void* fsm);
