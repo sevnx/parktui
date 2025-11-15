@@ -5,6 +5,7 @@
 #include "core/ui/view.h"
 #include "lib/error/unwrap.h"
 #include "lib/ui/layout_utils.h"
+#include "lib/ui/terminal.h"
 #include "lib/ui/text.h"
 #include <assert.h>
 #include <stdint.h>
@@ -148,33 +149,33 @@ void game_view_draw_map(const SessionView* view) {
                 case ROAD:
                     switch (cell->data.road.direction) {
                         case NORTH:
-                            ch = L'↑';
+                            ch = L'⇧';
                             break;
                         case SOUTH:
-                            ch = L'↓';
+                            ch = L'⇩';
                             break;
                         case WEST:
-                            ch = L'←';
+                            ch = L'⇦';
                             break;
                         case EAST:
-                            ch = L'→';
+                            ch = L'⇨';
                             break;
                         case NORTH_EAST:
                         case NORTH_WEST:
                         case SOUTH_EAST:
                         case SOUTH_WEST:
                         default:
-                            ch = L'.';
+                            ch = L'🯀';
                             break;
                     }
                     break;
 
                 case PARKING_SLOT:
-                    ch = L'/';
+                    ch = L'⁞';
                     break;
 
                 case PARKING_SLOT_INDICATOR:
-                    ch = L'■';
+                    ch = L'░';
                     if (cell->data.indicator.indicator->slot.occupied)
                         color = TERM_COLOR_RED;
                     else
@@ -183,16 +184,16 @@ void game_view_draw_map(const SessionView* view) {
 
                 case ENTRY:
                 case EXIT:
-                    ch = L' ';
+                    ch = L'⁙';
                     break;
 
                 case BARRIER:
-                    ch = L'│';
+                    ch = L'╽';
                     color = TERM_COLOR_YELLOW;
                     break;
 
                 case TICKET_MACHINE:
-                    ch = L'┴';
+                    ch = L'◙';
                     color = TERM_COLOR_CYAN;
                     break;
             }

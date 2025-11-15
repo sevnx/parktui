@@ -13,6 +13,7 @@ static void init_color_pairs() {
     init_pair(TERM_COLOR_CYAN, COLOR_CYAN, -1);
     init_pair(TERM_COLOR_MAGENTA, COLOR_MAGENTA, -1);
     init_pair(TERM_COLOR_WHITE, COLOR_WHITE, -1);
+    init_pair(TERM_COLOR_BLACK, COLOR_BLACK, -1);
 }
 
 void setup_ncurses() {
