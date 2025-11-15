@@ -17,7 +17,7 @@ void parking_init(Arena* arena, Parking* parking, const char* file_path) {
     load_map(&parking->map, file_path, arena);
 
     Arena* temp_arena = scratch_arena_get();
-    bool** visited = arena_alloc(temp_arena, parking->map.size.height * sizeof(bool));
+    bool** visited = arena_alloc(temp_arena, parking->map.size.height * sizeof(bool*));
 
     for (uint16_t i = 0; i < parking->map.size.height; i++) {
         visited[i] = arena_alloc(temp_arena, parking->map.size.width * sizeof(bool));
