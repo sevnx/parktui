@@ -1,5 +1,6 @@
 #include "text.h"
 #include "lib/alloc/arena.h"
+#include "lib/error/unwrap.h"
 #include <assert.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -90,6 +91,6 @@ void text_draw(
         y = window->content_win.size.height - 1;
     }
 
-    mvwaddwstr(window->content_win.win, y, x, formatted_text);
-    wnoutrefresh(window->content_win.win);
+    UNWRAP_RESULT(mvwaddwstr(window->content_win.win, y, x, formatted_text));
+    UNWRAP_RESULT(wnoutrefresh(window->content_win.win));
 }

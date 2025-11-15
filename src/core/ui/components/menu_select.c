@@ -1,4 +1,5 @@
 #include "menu_select.h"
+#include "lib/error/unwrap.h"
 #include "lib/logger/logger.h"
 #include "lib/ui/text.h"
 #include "lib/utils/math.h"
@@ -91,7 +92,8 @@ void menu_select_refresh(MenuSelect* menu_select, Arena* frame) {
     if (menu_select->previous_option != MENU_SELECT_NONE_OPTION) {
         window_draw_border(menu_select->window.childs[menu_select->previous_option],
                            (BorderConfig){ .color = TERM_COLOR_WHITE });
-        werase(menu_select->window.childs[menu_select->previous_option]->content_win.win);
+        UNWRAP_RESULT(
+          werase(menu_select->window.childs[menu_select->previous_option]->content_win.win));
         text_draw(frame,
                   menu_select->window.childs[menu_select->previous_option],
                   &text_config,

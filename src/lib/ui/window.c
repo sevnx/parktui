@@ -1,6 +1,7 @@
 #include "window.h"
 #include "terminal.h"
 
+#include "lib/error/unwrap.h"
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -16,7 +17,7 @@ void window_init(ParkTuiWindow* window,
                  bool has_border_padding) {
     window->outer_win.size = size;
     window->outer_win.position = position;
-    window->outer_win.win = newwin(size.height, size.width, position.y, position.x);
+    window->outer_win.win = UNWRAP_PTR(newwin(size.height, size.width, position.y, position.x));
 
     window->content_win.position =
       (Position){ .x = (has_border_padding) ? WINDOW_BORDER_WIDTH : 0,
@@ -24,11 +25,11 @@ void window_init(ParkTuiWindow* window,
     window->content_win.size =
       (Size){ .width = size.width - (has_border_padding ? 2 * WINDOW_BORDER_WIDTH : 0),
               .height = size.height - (has_border_padding ? 2 * WINDOW_BORDER_WIDTH : 0) };
-    window->content_win.win = derwin(window->outer_win.win,
-                                     window->content_win.size.height,
-                                     window->content_win.size.width,
-                                     window->content_win.position.y,
-                                     window->content_win.position.x);
+    window->content_win.win = UNWRAP_PTR(derwin(window->outer_win.win,
+                                                window->content_win.size.height,
+                                                window->content_win.size.width,
+                                                window->content_win.position.y,
+                                                window->content_win.position.x));
 
     wcsncpy(window->title, title ? title : L"", WINDOW_TITLE_MAX_LENGTH - 1);
     window->title[WINDOW_TITLE_MAX_LENGTH - 1] = L'\0';
@@ -58,16 +59,16 @@ void window_add_child(ParkTuiWindow* parent,
     child->outer_win.size = size;
     child->outer_win.position = position;
     child->outer_win.win =
-      derwin(parent->content_win.win, size.height, size.width, position.y, position.x);
+      UNWRAP_PTR(derwin(parent->content_win.win, size.height, size.width, position.y, position.x));
 
     child->content_win.position = (Position){ .x = WINDOW_BORDER_WIDTH, .y = WINDOW_BORDER_WIDTH };
     child->content_win.size = (Size){ .width = size.width - 2 * WINDOW_BORDER_WIDTH,
                                       .height = size.height - 2 * WINDOW_BORDER_WIDTH };
-    child->content_win.win = derwin(child->outer_win.win,
-                                    child->content_win.size.height,
-                                    child->content_win.size.width,
-                                    child->content_win.position.y,
-                                    child->content_win.position.x);
+    child->content_win.win = UNWRAP_PTR(derwin(child->outer_win.win,
+                                               child->content_win.size.height,
+                                               child->content_win.size.width,
+                                               child->content_win.position.y,
+                                               child->content_win.position.x));
 
     wcsncpy(child->title, title ? title : L"", WINDOW_TITLE_MAX_LENGTH - 1);
     child->title[WINDOW_TITLE_MAX_LENGTH - 1] = L'\0';
@@ -86,21 +87,21 @@ void window_add_child(ParkTuiWindow* parent,
 void window_draw_border(const ParkTuiWindow* window, BorderConfig border_config) {
     assert(window->has_border_padding);
     if (border_config.color == TERM_COLOR_TRANSPARENT) {
-        werase(window->outer_win.win);
+        UNWRAP_RESULT(werase(window->outer_win.win));
         return;
     }
-    wattron(window->outer_win.win, COLOR_PAIR(border_config.color));
-    box(window->outer_win.win, 0, 0);
-    wattroff(window->outer_win.win, COLOR_PAIR(border_config.color));
+    UNWRAP_RESULT(wattron(window->outer_win.win, COLOR_PAIR(border_config.color)));
+    UNWRAP_RESULT(box(window->outer_win.win, 0, 0));
+    UNWRAP_RESULT(wattroff(window->outer_win.win, COLOR_PAIR(border_config.color)));
 
     if (wcslen(window->title) > 0) {
-        wattron(window->outer_win.win, A_BOLD);
-        mvwaddwstr(window->outer_win.win, 0, WINDOW_BORDER_WIDTH, L"[ ");
-        waddwstr(window->outer_win.win, window->title);
-        waddwstr(window->outer_win.win, L" ]");
-        wattroff(window->outer_win.win, A_BOLD);
+        UNWRAP_RESULT(wattron(window->outer_win.win, A_BOLD));
+        UNWRAP_RESULT(mvwaddwstr(window->outer_win.win, 0, WINDOW_BORDER_WIDTH, L"[ "));
+        UNWRAP_RESULT(waddwstr(window->outer_win.win, window->title));
+        UNWRAP_RESULT(waddwstr(window->outer_win.win, L" ]"));
+        UNWRAP_RESULT(wattroff(window->outer_win.win, A_BOLD));
     }
-    wnoutrefresh(window->outer_win.win);
+    UNWRAP_RESULT(wnoutrefresh(window->outer_win.win));
 }
 
 void window_destroy(ParkTuiWindow* window) {
@@ -119,11 +120,11 @@ void window_destroy(ParkTuiWindow* window) {
 
     // Delete root
     if (window->content_win.win != NULL) {
-        delwin(window->content_win.win);
+        UNWRAP_RESULT(delwin(window->content_win.win));
         window->content_win.win = NULL;
     }
     if (window->outer_win.win != NULL) {
-        delwin(window->outer_win.win);
+        UNWRAP_RESULT(delwin(window->outer_win.win));
         window->outer_win.win = NULL;
     }
 }

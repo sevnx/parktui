@@ -5,24 +5,23 @@
 #endif
 
 void* unwrap_ptr(void* ptr, const char* expr) {
-    #ifdef DEBUG
+#ifdef DEBUG
     if (ptr == NULL) {
         LOG_CRITICAL("NULL pointer: %s", expr);
     }
-    #else
+#else
     (void)expr;
-    #endif
+#endif
     return ptr;
-    
 }
 
 int unwrap_result(int result, const char* expr) {
-    #ifdef DEBUG
+#ifdef DEBUG
     if (result != 0) {
         LOG_CRITICAL("Result value is not 0: %s", expr);
     }
-    #else
+#else
     (void)expr;
-    #endif
+#endif
     return result;
 }
