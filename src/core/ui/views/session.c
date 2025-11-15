@@ -1,12 +1,14 @@
 #include "session.h"
 
 #include "core/map/map.h"
+#include "core/map/direction.h"
 #include "core/ui/view.h"
 #include "lib/error/unwrap.h"
 #include "lib/ui/layout_utils.h"
 #include "lib/ui/text.h"
 #include <assert.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <wchar.h>
 
 #define TOP_BAR_SECTION_COUNT 4
@@ -157,6 +159,10 @@ void game_view_draw_map(const SessionView* view) {
                         case EAST:
                             ch = L'→';
                             break;
+                        case NORTH_EAST:
+                        case NORTH_WEST:
+                        case SOUTH_EAST:
+                        case SOUTH_WEST:
                         default:
                             ch = L'.';
                             break;

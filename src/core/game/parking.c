@@ -1,31 +1,26 @@
 #include "parking.h"
 #include "core/map/cell.h"
+#include "core/map/slot.h"
 #include "core/utils/scratch_arena.h"
 #include "lib/alloc/arena.h"
+#include "lib/coords/position.h"
+#include "lib/coords/position_queue.h"
 
 #include <assert.h>
+#include <stdint.h>
 #include <stdlib.h>
 
-typedef enum { TO_VISIT, VISITED, IGNORED } VisitedState;
-
-bool is_same_group(CellType origin_type, CellType neighbor_type);
-void flood_fill_group(Map* map,
-                      VisitedState** visited,
-                      Position start_position,
-                      Position* slot_positions,
-                      uint8_t* slot_position_count,
-                      Position* special_positions,
-                      uint8_t* special_position_count);
+Slot get_slot_flood_fill(
+  Arena* arena, Map* map, bool** visited, Position start, PositionQueue* specials);
 
 void parking_init(Arena* arena, Parking* parking, const char* file_path) {
     load_map(&parking->map, file_path, arena);
 
     Arena* temp_arena = scratch_arena_get();
-    VisitedState** visited =
-      arena_alloc(temp_arena, parking->map.size.height * sizeof(VisitedState*));
+    bool** visited = arena_alloc(temp_arena, parking->map.size.height * sizeof(bool));
 
     for (uint16_t i = 0; i < parking->map.size.height; i++) {
-        visited[i] = arena_alloc(temp_arena, parking->map.size.width * sizeof(VisitedState));
+        visited[i] = arena_alloc(temp_arena, parking->map.size.width * sizeof(bool));
     }
 
     // Set future slot to_visit
@@ -36,13 +31,13 @@ void parking_init(Arena* arena, Parking* parking, const char* file_path) {
                 case PARKING_SLOT_INDICATOR:
                 case ENTRY:
                 case EXIT:
-                    visited[x][y] = TO_VISIT;
+                case BARRIER:
+                    visited[x][y] = false;
                     break;
                 case WALL:
                 case ROAD:
-                case BARRIER:
                 case TICKET_MACHINE:
-                    visited[x][y] = IGNORED;
+                    visited[x][y] = true;
                     break;
             }
         }
@@ -52,9 +47,9 @@ void parking_init(Arena* arena, Parking* parking, const char* file_path) {
     uint8_t parking_slot_count = 0, entry_count = 0, exit_count = 0;
     for (uint16_t x = 0; x < parking->map.size.height; x++) {
         for (uint16_t y = 0; y < parking->map.size.width; y++) {
-            if (visited[x][y] == TO_VISIT) {
-                flood_fill_group(
-                  &parking->map, visited, (Position){ .x = x, .y = y }, NULL, NULL, NULL, NULL);
+            if (visited[x][y] == false) {
+                get_slot_flood_fill(
+                  arena, &parking->map, visited, (Position){ .x = x, .y = y }, NULL);
 
                 switch (parking->map.cells[x][y].type) {
                     case PARKING_SLOT:
@@ -67,14 +62,23 @@ void parking_init(Arena* arena, Parking* parking, const char* file_path) {
                     case EXIT:
                         exit_count++;
                         break;
+                    case BARRIER:
+                        break;
                     case WALL:
                     case ROAD:
-                    case BARRIER:
                     case TICKET_MACHINE:
                     default:
                         assert(false);
                         break;
                 }
+                visited[x][y] = false;
+            }
+        }
+    }
+    for (uint16_t x = 0; x < parking->map.size.height; x++) {
+        for (uint16_t y = 0; y < parking->map.size.width; y++) {
+            if (visited[x][y] == true) {
+                visited[x][y] = false;
             }
         }
     }
@@ -92,43 +96,82 @@ void parking_init(Arena* arena, Parking* parking, const char* file_path) {
 
     // Initialize every variable of the struct
     // Second visit
-    for (uint16_t x = 0; x < parking->map.size.height; x++) {
-        for (uint16_t y = 0; y < parking->map.size.width; y++) {
-            if (visited[x][y] == VISITED) {
-                visited[x][y] = TO_VISIT;
-            }
-        }
-    }
-
     uint8_t current_parking_slot = 0, current_entry = 0, current_exit = 0;
     for (uint16_t x = 0; x < parking->map.size.height; x++) {
         for (uint16_t y = 0; y < parking->map.size.width; y++) {
-            if (visited[x][y] != TO_VISIT) {
+            if (visited[x][y] != false) {
                 continue;
             }
+
+            PositionQueue special_queue;
+            init_queue(&special_queue);
+            Slot slot = get_slot_flood_fill(
+              arena, &parking->map, visited, (Position){ .x = x, .y = y }, &special_queue);
 
             ParkingSlot* parking_slot = NULL;
             EntryExitSlot* entry_exit_slot = NULL;
 
+            // Create slot & link cell to slot
             switch (parking->map.cells[x][y].type) {
                 case PARKING_SLOT:
                 case PARKING_SLOT_INDICATOR:
                     parking_slot = &parking->parking_slots[current_parking_slot++];
-                    parking_slot->slot.occupied = false;
-                    parking_slot->indicator_positions = NULL;
-                    parking_slot->indicator_position_count = 0;
+                    parking_slot->slot = slot;
+                    for (int i = 0; i < slot.position_count; i++) {
+                        Position pos = slot.positions[i];
+                        Cell* c = &parking->map.cells[pos.x][pos.y];
+                        c->data.parking_slot.parking_slot = parking_slot;
+                    }
+                    parking_slot->indicator_position_count = (uint8_t)special_queue.size;
+                    parking_slot->indicator_positions =
+                      arena_alloc(arena, special_queue.size * sizeof(Position));
+                    for (int i = 0; i < parking_slot->indicator_position_count; i++) {
+                        Position pos = dequeue(&special_queue)->position;
+                        parking_slot->indicator_positions[i] = pos;
+
+                        // Cell
+                        Cell* c = &parking->map.cells[pos.x][pos.y];
+                        c->data.indicator.indicator = parking_slot;
+                    }
+
                     break;
                 case ENTRY:
-                    entry_exit_slot = &parking->entries[current_entry++];
-                    entry_exit_slot->slot.occupied = false;
-                    entry_exit_slot->barrier_positions = NULL;
-                    entry_exit_slot->barrier_position_count = 0;
+                    entry_exit_slot = &parking->exits[current_entry++];
+                    entry_exit_slot->slot = slot;
+                    for (int i = 0; i < slot.position_count; i++) {
+                        Position pos = slot.positions[i];
+                        Cell* c = &parking->map.cells[pos.x][pos.y];
+                        c->data.entry.entry = entry_exit_slot;
+                    }
+                    entry_exit_slot->barrier_position_count = (uint8_t)special_queue.size;
+                    entry_exit_slot->barrier_positions = arena_alloc(
+                      arena, entry_exit_slot->barrier_position_count * sizeof(Position));
+                    for (int i = 0; i < entry_exit_slot->barrier_position_count; i++) {
+                        Position pos = dequeue(&special_queue)->position;
+                        entry_exit_slot->barrier_positions[i] = pos;
+
+                        Cell* c = &parking->map.cells[pos.x][pos.y];
+                        c->data.barrier.barrier = entry_exit_slot;
+                    }
                     break;
                 case EXIT:
                     entry_exit_slot = &parking->exits[current_exit++];
-                    entry_exit_slot->slot.occupied = false;
-                    entry_exit_slot->barrier_positions = NULL;
-                    entry_exit_slot->barrier_position_count = 0;
+                    entry_exit_slot->slot = slot;
+                    for (int i = 0; i < slot.position_count; i++) {
+                        Position pos = slot.positions[i];
+                        Cell* c = &parking->map.cells[pos.x][pos.y];
+                        c->data.exit.exit = entry_exit_slot;
+                    }
+                    entry_exit_slot->barrier_position_count = (uint8_t)special_queue.size;
+                    entry_exit_slot->barrier_positions =
+                      arena_alloc(arena, special_queue.size * sizeof(Position));
+                    for (int i = 0; i < entry_exit_slot->barrier_position_count; i++) {
+                        Position pos = dequeue(&special_queue)->position;
+                        entry_exit_slot->barrier_positions[i] = pos;
+
+                        Cell* c = &parking->map.cells[pos.x][pos.y];
+                        c->data.barrier.barrier = entry_exit_slot;
+                    }
                     break;
                 case WALL:
                 case ROAD:
@@ -136,80 +179,6 @@ void parking_init(Arena* arena, Parking* parking, const char* file_path) {
                 case TICKET_MACHINE:
                 default:
                     break;
-            }
-
-            Position slot_positions[256];
-            Position special_positions[256];
-            uint8_t slot_position_count = 0;
-            uint8_t special_position_count = 0;
-            flood_fill_group(&parking->map,
-                             visited,
-                             (Position){ .x = x, .y = y },
-                             slot_positions,
-                             &slot_position_count,
-                             special_positions,
-                             &special_position_count);
-
-            for (int i = 0; i < slot_position_count; i++) {
-                Position pos = slot_positions[i];
-                Cell* c = &parking->map.cells[pos.x][pos.y];
-
-                if (parking_slot != NULL) {
-                    c->data.parking_slot.parking_slot = parking_slot;
-                } else if (entry_exit_slot != NULL) {
-                    if (c->type == ENTRY) {
-                        c->data.entry.entry = entry_exit_slot;
-                    } else if (c->type == EXIT) {
-                        c->data.exit.exit = entry_exit_slot;
-                    }
-                }
-            }
-
-            for (int i = 0; i < special_position_count; i++) {
-                Position pos = special_positions[i];
-                Cell* c = &parking->map.cells[pos.x][pos.y];
-
-                if (parking_slot != NULL) {
-                    c->data.indicator.indicator = parking_slot;
-                } else if (entry_exit_slot != NULL) {
-                    c->data.barrier.barrier = entry_exit_slot;
-                }
-            }
-
-            if (parking_slot != NULL) {
-                parking_slot->slot.position_count = slot_position_count;
-                parking_slot->slot.positions =
-                  arena_alloc(arena, slot_position_count * sizeof(Position));
-
-                for (int i = 0; i < slot_position_count; i++) {
-                    parking_slot->slot.positions[i] = slot_positions[i];
-                }
-
-                parking_slot->indicator_position_count = special_position_count;
-                if (special_position_count > 0) {
-                    parking_slot->indicator_positions =
-                      arena_alloc(arena, special_position_count * sizeof(Position));
-                    for (int i = 0; i < special_position_count; i++) {
-                        parking_slot->indicator_positions[i] = special_positions[i];
-                    }
-                }
-            } else if (entry_exit_slot != NULL) {
-                entry_exit_slot->slot.position_count = slot_position_count;
-                entry_exit_slot->slot.positions =
-                  arena_alloc(arena, slot_position_count * sizeof(Position));
-
-                for (int i = 0; i < slot_position_count; i++) {
-                    entry_exit_slot->slot.positions[i] = slot_positions[i];
-                }
-
-                entry_exit_slot->barrier_position_count = special_position_count;
-                if (special_position_count > 0) {
-                    entry_exit_slot->barrier_positions =
-                      arena_alloc(arena, special_position_count * sizeof(Position));
-                    for (int i = 0; i < special_position_count; i++) {
-                        entry_exit_slot->barrier_positions[i] = special_positions[i];
-                    }
-                }
             }
         }
     }
@@ -221,16 +190,12 @@ bool is_same_group(CellType origin_type, CellType neighbor_type) {
         case PARKING_SLOT:
         case PARKING_SLOT_INDICATOR:
             return (neighbor_type == PARKING_SLOT || neighbor_type == PARKING_SLOT_INDICATOR);
-
         case ENTRY:
             return (neighbor_type == ENTRY || neighbor_type == BARRIER);
-
         case EXIT:
             return (neighbor_type == EXIT || neighbor_type == BARRIER);
-
         case BARRIER:
             return (neighbor_type == ENTRY || neighbor_type == EXIT || neighbor_type == BARRIER);
-
         case WALL:
         case ROAD:
         case TICKET_MACHINE:
@@ -239,61 +204,56 @@ bool is_same_group(CellType origin_type, CellType neighbor_type) {
     }
 }
 
-void flood_fill_group(Map* map,
-                      VisitedState** visited,
-                      Position start_position,
-                      Position* slot_positions,
-                      uint8_t* slot_position_count,
-                      Position* special_positions,
-                      uint8_t* special_position_count) {
+Slot get_slot_flood_fill(
+  Arena* arena, Map* map, bool** visited, Position start, PositionQueue* specials) {
+    PositionQueue slots;
+    init_queue(&slots);
+    PositionQueue queue;
+    init_queue(&queue);
+
     int8_t dx[] = { -1, 1, 0, 0 };
     int8_t dy[] = { 0, 0, -1, 1 };
 
-    Position queue[256];
-    uint8_t queue_start = 0;
-    uint8_t queue_end = 0;
-    uint8_t position_count = 0;
-    uint8_t special_count = 0;
+    // Enqueue first
+    enqueue(&queue, start);
+    visited[start.x][start.y] = true;
 
-    visited[start_position.x][start_position.y] = VISITED;
-    queue[queue_end++] = start_position;
-    while (queue_start < queue_end) {
-        Position current = queue[queue_start++];
-
-        CellType current_type = map->cells[current.x][current.y].type;
-
-        bool is_special = (current_type == PARKING_SLOT_INDICATOR || current_type == BARRIER);
-        if (slot_positions == NULL && special_positions == NULL) {
-            position_count++;
-        } else if (is_special && special_positions != NULL) {
-            special_positions[special_count++] = current;
-        } else if (!is_special && slot_positions != NULL) {
-            slot_positions[position_count++] = current;
+    // Loops into queue
+    while (!position_queue_is_empty(&queue)) {
+        Position current = dequeue(&queue)->position;
+        if (map->cells[current.x][current.y].type == PARKING_SLOT_INDICATOR ||
+            map->cells[current.x][current.y].type == BARRIER) {
+            if (specials != NULL) {
+                enqueue(specials, current);
+            }
+        } else {
+            enqueue(&slots, current);
         }
 
+        // Enqueue neighbor if same type
         for (int i = 0; i < 4; i++) {
-            int16_t nx = current.x + dx[i];
-            int16_t ny = current.y + dy[i];
+            int16_t nx = (int16_t)current.x + dx[i];
+            int16_t ny = (int16_t)current.y + dy[i];
 
-            if (nx < 0 || nx >= map->size.height || ny < 0 || ny >= map->size.width) {
+            if (nx < 0 || ny < 0 || nx >= map->size.height || ny >= map->size.width) {
                 continue;
             }
 
-            CellType neighbor_type = map->cells[nx][ny].type;
-            if ((visited[nx][ny] == TO_VISIT ||
-                 (visited[nx][ny] == IGNORED && neighbor_type == BARRIER)) &&
-                is_same_group(map->cells[start_position.x][start_position.y].type, neighbor_type)) {
-                visited[nx][ny] = (neighbor_type == BARRIER) ? IGNORED : TO_VISIT;
-                queue[queue_end++] = (Position){ nx, ny };
+            if (visited[nx][ny] == false &&
+                is_same_group(map->cells[start.x][start.y].type, map->cells[nx][ny].type)) {
+                visited[nx][ny] = true;
+                enqueue(&queue, (Position){ (uint16_t)nx, (uint16_t)ny });
             }
         }
     }
 
-    if (special_position_count != NULL) {
-        *special_position_count = special_count;
-    }
+    Slot slot;
+    slot.occupied = false;
+    slot.position_count = (uint8_t)slots.size;
+    slot.positions = arena_alloc(arena, slot.position_count * sizeof(Position));
 
-    if (slot_position_count != NULL) {
-        *slot_position_count = position_count;
+    for (int index = 0; index < slots.size; index++) {
+        slot.positions[index] = dequeue(&slots)->position;
     }
+    return slot;
 }
