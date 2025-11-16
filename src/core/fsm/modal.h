@@ -21,7 +21,7 @@ typedef enum {
 typedef void (*ModalConfirmCallback)(void* fsm, void* context);
 
 typedef void (*ModalSelectCallback)(void* fsm, void* context, uint8_t option_index);
-typedef wchar_t* (*ModalSelectResultCallback)(uint8_t option_index);
+typedef void (*ModalSelectResultTextCallback)(uint8_t option_index, wchar_t* result_text, size_t result_text_max_length);
 
 typedef union {
     struct {
@@ -33,7 +33,7 @@ typedef union {
     struct {
         ModalSelectCallback on_select;
         /** Called after the user confirms a selection, to get the message to display */
-        ModalSelectResultCallback on_result;
+        ModalSelectResultTextCallback on_result_text;
         uint8_t selected_option;
     } select;
 } ModalData;
@@ -62,6 +62,5 @@ void modal_init_select(ModalContext* modal,
                        wchar_t* options[],
                        uint8_t option_count,
                        ModalSelectCallback on_select,
+                       ModalSelectResultTextCallback on_result_text,
                        void* context);
-
-void modal_execute_callback(ModalContext* modal, void* fsm);

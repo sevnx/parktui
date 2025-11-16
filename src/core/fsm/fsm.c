@@ -95,6 +95,9 @@ void fsm_execute_action(FSM* fsm, Action* action) {
             ui_handle_resize(fsm->ui);
             ui_draw(fsm->ui);
             break;
+        case ACTION_RELOAD_CURRENT:
+            ui_draw(fsm->ui);
+            break;
     }
 }
 

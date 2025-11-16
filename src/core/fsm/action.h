@@ -4,9 +4,14 @@
 
 typedef enum {
     ACTION_NOOP,
+    /* Quit the FSM */
     ACTION_QUIT,
+    /* Transition to a new state */
     ACTION_TRANSITION_TO,
+    /* Handle a resize event */
     ACTION_HANDLE_RESIZE,
+    /* Reload the current view */
+    ACTION_RELOAD_CURRENT,
 } ActionTag;
 
 typedef union {
@@ -22,6 +27,9 @@ typedef union {
     struct {
         char unused;
     } handle_resize;
+    struct {
+        char unused;
+    } reload_current;
 } ActionData;
 
 typedef struct {

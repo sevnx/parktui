@@ -63,8 +63,8 @@ void fsm_state_playing_on_frame(void* fsm) {
 
 // TODO : Remove these once events are implemented
 void dummy_modal_gain_callback(void* fsm, void* context);
-void dummy_modal_decision_callback(void* fsm, void* context, bool decision);
 void dummy_modal_select_callback(void* fsm, void* context, uint8_t option_index);
+void dummy_modal_select_result_text_callback(uint8_t option_index, wchar_t* result_text, size_t result_text_max_length);
 
 void fsm_state_playing_on_input(void* fsm, Action* action, int ch) {
     FSM* fsm_ptr = (FSM*)fsm;
@@ -88,6 +88,7 @@ void fsm_state_playing_on_input(void* fsm, Action* action, int ch) {
               (wchar_t*[]){ L"Gain 1000$", L"Lose 1000$", L"Gain 2000$", L"Lose 2000$" },
               4,
               dummy_modal_select_callback,
+              dummy_modal_select_result_text_callback,
               NULL);
 
             action->tag = ACTION_TRANSITION_TO;
@@ -111,14 +112,22 @@ void dummy_modal_gain_callback(void* fsm, void* context) {
     session_state->balance += 1000;
 }
 
-void dummy_modal_decision_callback(void* fsm, void* context, bool decision) {
-    (void)context;
-    FSM* fsm_ptr = (FSM*)fsm;
-    SessionState* session_state = &fsm_ptr->current_session->session_state;
-    if (decision) {
-        session_state->balance += 1000;
-    } else {
-        session_state->balance -= 1000;
+void dummy_modal_select_result_text_callback(uint8_t option_index, wchar_t* result_text, size_t result_text_max_length) {
+    switch (option_index) {
+        case 0:
+            wcsncpy(result_text, L"Gain 1000$", result_text_max_length);
+            break;
+        case 1:
+            wcsncpy(result_text, L"Lose 1000$", result_text_max_length);
+            break;
+        case 2:
+            wcsncpy(result_text, L"Gain 2000$", result_text_max_length);
+            break;
+        case 3:
+            wcsncpy(result_text, L"Lose 2000$", result_text_max_length);
+            break;
+        default:
+            break;
     }
 }
 

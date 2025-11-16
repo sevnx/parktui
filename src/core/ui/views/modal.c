@@ -16,6 +16,28 @@ typedef enum {
 
 #define PREVIOUS_OPTION_NONE -1
 
+void modal_view_replace_option_view_by_confirm(ModalView* view) {
+    assert(view != NULL);
+    assert(text != NULL);
+
+    ParkTuiWindow* options_window = view->modal.childs[MODAL_WINDOW_OPTIONS];
+
+    // Destroy old windows
+    for (int i = 0; i < options_window->nb_child; i++) {
+        window_destroy(options_window->childs[i]);
+    }
+
+    // Replace by new window
+    window_set_child(options_window,
+                     NULL,
+                     0,
+                     options_window->outer_win.size,
+                     (Position){ .x = 0, .y = 0 },
+                     L"",
+                     0,
+                     options_window->has_border_padding);
+}
+
 void modal_view_init_data(ModalView* view,
                           FSM* fsm,
                           SessionState* session_state,
@@ -112,6 +134,8 @@ void modal_view_draw(void* view_ptr, Arena* frame) {
     TextConfig text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
                                            .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
                                            .absolute = { .x = 0, .y = 0 } };
+
+    werase(view->modal.childs[MODAL_WINDOW_TITLE]->content_win.win);
     text_draw(frame,
               view->modal.childs[MODAL_WINDOW_TITLE],
               &text_config,
@@ -119,6 +143,7 @@ void modal_view_draw(void* view_ptr, Arena* frame) {
               view->modal_context->title);
 
     // Draw message
+    werase(view->modal.childs[MODAL_WINDOW_MESSAGE]->content_win.win);
     text_draw(frame,
               view->modal.childs[MODAL_WINDOW_MESSAGE],
               &text_config,
@@ -126,6 +151,7 @@ void modal_view_draw(void* view_ptr, Arena* frame) {
               view->modal_context->message);
 
     // Draw options
+    werase(view->modal.childs[MODAL_WINDOW_OPTIONS]->content_win.win);
     if (view->modal_context->option_count > 0) {
         for (int i = 0; i < view->modal_context->option_count; i++) {
             ParkTuiWindow* option_window = view->modal.childs[MODAL_WINDOW_OPTIONS]->childs[i];
@@ -188,9 +214,30 @@ void modal_view_handle_input(void* view_ptr, Action* action, bool* needs_redraw,
 
     // Handle confirmation
     if (ch == '\n') {
-        modal_execute_callback(view->modal_context, view->fsm);
-        action->tag = ACTION_TRANSITION_TO;
-        action->data.transition_to.state = STATE_PLAYING;
+        ModalContext* modal = view->modal_context;
+        switch (modal->kind) {
+            case MODAL_KIND_CONFIRM:
+                if (modal->data.confirm.on_confirm != NULL) {
+                    modal->data.confirm.on_confirm(view->fsm, modal->context);
+                }
+                action->tag = ACTION_TRANSITION_TO;
+                action->data.transition_to.state = STATE_PLAYING;
+                break;
+            case MODAL_KIND_SELECT:
+                modal->data.select.on_select(
+                  view->fsm, modal->context, modal->data.select.selected_option);
+                wchar_t result_text[MODAL_MESSAGE_MAX_LENGTH + 1];
+
+                modal->data.select.on_result_text(
+                  modal->data.select.selected_option, result_text, MODAL_MESSAGE_MAX_LENGTH);
+                modal_init_confirm(modal, modal->title, result_text, NULL, modal->context);
+                modal_view_replace_option_view_by_confirm(view);
+                action->tag = ACTION_RELOAD_CURRENT;
+                break;
+            case MODAL_KIND_EMPTY:
+            default:
+                assert(false);
+        }
         return;
     }
 

@@ -11,7 +11,7 @@ void window_init(ParkTuiWindow* window,
                  Size size,
                  Position position,
                  const wchar_t* title,
-                 unsigned int max_childs,
+                 uint8_t max_childs,
                  bool has_border_padding) {
     window->outer_win.size = size;
     window->outer_win.position = position;
@@ -35,9 +35,13 @@ void window_init(ParkTuiWindow* window,
     window->nb_child = 0;
     window->max_childs = max_childs;
 
-    window->childs = arena_alloc(arena, sizeof(ParkTuiWindow*) * max_childs);
-    for (int child = 0; child < max_childs; child++) {
-        window->childs[child] = NULL;
+    if (max_childs > 0) {
+        window->childs = arena_alloc(arena, sizeof(ParkTuiWindow*) * max_childs);
+        for (int child = 0; child < max_childs; child++) {
+            window->childs[child] = NULL;
+        }
+    } else {
+        window->childs = NULL;
     }
     window->has_border_padding = has_border_padding;
 }
@@ -46,14 +50,30 @@ void window_add_child(ParkTuiWindow* parent,
                       Size size,
                       Position position,
                       const wchar_t* title,
-                      unsigned int max_childs,
+                      uint8_t max_childs,
                       bool has_border_padding) {
     if (parent->nb_child >= parent->max_childs) {
         return;
     }
 
-    parent->childs[parent->nb_child] = arena_alloc(arena, sizeof(ParkTuiWindow));
-    ParkTuiWindow* child = parent->childs[parent->nb_child];
+    window_set_child(
+      parent, arena, parent->nb_child, size, position, title, max_childs, has_border_padding);
+
+    parent->nb_child++;
+}
+
+void window_set_child(ParkTuiWindow* parent,
+                      Arena* arena,
+                      uint8_t index,
+                      Size size,
+                      Position position,
+                      const wchar_t* title,
+                      uint8_t max_childs,
+                      bool has_border_padding) {
+    if (parent->childs[index] == NULL) {
+        parent->childs[index] = arena_alloc(arena, sizeof(ParkTuiWindow));
+    }
+    ParkTuiWindow* child = parent->childs[index];
     child->outer_win.size = size;
     child->outer_win.position = position;
     child->outer_win.win =
@@ -77,12 +97,16 @@ void window_add_child(ParkTuiWindow* parent,
     child->nb_child = 0;
     child->max_childs = max_childs;
 
-    child->childs = arena_alloc(arena, sizeof(ParkTuiWindow*) * max_childs);
-    for (int c = 0; c < max_childs; c++) {
-        child->childs[c] = NULL;
+    if (max_childs > 0) {
+        child->childs = arena_alloc(arena, sizeof(ParkTuiWindow*) * max_childs);
+        for (int c = 0; c < max_childs; c++) {
+            child->childs[c] = NULL;
+        }
+    } else {
+        child->childs = NULL;
     }
+
     child->has_border_padding = has_border_padding;
-    parent->nb_child++;
 }
 
 void window_draw_border(const ParkTuiWindow* window, BorderConfig border_config) {
