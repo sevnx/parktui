@@ -31,6 +31,15 @@ CFLAGS ?= -Wall \
 LDFLAGS ?=
 LDLIBS ?= -lncursesw
 
+BUILD_MODE ?= release
+ifeq ($(BUILD_MODE),debug)
+    CFLAGS += -DDEBUG -g -O0
+else ifeq ($(BUILD_MODE),release)
+    CFLAGS += -DNDEBUG -O2
+else
+    $(error BUILD_MODE must be either 'debug' or 'release')
+endif
+
 # https://www.gnu.org/software/make/manual/html_node/Text-Functions.html
 # https://www.gnu.org/software/make/manual/html_node/File-Name-Functions.html
 SOURCES := \
@@ -42,6 +51,7 @@ SOURCES := \
 	lib/ui/layout_utils.c \
 	lib/ui/text.c \
 	lib/time/instant.c \
+	lib/error/unwrap.c \
 	core/game/game.c \
 	core/game/session.c \
 	core/game/parking.c \

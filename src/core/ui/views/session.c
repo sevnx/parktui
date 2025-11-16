@@ -1,6 +1,7 @@
 #include "session.h"
 
 #include "core/ui/view.h"
+#include "lib/error/unwrap.h"
 #include "lib/ui/layout_utils.h"
 #include "lib/ui/text.h"
 #include <assert.h>
@@ -189,12 +190,12 @@ void game_view_draw_map(const SessionView* view) {
                     break;
             }
 
-            wattron(view->middle.content_win.win, COLOR_PAIR(color));
-            mvwaddnwstr(view->middle.content_win.win, x, y, &ch, 1);
-            wattroff(view->middle.content_win.win, COLOR_PAIR(color));
+            UNWRAP_RESULT(wattron(view->middle.content_win.win, COLOR_PAIR(color)));
+            UNWRAP_RESULT(mvwaddnwstr(view->middle.content_win.win, x, y, &ch, 1));
+            UNWRAP_RESULT(wattroff(view->middle.content_win.win, COLOR_PAIR(color)));
         }
     }
-    wrefresh(view->middle.content_win.win);
+    UNWRAP_RESULT(wnoutrefresh(view->middle.content_win.win));
 }
 
 void game_view_draw_status_bar(Arena* frame, const SessionView* view) {
@@ -203,13 +204,12 @@ void game_view_draw_status_bar(Arena* frame, const SessionView* view) {
                                            .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
                                            .absolute = { .x = 0, .y = 0 } };
     text_draw(frame, &view->status_bar, &text_config, L"Status");
-    wnoutrefresh(view->status_bar.content_win.win);
 }
 
 void game_view_update_hud_content(Arena* frame, const SessionView* view) {
     for (int i = 0; i < TOP_BAR_SECTION_COUNT; i++) {
         const ParkTuiWindow* window = view->hud.childs[i];
-        werase(window->content_win.win);
+        UNWRAP_RESULT(werase(window->content_win.win));
         TextConfig text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
                                                .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
                                                .absolute = { .x = 0, .y = 0 } };

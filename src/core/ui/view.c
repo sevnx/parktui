@@ -1,5 +1,6 @@
 #include "view.h"
 
+#include "lib/error/unwrap.h"
 #include "lib/ncurses/ncurses_portable.h"
 #include <assert.h>
 #include <curses.h>
@@ -34,19 +35,20 @@ void view_init(
 void view_draw(Arena* frame, const ParkTuiView* view) {
     assert(view != NULL);
 
-    clear();
-    refresh();
+    UNWRAP_RESULT(clear());
+    UNWRAP_RESULT(refresh());
 
     view->view_draw(view->view_ptr, frame);
     view->view_refresh(view->view_ptr, frame);
-    doupdate();
+
+    UNWRAP_RESULT(doupdate());
 }
 
 void view_refresh(Arena* frame, const ParkTuiView* view) {
     assert(view != NULL && view->view_refresh != NULL);
 
     view->view_refresh(view->view_ptr, frame);
-    doupdate();
+    UNWRAP_RESULT(doupdate());
 }
 
 void view_cleanup(ParkTuiView* view) {
