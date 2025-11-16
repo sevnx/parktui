@@ -64,7 +64,9 @@ void fsm_state_playing_on_frame(void* fsm) {
 // TODO : Remove these once events are implemented
 void dummy_modal_gain_callback(void* fsm, void* context);
 void dummy_modal_select_callback(void* fsm, void* context, uint8_t option_index);
-void dummy_modal_select_result_text_callback(uint8_t option_index, wchar_t* result_text, size_t result_text_max_length);
+void dummy_modal_select_result_text_callback(uint8_t option_index,
+                                             wchar_t* result_text,
+                                             size_t result_text_max_length);
 
 void fsm_state_playing_on_input(void* fsm, Action* action, int ch) {
     FSM* fsm_ptr = (FSM*)fsm;
@@ -112,7 +114,9 @@ void dummy_modal_gain_callback(void* fsm, void* context) {
     session_state->balance += 1000;
 }
 
-void dummy_modal_select_result_text_callback(uint8_t option_index, wchar_t* result_text, size_t result_text_max_length) {
+void dummy_modal_select_result_text_callback(uint8_t option_index,
+                                             wchar_t* result_text,
+                                             size_t result_text_max_length) {
     switch (option_index) {
         case 0:
             wcsncpy(result_text, L"Gain 1000$", result_text_max_length);

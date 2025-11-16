@@ -56,10 +56,10 @@ void window_add_child(ParkTuiWindow* parent,
                       bool has_border_padding);
 
 void window_set_child(ParkTuiWindow* parent,
-                          Arena* arena,
-                          uint8_t index,
-                          Size size,
-                          Position position,
-                          const wchar_t* title,
-                          uint8_t max_childs,
-                          bool has_border_padding);
+                      Arena* arena,
+                      uint8_t index,
+                      Size size,
+                      Position position,
+                      const wchar_t* title,
+                      uint8_t max_childs,
+                      bool has_border_padding);

@@ -21,7 +21,9 @@ typedef enum {
 typedef void (*ModalConfirmCallback)(void* fsm, void* context);
 
 typedef void (*ModalSelectCallback)(void* fsm, void* context, uint8_t option_index);
-typedef void (*ModalSelectResultTextCallback)(uint8_t option_index, wchar_t* result_text, size_t result_text_max_length);
+typedef void (*ModalSelectResultTextCallback)(uint8_t option_index,
+                                              wchar_t* result_text,
+                                              size_t result_text_max_length);
 
 typedef union {
     struct {
