@@ -34,10 +34,8 @@ LDLIBS ?= -lncursesw
 BUILD_MODE ?= release
 ifeq ($(BUILD_MODE),debug)
     CFLAGS += -DDEBUG -g -O0
-    BUILD_SUFFIX := -debug
 else ifeq ($(BUILD_MODE),release)
     CFLAGS += -DNDEBUG -O2
-    BUILD_SUFFIX :=
 else
     $(error BUILD_MODE must be either 'debug' or 'release')
 endif

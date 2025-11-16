@@ -5,7 +5,6 @@
 #include "lib/ui/layout_utils.h"
 #include "lib/ui/text.h"
 #include <assert.h>
-#include <ncursesw/ncurses.h>
 #include <stdint.h>
 #include <wchar.h>
 
