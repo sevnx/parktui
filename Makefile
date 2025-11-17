@@ -52,6 +52,7 @@ SOURCES := \
 	lib/ui/text.c \
 	lib/time/instant.c \
 	lib/error/unwrap.c \
+	lib/random/random.c \
 	core/game/game.c \
 	core/game/session.c \
 	core/game/parking.c \
@@ -61,6 +62,9 @@ SOURCES := \
 	core/fsm/states/configuring.c \
 	core/fsm/states/playing.c \
 	core/fsm/states/paused.c \
+	core/event/event.c \
+	core/event/list.c \
+	core/event/manager.c \
 	core/config/level.c \
 	core/config/session_config.c \
 	core/config/game_config.c \

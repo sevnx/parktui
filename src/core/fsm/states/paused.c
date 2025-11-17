@@ -36,8 +36,9 @@ void fsm_state_paused_on_exit(void* fsm) {
     dialog_init_empty(&fsm_ptr->dialog_context);
 }
 
-void fsm_state_paused_on_frame(void* fsm) {
+void fsm_state_paused_on_frame(void* fsm, Action* action) {
     (void)fsm;
+    (void)action;
 }
 
 void fsm_state_paused_on_input(void* fsm, Action* action, int ch) {

@@ -43,8 +43,9 @@ void fsm_state_configuring_on_exit(void* fsm) {
     ui_reset_base(fsm_ptr->ui);
 }
 
-void fsm_state_configuring_on_frame(void* fsm) {
+void fsm_state_configuring_on_frame(void* fsm, Action* action) {
     (void)fsm;
+    (void)action;
 }
 
 void fsm_state_configuring_on_input(void* fsm, Action* action, int ch) {

@@ -1,11 +1,11 @@
 #pragma once
 
-#include "core/fsm/modal.h"
+#include "core/fsm/dialog.h"
 #include <stdbool.h>
 
 #define EVENT_TITLE_MAX_LENGTH 64
 #define EVENT_DESCRIPTION_MAX_LENGTH 256
-#define EVENT_OPTIONS_MAX_COUNT MODAL_OPTIONS_MAX_COUNT
+#define EVENT_OPTIONS_MAX_COUNT DIALOG_OPTIONS_MAX_COUNT
 
 /** Describes the outcome of an event */
 typedef enum {
@@ -14,17 +14,17 @@ typedef enum {
 } EventOutcomeKind;
 
 typedef struct {
-    wchar_t choice_text[MODAL_OPTION_MAX_LENGTH + 1];
+    wchar_t choice_text[DIALOG_OPTION_MAX_LENGTH + 1];
     wchar_t result_description[EVENT_DESCRIPTION_MAX_LENGTH];
     SessionStateModifiers modifiers;
 } EventChoice;
 
 typedef union {
     struct {
-        SessionState modifier;
+        SessionStateModifiers modifier;
     } direct;
     struct {
-        EventChoice choices[EVENT_OPTIONS_MAX_COUNT];
+        EventChoice choices[DIALOG_OPTIONS_MAX_COUNT];
         uint8_t choice_count;
     } choice;
 } EventOutcome;
@@ -64,3 +64,5 @@ typedef struct {
 } Event;
 
 void event_init(Event* event, EventDescription* description);
+
+void event_to_dialog_context(Event* event, DialogContext* dialog_context);

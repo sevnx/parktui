@@ -53,16 +53,22 @@ void fsm_state_playing_on_exit(void* fsm) {
     (void)fsm;
 }
 
-void fsm_state_playing_on_frame(void* fsm) {
+void fsm_state_playing_on_frame(void* fsm, Action* action) {
     FSM* fsm_ptr = (FSM*)fsm;
     SessionState* session_state = &fsm_ptr->current_session->session_state;
     assert(session_state != NULL);
     session_state->time++;
     fsm_ptr->ui->needs_refresh = true;
+
+    Event* event = session_try_trigger_event(fsm_ptr->current_session);
+    if (event != NULL) {
+        action->tag = ACTION_TRIGGER_EVENT;
+        action->data.trigger_event.event = event;
+    }
 }
 
 void fsm_state_playing_on_input(void* fsm, Action* action, int ch) {
-    FSM* fsm_ptr = (FSM*)fsm;
+    (void)fsm;
 
     switch (ch) {
         case TERM_ESC_KEY:

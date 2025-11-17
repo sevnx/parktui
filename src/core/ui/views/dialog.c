@@ -238,8 +238,10 @@ void dialog_view_handle_input(void* view_ptr, Action* action, bool* needs_redraw
                       view->fsm, dialog->context, dialog->data.select.selected_option);
                     wchar_t result_text[DIALOG_MESSAGE_MAX_LENGTH + 1];
 
-                    dialog->data.select.on_result_text(
-                      dialog->data.select.selected_option, result_text, DIALOG_MESSAGE_MAX_LENGTH);
+                    dialog->data.select.on_result_text(view->fsm,
+                                                       dialog->data.select.selected_option,
+                                                       result_text,
+                                                       DIALOG_MESSAGE_MAX_LENGTH);
                     dialog_init_confirm(dialog, dialog->title, result_text, NULL, dialog->context);
                     dialog_view_replace_option_view_by_confirm(view);
                     action->tag = ACTION_RELOAD_CURRENT;

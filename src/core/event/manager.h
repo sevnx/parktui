@@ -13,15 +13,14 @@ typedef struct {
     size_t conditional_event_count;
 } EventManager;
 
-void event_manager_init(
-    EventManager* manager,
-    Arena* arena,
+void event_manager_init(EventManager* manager,
+                        Arena* arena,
                         EventDescription* random_events,
                         size_t random_event_count,
                         EventDescription* conditional_events,
                         size_t conditional_event_count);
 
-Event* event_manager_try_trigger_random_event(EventManager* manager);
+Event* event_manager_try_trigger_random(EventManager* manager);
 
-Event* event_manager_try_trigger_conditional_event(EventManager* manager,
-                                                   const SessionState* session_state);
+Event* event_manager_try_trigger_conditional(EventManager* manager,
+                                             const SessionState* session_state);

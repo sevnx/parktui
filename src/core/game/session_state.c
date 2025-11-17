@@ -9,7 +9,8 @@ void session_state_init(SessionState* session_state, SessionConfig session_confi
     session_state->time = 0;
 }
 
-void session_state_apply_modifiers(SessionState* session_state, const SessionStateModifiers* modifiers) {
+void session_state_apply_modifiers(SessionState* session_state,
+                                   const SessionStateModifiers* modifiers) {
     assert(session_state != NULL);
     assert(modifiers != NULL);
 

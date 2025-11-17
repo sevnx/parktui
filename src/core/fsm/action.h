@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/event/event.h"
 #include "core/fsm/states.h"
 
 typedef enum {
@@ -8,6 +9,8 @@ typedef enum {
     ACTION_QUIT,
     /* Transition to a new state */
     ACTION_TRANSITION_TO,
+    /* Trigger an event */
+    ACTION_TRIGGER_EVENT,
     /* Handle a resize event */
     ACTION_HANDLE_RESIZE,
     /* Reload the current view */
@@ -18,6 +21,9 @@ typedef union {
     struct {
         StateKind state;
     } transition_to;
+    struct {
+        Event* event;
+    } trigger_event;
     struct {
         char unused;
     } quit;

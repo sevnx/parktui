@@ -60,16 +60,18 @@ Event* event_manager_try_trigger_random(EventManager* manager) {
     for (size_t i = 0; i < manager->random_event_count; i++) {
         Event* random_event = &manager->random_events[i];
 
-        if (!random_event->triggered) {
+        if (random_event->triggered) {
             continue;
         }
 
         switch (random_event->description->occurrence_kind) {
             case EVENT_OCCURRENCE_UNIQUE:
-                cumulative_probability += random_event->description->occurrence.unique.occurrence_probability;
+                cumulative_probability +=
+                  random_event->description->occurrence.unique.occurrence_probability;
                 break;
             case EVENT_OCCURRENCE_REPEATABLE:
-                cumulative_probability += random_event->description->occurrence.repeatable.occurrence_probability;
+                cumulative_probability +=
+                  random_event->description->occurrence.repeatable.occurrence_probability;
                 break;
             case EVENT_OCCURRENCE_CONDITONAL:
                 assert(false);
@@ -93,14 +95,14 @@ Event* event_manager_try_trigger_random(EventManager* manager) {
 }
 
 Event* event_manager_try_trigger_conditional(EventManager* manager,
-                                                        const SessionState* session_state) {
+                                             const SessionState* session_state) {
     assert(manager != NULL);
     assert(session_state != NULL);
 
     for (size_t i = 0; i < manager->conditional_event_count; i++) {
         Event* conditional_event = &manager->conditional_events[i];
 
-        if (!conditional_event->triggered) {
+        if (conditional_event->triggered) {
             continue;
         }
 

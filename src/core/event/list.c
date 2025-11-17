@@ -2,10 +2,6 @@
 
 #include <assert.h>
 
-bool check_condition_more_than_one_thousand_dollars(const SessionState* session_state) {
-    return session_state->balance >= 1000;
-}
-
 EventDescription RANDOM_EVENTS[] = {
     {
         .title = L"Welcome to the game !",
@@ -26,8 +22,8 @@ EventDescription RANDOM_EVENTS[] = {
         .outcome_kind = EVENT_OUTCOME_DIRECT,
     },
     {
-        .title = L"You are late for work !",
-        .description = L"You are late for work. You can either stay late or leave early.",
+        .title = L"Employees are angry !",
+        .description = L"The employees have become angry with you. Do you want to give them a bonus ?",
         .occurrence = {
             .repeatable = {
                 .occurrence_probability = 0.1,
@@ -38,21 +34,23 @@ EventDescription RANDOM_EVENTS[] = {
             .choice = {
                 .choices = {
                     {
-                        .choice_text = L"Stay late",
-                        .result_description = L"You stayed late and got a bonus. Here is 1000 dollars.",
+                        .choice_text = L"Bonus",
+                        .result_description = L"You gave them a bonus, costing you 1000 dollars. Gain 10\% satisfaction.",
                         .modifiers = {
-                            .balance = 1000.0,
+                            .balance = -1000.0,
+                            .satisfaction = 0.1,
                         },
                     },
                     {
-                        .choice_text = L"Leave early",
-                        .result_description = L"You left early and got a warning. Here is 1000 dollars.",
+                        .choice_text = L"No bonus",
+                        .result_description = L"You did not give them a bonus, their work is now worse and clients are dissatisfied. Lose 10\% satisfaction.",
                         .modifiers = {
-                            .balance = -1000.0,
+                            .balance = 0.0,
+                            .satisfaction = -0.1,
                         },
                     },
                 },
-                .choice_count = 1,
+                .choice_count = 2,
             },
         },
         .outcome_kind = EVENT_OUTCOME_CHOICE,
@@ -61,10 +59,14 @@ EventDescription RANDOM_EVENTS[] = {
 
 const size_t RANDOM_EVENT_COUNT = sizeof(RANDOM_EVENTS) / sizeof(RANDOM_EVENTS[0]);
 
+bool check_condition_more_than_one_thousand_dollars(const SessionState* session_state) {
+    return session_state->balance >= 5000;
+}
+
 EventDescription CONDITIONAL_EVENTS[] = {
     {
-        .title = L"You have more than 1000 dollars, the mayor gives you a bonus !",
-        .description = L"You have more than 1000 dollars, the mayor gives you a bonus. Here is 1000 dollars.",
+        .title = L"The mayor is impressed by your work !",
+        .description = L"You have more than 5000 dollars, the mayor gives you a bonus. Here is 1000 dollars.",
         .occurrence = {
             .conditonal = {
                 .check_condition = check_condition_more_than_one_thousand_dollars,

@@ -13,4 +13,5 @@ typedef struct {
 
 void session_state_init(SessionState* session_state, SessionConfig session_config);
 
-void session_state_apply_modifiers(SessionState* session_state, const SessionStateModifiers* modifiers);
+void session_state_apply_modifiers(SessionState* session_state,
+                                   const SessionStateModifiers* modifiers);
