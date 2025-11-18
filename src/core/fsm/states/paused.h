@@ -1,12 +1,13 @@
 #pragma once
 
 #include "core/fsm/action.h"
+#include "core/fsm/fsm.h"
 #include <stdbool.h>
 
-void fsm_state_paused_on_enter(void* fsm);
+void fsm_state_paused_on_enter(FSM* fsm);
 
-void fsm_state_paused_on_exit(void* fsm);
+void fsm_state_paused_on_exit(FSM* fsm);
 
-void fsm_state_paused_on_frame(void* fsm, Action* action);
+void fsm_state_paused_on_frame(FSM* fsm, Action* action);
 
-void fsm_state_paused_on_input(void* fsm, Action* action, int ch);
+void fsm_state_paused_on_input(FSM* fsm, Action* action, int ch);
