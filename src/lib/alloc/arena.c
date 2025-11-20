@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <sys/mman.h>
 
 Arena* arena_new(size_t capacity) {
@@ -53,6 +54,21 @@ void* arena_alloc(Arena* arena, size_t size) {
     void* ptr = arena->data + arena->size;
     arena->size += size;
     return ptr;
+}
+
+void* arena_realloc(Arena* arena, void* ptr, size_t old_size, size_t new_size) {
+    // If the pointer is the last allocation, we can resize in place.
+    if (ptr == arena->data + arena->size) {
+        arena->size += new_size - old_size;
+        return ptr;
+    }
+
+    void* new_ptr = arena_alloc(arena, new_size);
+    if (new_ptr == NULL) {
+        return NULL;
+    }
+    memcpy(new_ptr, ptr, old_size);
+    return new_ptr;
 }
 
 ArenaSnapshotSize arena_snapshot(const Arena* arena) {

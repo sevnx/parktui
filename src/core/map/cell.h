@@ -19,6 +19,7 @@ typedef union {
     } wall;
     struct {
         Direction direction;
+        bool occupied;
     } road;
     struct {
         ParkingSlot* parking_slot;
@@ -44,3 +45,18 @@ typedef struct Cell {
     CellType type;
     CellData data;
 } Cell;
+
+typedef struct {
+    Cell* from;
+    Cell* to;
+} CellPair;
+
+bool cell_equals(Cell* cell1, Cell* cell2);
+
+bool cell_can_move_from_to(Cell* from, Cell* to);
+
+bool can_move_from_cardinal_to_cardinal(CardinalDirection from, CardinalDirection to);
+
+bool can_move_from_cardinal_to_direction(CardinalDirection from, Direction to);
+
+bool is_cell_type_traversable(CellType type);

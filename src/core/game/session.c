@@ -2,6 +2,7 @@
 #include "core/config/session_config.h"
 #include "core/event/list.h"
 #include "core/fsm/dialog.h"
+#include "core/game/vehicle/manager.h"
 #include <assert.h>
 
 // TODO : place this in configuration
@@ -23,6 +24,8 @@ void session_init(Session* session, Arena* arena, SessionConfig session_config) 
                        CONDITIONAL_EVENTS,
                        CONDITIONAL_EVENT_COUNT,
                        session_config.random_event_occurrence_probability);
+    vehicle_manager_init(&session->vehicle_manager, arena);
+    vehicle_manager_load_models(&session->vehicle_manager);
     session->arena = arena;
 }
 
@@ -47,6 +50,8 @@ Event* session_try_trigger_event(Session* session) {
 
 void session_cleanup(Session* session) {
     assert(session != NULL);
+
+    vehicle_manager_cleanup(&session->vehicle_manager);
 
     arena_clear(session->arena);
 }

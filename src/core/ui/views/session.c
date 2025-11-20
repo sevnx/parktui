@@ -46,15 +46,23 @@ wchar_t* get_hud_window_value(Arena* arena,
 
 // Draw functions (Static elements)
 void game_view_draw_hud_windows(const SessionView* view);
-void game_view_draw_map(const SessionView* view);
+void game_view_draw_map(SessionView* view);
 void game_view_draw_status_bar(Arena* frame, const SessionView* view);
 
 // Update functions (Dynamic elements)
 void game_view_update_hud_content(Arena* frame, const SessionView* view);
+void game_view_refresh_vehicles(SessionView* view);
+void game_view_refresh_occupancy(SessionView* view);
+void game_view_refresh_status_bar(Arena* frame, const SessionView* view);
 
-void session_view_init_data(SessionView* view, HUDData* hud_data, Map* map) {
+void session_view_init_data(SessionView* view,
+                            VehicleManager* vehicle_manager,
+                            HUDData* hud_data,
+                            Map* map) {
+    view->vehicle_manager = vehicle_manager;
     view->hud_data = hud_data;
     view->map = map;
+    view->mode = SESSION_VIEW_MODE_VEHICLES;
 }
 
 void session_view_init_windows(void* view_ptr, Arena* arena, Size size) {
@@ -108,24 +116,41 @@ void session_view_cleanup_windows(void* view_ptr) {
 }
 
 void session_view_draw(void* view_ptr, Arena* frame) {
-    const SessionView* view = (const SessionView*)view_ptr;
+    SessionView* view = (SessionView*)view_ptr;
 
     game_view_draw_hud_windows(view);
-    game_view_draw_map(view);
     game_view_draw_status_bar(frame, view);
 }
 
 void session_view_refresh(void* view_ptr, Arena* frame) {
-    const SessionView* view = (const SessionView*)view_ptr;
+    SessionView* view = (SessionView*)view_ptr;
 
     game_view_update_hud_content(frame, view);
+    game_view_draw_map(view);
+    game_view_refresh_status_bar(frame, view);
+    switch (view->mode) {
+        case SESSION_VIEW_MODE_OCCUPANCY:
+            game_view_refresh_occupancy(view);
+            break;
+        case SESSION_VIEW_MODE_VEHICLES:
+            game_view_refresh_vehicles(view);
+            break;
+    }
 }
 
 void session_view_handle_input(void* view_ptr, Action* action, bool* needs_redraw, int ch) {
-    (void)view_ptr;
+    SessionView* view = (SessionView*)view_ptr;
     (void)action;
-    (void)needs_redraw;
-    (void)ch;
+
+    switch (ch) {
+        case 'v':
+        case 'V':
+            view->mode = NEXT_VIEW_MODE(view->mode);
+            *needs_redraw = true;
+            break;
+        default:
+            break;
+    }
 }
 
 void game_view_draw_hud_windows(const SessionView* view) {
@@ -134,7 +159,7 @@ void game_view_draw_hud_windows(const SessionView* view) {
     }
 }
 
-void game_view_draw_map(const SessionView* view) {
+void game_view_draw_map(SessionView* view) {
     for (uint16_t x = 0; x < view->map->size.height; x++) {
         for (uint16_t y = 0; y < view->map->size.width; y++) {
             Cell* cell = &view->map->cells[x][y];
@@ -147,6 +172,11 @@ void game_view_draw_map(const SessionView* view) {
                     break;
 
                 case ROAD:
+                    if (view->mode == SESSION_VIEW_MODE_OCCUPANCY && cell->data.road.occupied) {
+                        ch = L'█';
+                        color = TERM_COLOR_RED;
+                        break;
+                    }
                     switch (cell->data.road.direction) {
                         case NORTH:
                             ch = L'⇧';
@@ -173,20 +203,64 @@ void game_view_draw_map(const SessionView* view) {
                     break;
 
                 case PARKING_SLOT:
-                    ch = L'⁞';
+                    switch (view->mode) {
+                        case SESSION_VIEW_MODE_VEHICLES:
+                            ch = L'⁞';
+                            break;
+                        case SESSION_VIEW_MODE_OCCUPANCY:
+                            color = TERM_COLOR_RED;
+                            if (cell->data.parking_slot.parking_slot->slot.occupied) {
+                                ch = L'█';
+                            } else {
+                                ch = L' ';
+                            }
+                            break;
+                        default:
+                            assert(false);
+                            break;
+                    }
                     break;
 
                 case PARKING_SLOT_INDICATOR:
                     ch = L'░';
-                    if (cell->data.indicator.indicator->slot.occupied)
+                    if (cell->data.indicator.indicator->slot.occupied) {
                         color = TERM_COLOR_RED;
-                    else
+                    } else {
                         color = TERM_COLOR_GREEN;
+                    }
                     break;
 
                 case ENTRY:
+                    ch = L'⁙';
+                    switch (view->mode) {
+                        case SESSION_VIEW_MODE_OCCUPANCY:
+                            if (cell->data.entry.entry->slot.occupied) {
+                                ch = L'█';
+                                color = TERM_COLOR_RED;
+                            }
+                            break;
+                        case SESSION_VIEW_MODE_VEHICLES:
+                            ch = L'⁙';
+                            break;
+                        default:
+                            assert(false);
+                    }
+
                 case EXIT:
                     ch = L'⁙';
+                    switch (view->mode) {
+                        case SESSION_VIEW_MODE_OCCUPANCY:
+                            if (cell->data.exit.exit->slot.occupied) {
+                                ch = L'█';
+                                color = TERM_COLOR_RED;
+                            }
+                            break;
+                        case SESSION_VIEW_MODE_VEHICLES:
+                            ch = L'⁙';
+                            break;
+                        default:
+                            assert(false);
+                    }
                     break;
 
                 case BARRIER:
@@ -209,11 +283,26 @@ void game_view_draw_map(const SessionView* view) {
 }
 
 void game_view_draw_status_bar(Arena* frame, const SessionView* view) {
+    (void)frame;
     window_draw_border(&view->status_bar, (BorderConfig){ .color = TERM_COLOR_WHITE });
+}
+
+void game_view_refresh_status_bar(Arena* frame, const SessionView* view) {
+    werase(view->status_bar.content_win.win);
+    (void)frame;
     TextConfig text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
                                            .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
                                            .absolute = { .x = 0, .y = 0 } };
-    text_draw(frame, &view->status_bar, &text_config, L"Status");
+    if (view->vehicle_manager->manual_vehicle_control) {
+        text_draw(frame,
+                  &view->status_bar,
+                  &text_config,
+                  L"'s' - TOGGLE OFF MANUAL | 'n' - NEXT VEHICLE | 'c' - SPAWN VEHICLE | '↑ / ← / "
+                  L"→' - MOVE VEHICLE");
+    } else {
+        text_draw(
+          frame, &view->status_bar, &text_config, L"'s' - TOGGLE ON MANUAL | 'c' - SPAWN VEHICLE");
+    }
 }
 
 void game_view_update_hud_content(Arena* frame, const SessionView* view) {
@@ -227,6 +316,140 @@ void game_view_update_hud_content(Arena* frame, const SessionView* view) {
           frame, (HUDWindowKind)i, view->hud_data, window->content_win.size.width);
         text_draw(frame, window, &text_config, L"%ls", value);
     }
+}
+
+void game_view_draw_vehicle(ParkTuiInnerWindow* window, Vehicle* vehicle, TermColor color) {
+    WINDOW* win = window->win;
+    Size size = vehicle_get_size(vehicle);
+    wchar_t** repr = vehicle->model->representations[vehicle->facing];
+    PositionLine front = vehicle->front;
+
+    if (color == TERM_COLOR_TRANSPARENT) {
+        color = (TermColor)vehicle->color;
+    }
+    UNWRAP_RESULT(wattron(win, COLOR_PAIR(color)));
+
+    switch (vehicle->facing) {
+        case CARDINAL_DIRECTION_NORTH:
+            // Front is top edge (horizontal line), vehicle extends downward (+x)
+            // Find the leftmost point (min y) on the front line
+            {
+                uint16_t front_x = front.start.x;
+                uint16_t front_y_min = front.start.y < front.end.y ? front.start.y : front.end.y;
+                for (int row = 0; row < size.height; row++) {
+                    for (int col = 0; col < size.width; col++) {
+                        wchar_t ch = repr[row][col];
+                        int screen_x = front_x + row;
+                        int screen_y = front_y_min + col;
+                        mvwaddnwstr(win, screen_x, screen_y, &ch, 1);
+                    }
+                }
+            }
+            break;
+
+        case CARDINAL_DIRECTION_SOUTH:
+            // Front is bottom edge (horizontal line), vehicle extends upward (-x)
+            // Find the leftmost point (min y) on the front line
+            {
+                uint16_t front_x = front.start.x;
+                uint16_t front_y_min = front.start.y < front.end.y ? front.start.y : front.end.y;
+                for (int row = 0; row < size.height; row++) {
+                    for (int col = 0; col < size.width; col++) {
+                        wchar_t ch = repr[row][col];
+                        int screen_x = front_x - (size.height - 1 - row);
+                        int screen_y = front_y_min + col;
+                        mvwaddnwstr(win, screen_x, screen_y, &ch, 1);
+                    }
+                }
+            }
+            break;
+
+        case CARDINAL_DIRECTION_EAST:
+            // Front is right edge (vertical line), vehicle extends leftward (-y)
+            // Find the topmost point (min x) on the front line
+            {
+                uint16_t front_y = front.start.y;
+                uint16_t front_x_min = front.start.x < front.end.x ? front.start.x : front.end.x;
+                for (int row = 0; row < size.height; row++) {
+                    for (int col = 0; col < size.width; col++) {
+                        wchar_t ch = repr[row][col];
+                        int screen_x = front_x_min + row;
+                        int screen_y = front_y - (size.width - 1 - col);
+                        mvwaddnwstr(win, screen_x, screen_y, &ch, 1);
+                    }
+                }
+            }
+            break;
+
+        case CARDINAL_DIRECTION_WEST:
+            // Front is left edge (vertical line), vehicle extends rightward (+y)
+            // Find the topmost point (min x) on the front line
+            {
+                uint16_t front_y = front.start.y;
+                uint16_t front_x_min = front.start.x < front.end.x ? front.start.x : front.end.x;
+                for (int row = 0; row < size.height; row++) {
+                    for (int col = 0; col < size.width; col++) {
+                        wchar_t ch = repr[row][col];
+                        int screen_x = front_x_min + row;
+                        int screen_y = front_y + col;
+                        mvwaddnwstr(win, screen_x, screen_y, &ch, 1);
+                    }
+                }
+            }
+            break;
+
+        default:
+            assert(false);
+            break;
+    }
+
+    UNWRAP_RESULT(wattroff(win, COLOR_PAIR(vehicle->color)));
+}
+
+void game_view_refresh_vehicles(SessionView* view) {
+    if (view->vehicle_manager == NULL) {
+        return;
+    }
+
+    Vehicle* vehicle = view->vehicle_manager->active_head;
+    while (vehicle != NULL) {
+        game_view_draw_vehicle(&view->middle.content_win, vehicle, TERM_COLOR_TRANSPARENT);
+        vehicle = vehicle->next;
+    }
+
+    if (view->vehicle_manager->manual_vehicle_control) {
+        Vehicle* manual_vehicle = view->vehicle_manager->manual_vehicle;
+        if (manual_vehicle != NULL) {
+            game_view_draw_vehicle(&view->middle.content_win, manual_vehicle, TERM_COLOR_BLACK);
+        }
+    }
+
+    UNWRAP_RESULT(wnoutrefresh(view->middle.content_win.win));
+}
+
+void game_view_refresh_occupancy(SessionView* view) {
+    wchar_t block = L'█';
+    TermColor color = TERM_COLOR_RED;
+
+    // Iterate through all map cells to find parking slots
+    for (uint16_t x = 0; x < view->map->size.height; x++) {
+        for (uint16_t y = 0; y < view->map->size.width; y++) {
+            Cell* cell = &view->map->cells[x][y];
+
+            // Check if this is a parking slot cell
+            if (cell->type == PARKING_SLOT) {
+                ParkingSlot* slot = cell->data.parking_slot.parking_slot;
+                if (slot != NULL && slot->slot.occupied) {
+                    // Draw red block on this occupied parking slot position
+                    UNWRAP_RESULT(wattron(view->middle.content_win.win, COLOR_PAIR(color)));
+                    UNWRAP_RESULT(mvwaddnwstr(view->middle.content_win.win, x, y, &block, 1));
+                    UNWRAP_RESULT(wattroff(view->middle.content_win.win, COLOR_PAIR(color)));
+                }
+            }
+        }
+    }
+
+    UNWRAP_RESULT(wnoutrefresh(view->middle.content_win.win));
 }
 
 wchar_t* get_hud_window_value(Arena* arena,

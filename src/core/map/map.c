@@ -4,7 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-void load_map(Map* map, const char* file_path, Arena* arena) {
+void map_load(Map* map, const char* file_path, Arena* arena) {
     FILE* file = fopen(file_path, "r");
 
     if (!file) {
@@ -75,6 +75,7 @@ void load_map(Map* map, const char* file_path, Arena* arena) {
                 break;
             case 0xE2: { // Start of UTF-8 arrows (3 bytes)
                 cell->type = ROAD;
+                cell->data.road.occupied = false;
 
                 // UTF-8 encoding of arrows : 0xE2 0x86 0x9X
                 if (fgetc(file) == 0x86) {
@@ -111,4 +112,14 @@ void load_map(Map* map, const char* file_path, Arena* arena) {
         y++;
     }
     fclose(file);
+}
+
+bool map_is_position_valid(Map* map, Position position) {
+    return position.x >= 0 && position.y >= 0 && position.y < map->size.width &&
+           position.x < map->size.height;
+}
+
+bool map_is_position_line_valid(Map* map, PositionLine position_line) {
+    return map_is_position_valid(map, position_line.start) &&
+           map_is_position_valid(map, position_line.end);
 }

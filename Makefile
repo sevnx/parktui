@@ -57,6 +57,8 @@ SOURCES := \
 	core/game/session.c \
 	core/game/parking.c \
 	core/game/session_state.c \
+	core/game/vehicle/vehicle.c \
+	core/game/vehicle/manager.c \
 	core/fsm/fsm.c \
 	core/fsm/dialog.c \
 	core/fsm/states/configuring.c \
@@ -78,6 +80,8 @@ SOURCES := \
 	core/ui/views/dialog.c \
 	core/ui/components/menu_select.c \
 	core/map/map.c \
+	core/map/cell.c \
+	core/map/slot.c \
 	core/utils/scratch_arena.c \
 
 SOURCES := $(addprefix ${SRC_DIR}/,${SOURCES})

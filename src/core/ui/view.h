@@ -8,7 +8,7 @@
 #include <stdbool.h>
 
 #define SCREEN_WIDTH 139
-#define SCREEN_HEIGHT 45
+#define SCREEN_HEIGHT 47
 #define SCREEN_SIZE                                                                                \
     (Size) {                                                                                       \
         .width = SCREEN_WIDTH, .height = SCREEN_HEIGHT                                             \

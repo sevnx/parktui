@@ -4,6 +4,8 @@
 #include "core/fsm/fsm.h"
 #include "core/fsm/states.h"
 #include "core/game/session.h"
+#include "core/game/vehicle/manager.h"
+#include "core/game/vehicle/vehicle.h"
 #include "core/ui/ui_handler.h"
 #include "core/ui/views/session.h"
 #include "lib/logger/logger.h"
@@ -57,7 +59,10 @@ void fsm_state_playing_on_frame(FSM* fsm, Action* action) {
     session_state->time++;
     fsm->ui->needs_refresh = true;
 
-    Event* event = session_try_trigger_event(fsm->current_session);
+    vehicle_manager_tick(&fsm_ptr->current_session->vehicle_manager,
+                         &fsm_ptr->current_session->parking);
+
+    Event* event = session_try_trigger_event(fsm_ptr->current_session);
     if (event != NULL) {
         action->tag = ACTION_TRIGGER_EVENT;
         action->data.trigger_event.event = event;
@@ -70,6 +75,32 @@ void fsm_state_playing_on_input(FSM* fsm, Action* action, int ch) {
         case TERM_ESC_KEY:
             action->tag = ACTION_TRANSITION_TO;
             action->data.transition_to.state = STATE_PAUSE;
+            break;
+        case 'c':
+            vehicle_manager_spawn_vehicle(
+              &session->vehicle_manager, &session->parking, VEHICLE_TYPE_CAR);
+            break;
+        case 's':
+            vehicle_manager_toggle_manual_vehicle_control(&session->vehicle_manager);
+            break;
+        case 'n':
+            vehicle_manager_manual_next(&session->vehicle_manager);
+            break;
+        case KEY_LEFT:
+            vehicle_manager_manual_turn(
+              &session->vehicle_manager, &session->parking.map, TURN_LEFT);
+            break;
+        case KEY_RIGHT:
+            vehicle_manager_manual_turn(
+              &session->vehicle_manager, &session->parking.map, TURN_RIGHT);
+            break;
+        case KEY_UP:
+            vehicle_manager_manual_advance(
+              &session->vehicle_manager, &session->parking.map, MOVEMENT_FORWARD);
+            break;
+        case KEY_DOWN:
+            vehicle_manager_manual_advance(
+              &session->vehicle_manager, &session->parking.map, MOVEMENT_REVERSE);
             break;
         default:
             break;

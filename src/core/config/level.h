@@ -12,4 +12,6 @@ typedef enum : int8_t {
 
 #define MAX_LEVEL LEVEL_DEATH_SENTENCE
 
+#define LEVEL_COUNT (LEVEL_DEATH_SENTENCE + 1)
+
 const wchar_t* level_to_string(Level level);

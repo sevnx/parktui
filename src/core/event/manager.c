@@ -63,7 +63,7 @@ Event* event_manager_try_trigger_random(EventManager* manager) {
     }
 
     // Which event to trigger
-    uint16_t random_multiplier = random_1_to_n(manager->total_random_event_multiplier);
+    uint16_t random_multiplier = random_0_to_n(manager->total_random_event_multiplier) + 1;
     for (size_t i = 0; i < manager->random_event_count; i++) {
         Event* random_event = &manager->random_events[i];
 
