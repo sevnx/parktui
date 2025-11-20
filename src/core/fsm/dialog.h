@@ -22,8 +22,8 @@ typedef void (*DialogConfirmCallback)(void* fsm, void* context);
 
 typedef void (*DialogSelectCallback)(void* fsm, void* context, uint8_t option_index);
 typedef void (*DialogSelectResultTextCallback)(uint8_t option_index,
-                                              wchar_t* result_text,
-                                              size_t result_text_max_length);
+                                               wchar_t* result_text,
+                                               size_t result_text_max_length);
 
 typedef union {
     struct {
@@ -53,17 +53,16 @@ typedef struct {
 void dialog_init_empty(DialogContext* dialog);
 
 void dialog_init_confirm(DialogContext* dialog,
-                        const wchar_t* title,
-                        const wchar_t* message,
-                        DialogConfirmCallback on_confirm,
-                        void* context);
+                         const wchar_t* title,
+                         const wchar_t* message,
+                         DialogConfirmCallback on_confirm,
+                         void* context);
 
 void dialog_init_select(DialogContext* dialog,
-                       const wchar_t* title,
-                       const wchar_t* message,
-                       wchar_t* options[],
-                       uint8_t option_count,
-                       DialogSelectCallback on_select,
-                       DialogSelectResultTextCallback on_result_text,
-                       void* context);
-
+                        const wchar_t* title,
+                        const wchar_t* message,
+                        wchar_t* options[],
+                        uint8_t option_count,
+                        DialogSelectCallback on_select,
+                        DialogSelectResultTextCallback on_result_text,
+                        void* context);

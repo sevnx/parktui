@@ -1,7 +1,7 @@
 #include "playing.h"
 #include "core/fsm/action.h"
-#include "core/fsm/fsm.h"
 #include "core/fsm/dialog.h"
+#include "core/fsm/fsm.h"
 #include "core/fsm/states.h"
 #include "core/game/session.h"
 #include "core/ui/ui_handler.h"
@@ -65,8 +65,8 @@ void fsm_state_playing_on_frame(void* fsm) {
 void dummy_dialog_gain_callback(void* fsm, void* context);
 void dummy_dialog_select_callback(void* fsm, void* context, uint8_t option_index);
 void dummy_dialog_select_result_text_callback(uint8_t option_index,
-                                             wchar_t* result_text,
-                                             size_t result_text_max_length);
+                                              wchar_t* result_text,
+                                              size_t result_text_max_length);
 
 void fsm_state_playing_on_input(void* fsm, Action* action, int ch) {
     FSM* fsm_ptr = (FSM*)fsm;
@@ -74,10 +74,10 @@ void fsm_state_playing_on_input(void* fsm, Action* action, int ch) {
     switch (ch) {
         case '1':
             dialog_init_confirm(&fsm_ptr->dialog_context,
-                               L"Confirm",
-                               L"You have gained 1000$",
-                               dummy_dialog_gain_callback,
-                               NULL);
+                                L"Confirm",
+                                L"You have gained 1000$",
+                                dummy_dialog_gain_callback,
+                                NULL);
 
             action->tag = ACTION_TRANSITION_TO;
             action->data.transition_to.state = STATE_PAUSE;
@@ -115,8 +115,8 @@ void dummy_dialog_gain_callback(void* fsm, void* context) {
 }
 
 void dummy_dialog_select_result_text_callback(uint8_t option_index,
-                                             wchar_t* result_text,
-                                             size_t result_text_max_length) {
+                                              wchar_t* result_text,
+                                              size_t result_text_max_length) {
     switch (option_index) {
         case 0:
             wcsncpy(result_text, L"Gain 1000$", result_text_max_length);

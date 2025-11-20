@@ -1,7 +1,7 @@
 #include "ui_handler.h"
 #include "core/ui/view_list.h"
-#include "core/ui/views/error.h"
 #include "core/ui/views/dialog.h"
+#include "core/ui/views/error.h"
 #include "core/ui/views/pause.h"
 #include "core/ui/views/session.h"
 #include "core/ui/views/welcome.h"

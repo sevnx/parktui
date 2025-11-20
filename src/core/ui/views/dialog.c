@@ -38,9 +38,9 @@ void dialog_view_replace_option_view_by_confirm(DialogView* view) {
 }
 
 void dialog_view_init_data(DialogView* view,
-                          FSM* fsm,
-                          SessionState* session_state,
-                          DialogContext* dialog_context) {
+                           FSM* fsm,
+                           SessionState* session_state,
+                           DialogContext* dialog_context) {
     assert(view != NULL);
     assert(dialog_context != NULL);
     assert(session_state != NULL);
@@ -270,4 +270,3 @@ void dialog_view_handle_input(void* view_ptr, Action* action, bool* needs_redraw
             assert(false);
     }
 }
-

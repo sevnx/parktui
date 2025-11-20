@@ -12,10 +12,10 @@ void dialog_init_empty(DialogContext* dialog) {
 }
 
 void dialog_init_confirm(DialogContext* dialog,
-                        const wchar_t* title,
-                        const wchar_t* message,
-                        DialogConfirmCallback on_confirm,
-                        void* context) {
+                         const wchar_t* title,
+                         const wchar_t* message,
+                         DialogConfirmCallback on_confirm,
+                         void* context) {
     assert(dialog != NULL);
     assert(title != NULL);
     assert(message != NULL);
@@ -31,13 +31,13 @@ void dialog_init_confirm(DialogContext* dialog,
 }
 
 void dialog_init_select(DialogContext* dialog,
-                       const wchar_t* title,
-                       const wchar_t* message,
-                       wchar_t* options[],
-                       uint8_t option_count,
-                       DialogSelectCallback on_select,
-                       DialogSelectResultTextCallback on_result_text,
-                       void* context) {
+                        const wchar_t* title,
+                        const wchar_t* message,
+                        wchar_t* options[],
+                        uint8_t option_count,
+                        DialogSelectCallback on_select,
+                        DialogSelectResultTextCallback on_result_text,
+                        void* context) {
     assert(dialog != NULL);
     assert(title != NULL);
     assert(message != NULL);
@@ -57,4 +57,3 @@ void dialog_init_select(DialogContext* dialog,
         wcsncpy(dialog->options[i], options[i], DIALOG_OPTION_MAX_LENGTH);
     }
 }
-
