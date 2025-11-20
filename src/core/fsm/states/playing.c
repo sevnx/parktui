@@ -1,7 +1,7 @@
 #include "playing.h"
 #include "core/fsm/action.h"
 #include "core/fsm/fsm.h"
-#include "core/fsm/modal.h"
+#include "core/fsm/dialog.h"
 #include "core/fsm/states.h"
 #include "core/game/session.h"
 #include "core/ui/ui_handler.h"
@@ -62,9 +62,9 @@ void fsm_state_playing_on_frame(void* fsm) {
 }
 
 // TODO : Remove these once events are implemented
-void dummy_modal_gain_callback(void* fsm, void* context);
-void dummy_modal_select_callback(void* fsm, void* context, uint8_t option_index);
-void dummy_modal_select_result_text_callback(uint8_t option_index,
+void dummy_dialog_gain_callback(void* fsm, void* context);
+void dummy_dialog_select_callback(void* fsm, void* context, uint8_t option_index);
+void dummy_dialog_select_result_text_callback(uint8_t option_index,
                                              wchar_t* result_text,
                                              size_t result_text_max_length);
 
@@ -73,24 +73,24 @@ void fsm_state_playing_on_input(void* fsm, Action* action, int ch) {
 
     switch (ch) {
         case '1':
-            modal_init_confirm(&fsm_ptr->modal_context,
+            dialog_init_confirm(&fsm_ptr->dialog_context,
                                L"Confirm",
                                L"You have gained 1000$",
-                               dummy_modal_gain_callback,
+                               dummy_dialog_gain_callback,
                                NULL);
 
             action->tag = ACTION_TRANSITION_TO;
             action->data.transition_to.state = STATE_PAUSE;
             break;
         case '2':
-            modal_init_select(
-              &fsm_ptr->modal_context,
+            dialog_init_select(
+              &fsm_ptr->dialog_context,
               L"Confirm",
               L"Pick an option",
               (wchar_t*[]){ L"Gain 1000$", L"Lose 1000$", L"Gain 2000$", L"Lose 2000$" },
               4,
-              dummy_modal_select_callback,
-              dummy_modal_select_result_text_callback,
+              dummy_dialog_select_callback,
+              dummy_dialog_select_result_text_callback,
               NULL);
 
             action->tag = ACTION_TRANSITION_TO;
@@ -107,14 +107,14 @@ void fsm_state_playing_on_input(void* fsm, Action* action, int ch) {
 
 // TODO : Remove these once events are implemented
 
-void dummy_modal_gain_callback(void* fsm, void* context) {
+void dummy_dialog_gain_callback(void* fsm, void* context) {
     (void)context;
     FSM* fsm_ptr = (FSM*)fsm;
     SessionState* session_state = &fsm_ptr->current_session->session_state;
     session_state->balance += 1000;
 }
 
-void dummy_modal_select_result_text_callback(uint8_t option_index,
+void dummy_dialog_select_result_text_callback(uint8_t option_index,
                                              wchar_t* result_text,
                                              size_t result_text_max_length) {
     switch (option_index) {
@@ -135,7 +135,7 @@ void dummy_modal_select_result_text_callback(uint8_t option_index,
     }
 }
 
-void dummy_modal_select_callback(void* fsm, void* context, uint8_t option_index) {
+void dummy_dialog_select_callback(void* fsm, void* context, uint8_t option_index) {
     (void)context;
     FSM* fsm_ptr = (FSM*)fsm;
     SessionState* session_state = &fsm_ptr->current_session->session_state;

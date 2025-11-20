@@ -1,7 +1,7 @@
 #pragma once
 
 #include "core/config/session_config.h"
-#include "core/fsm/modal.h"
+#include "core/fsm/dialog.h"
 #include "parking.h"
 
 typedef struct {

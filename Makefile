@@ -57,7 +57,7 @@ SOURCES := \
 	core/game/parking.c \
 	core/game/session_state.c \
 	core/fsm/fsm.c \
-	core/fsm/modal.c \
+	core/fsm/dialog.c \
 	core/fsm/states/configuring.c \
 	core/fsm/states/playing.c \
 	core/fsm/states/paused.c \
@@ -71,7 +71,7 @@ SOURCES := \
 	core/ui/views/session.c \
 	core/ui/views/error.c \
 	core/ui/views/pause.c \
-	core/ui/views/modal.c \
+	core/ui/views/dialog.c \
 	core/ui/components/menu_select.c \
 	core/map/map.c \
 	core/utils/scratch_arena.c \

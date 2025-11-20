@@ -42,7 +42,7 @@ void fsm_init(FSM* fsm, GameArenas* game_memory, UIHandler* ui_handler, StateKin
     fsm->status = FSM_LOOP_QUIT;
     fsm->current_state = STATE_NONE;
     fsm->current_session = NULL;
-    modal_init_empty(&fsm->modal_context);
+    dialog_init_empty(&fsm->dialog_context);
     fsm_transition_to(fsm, initial_state);
 }
 

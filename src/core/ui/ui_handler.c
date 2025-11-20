@@ -1,7 +1,7 @@
 #include "ui_handler.h"
 #include "core/ui/view_list.h"
 #include "core/ui/views/error.h"
-#include "core/ui/views/modal.h"
+#include "core/ui/views/dialog.h"
 #include "core/ui/views/pause.h"
 #include "core/ui/views/session.h"
 #include "core/ui/views/welcome.h"
@@ -34,12 +34,12 @@ static const ViewCallbacks view_callbacks[] = {
         .view_refresh = welcome_view_refresh,
         .view_handle_input = welcome_view_handle_input,
     },
-    [SCREEN_MODAL] = {
-        .view_cleanup_windows = modal_view_cleanup_windows,
-        .view_init_windows = modal_view_init_windows,
-        .view_draw = modal_view_draw,
-        .view_refresh = modal_view_refresh,
-        .view_handle_input = modal_view_handle_input,
+    [SCREEN_DIALOG] = {
+        .view_cleanup_windows = dialog_view_cleanup_windows,
+        .view_init_windows = dialog_view_init_windows,
+        .view_draw = dialog_view_draw,
+        .view_refresh = dialog_view_refresh,
+        .view_handle_input = dialog_view_handle_input,
     },
     [SCREEN_ERROR] = {
         .view_cleanup_windows = error_view_cleanup_windows,
