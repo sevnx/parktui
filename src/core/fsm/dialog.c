@@ -8,7 +8,6 @@ void dialog_init_empty(DialogContext* dialog) {
     assert(dialog != NULL);
 
     dialog->kind = DIALOG_KIND_EMPTY;
-    dialog->data.empty.unused = 0;
     dialog->context = NULL;
 }
 
@@ -43,7 +42,7 @@ void dialog_init_select(DialogContext* dialog,
     assert(title != NULL);
     assert(message != NULL);
     assert(options != NULL);
-    assert(option_count > 0);
+    assert(option_count > 1);
     assert(on_select != NULL);
 
     dialog->context = context;

@@ -62,8 +62,10 @@ void dialog_view_init_windows(void* view_ptr, Arena* arena, Size size) {
     // Title + Message + Options
     const uint16_t INNER_WINDOWS_COUNT = 3;
 
+    // Aspect ratios
     const uint16_t DIALOG_WIDTH = SCREEN_SIZE.width * 3 / 4;
-    const uint16_t DIALOG_HEIGHT = SCREEN_SIZE.height / 3 * 2;
+    const uint16_t DIALOG_HEIGHT = SCREEN_SIZE.height * 2 / 3;
+
     window_init(&view->dialog,
                 arena,
                 (Size){ .width = DIALOG_WIDTH, .height = DIALOG_HEIGHT },
