@@ -11,7 +11,6 @@ typedef struct {
     SessionState* session_state;
     ModalContext* modal_context;
     int8_t previous_option;
-    void* context;
 } ModalView;
 
 void modal_view_init_data(ModalView* view,
