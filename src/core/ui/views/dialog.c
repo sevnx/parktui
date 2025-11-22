@@ -150,7 +150,7 @@ void dialog_view_draw(void* view_ptr, Arena* frame) {
             }
             break;
         case DIALOG_KIND_CONFIRM:
-            window_draw_border(view->dialog.childs[DIALOG_WINDOW_OPTIONS],
+            window_draw_border(view->dialog.childs[DIALOG_WINDOW_OPTIONS]->childs[0],
                                (BorderConfig){ .color = TERM_COLOR_WHITE });
             text_draw(
               frame, view->dialog.childs[DIALOG_WINDOW_OPTIONS], &text_config, L"ENTER - Confirm");
