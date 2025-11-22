@@ -16,27 +16,6 @@ typedef enum {
 
 #define PREVIOUS_OPTION_NONE -1
 
-void dialog_view_replace_option_view_by_confirm(DialogView* view) {
-    assert(view != NULL);
-
-    ParkTuiWindow* options_window = view->dialog.childs[DIALOG_WINDOW_OPTIONS];
-
-    // Destroy old windows
-    for (int i = 0; i < options_window->nb_child; i++) {
-        window_destroy(options_window->childs[i]);
-    }
-
-    // Replace by new window
-    window_set_child(options_window,
-                     NULL,
-                     0,
-                     options_window->outer_win.size,
-                     (Position){ .x = 0, .y = 0 },
-                     L"",
-                     0,
-                     options_window->has_border_padding);
-}
-
 void dialog_view_init_data(DialogView* view,
                            FSM* fsm,
                            SessionState* session_state,
@@ -110,14 +89,21 @@ void dialog_view_init_windows(void* view_ptr, Arena* arena, Size size) {
                      false);
 
     const uint16_t OPTION_WIDTH = INNER_WINDOWS_WIDTH / view->dialog_context->option_count;
+    uint16_t option_remainder = INNER_WINDOWS_WIDTH % view->dialog_context->option_count;
+    uint16_t total_x_offset = 0;
     for (uint16_t i = 0; i < view->dialog_context->option_count; i++) {
+        uint16_t option_i_width = OPTION_WIDTH + (option_remainder > 0 ? 1 : 0);
+        if (option_remainder > 0) {
+            option_remainder--;
+        }
         window_add_child(view->dialog.childs[DIALOG_WINDOW_OPTIONS],
                          arena,
-                         (Size){ .width = OPTION_WIDTH, .height = OPTIONS_HEIGHT },
-                         (Position){ .x = i * OPTION_WIDTH, .y = 0 },
+                         (Size){ .width = option_i_width, .height = OPTIONS_HEIGHT },
+                         (Position){ .x = total_x_offset, .y = 0 },
                          L"",
                          0,
                          true);
+        total_x_offset += option_i_width;
     }
 }
 
@@ -153,18 +139,47 @@ void dialog_view_draw(void* view_ptr, Arena* frame) {
 
     // Draw options
     werase(view->dialog.childs[DIALOG_WINDOW_OPTIONS]->content_win.win);
-    if (view->dialog_context->option_count > 0) {
-        for (int i = 0; i < view->dialog_context->option_count; i++) {
-            ParkTuiWindow* option_window = view->dialog.childs[DIALOG_WINDOW_OPTIONS]->childs[i];
-            window_draw_border(option_window, (BorderConfig){ .color = TERM_COLOR_WHITE });
-            text_draw(frame, option_window, &text_config, L"%ls", view->dialog_context->options[i]);
-        }
-    } else {
-        window_draw_border(view->dialog.childs[DIALOG_WINDOW_OPTIONS],
-                           (BorderConfig){ .color = TERM_COLOR_WHITE });
-        text_draw(
-          frame, view->dialog.childs[DIALOG_WINDOW_OPTIONS], &text_config, L"ENTER - Confirm");
+    switch (view->dialog_context->kind) {
+        case DIALOG_KIND_SELECT:
+            for (int i = 0; i < view->dialog_context->option_count; i++) {
+                ParkTuiWindow* option_window =
+                  view->dialog.childs[DIALOG_WINDOW_OPTIONS]->childs[i];
+                window_draw_border(option_window, (BorderConfig){ .color = TERM_COLOR_WHITE });
+                text_draw(
+                  frame, option_window, &text_config, L"%ls", view->dialog_context->options[i]);
+            }
+            break;
+        case DIALOG_KIND_CONFIRM:
+            window_draw_border(view->dialog.childs[DIALOG_WINDOW_OPTIONS],
+                               (BorderConfig){ .color = TERM_COLOR_WHITE });
+            text_draw(
+              frame, view->dialog.childs[DIALOG_WINDOW_OPTIONS], &text_config, L"ENTER - Confirm");
+            break;
+        case DIALOG_KIND_EMPTY:
+        default:
+            assert(false);
     }
+}
+
+void dialog_view_replace_option_view_by_confirm(DialogView* view) {
+    assert(view != NULL);
+
+    ParkTuiWindow* options_window = view->dialog.childs[DIALOG_WINDOW_OPTIONS];
+
+    // Destroy old windows
+    for (int i = 0; i < options_window->nb_child; i++) {
+        window_destroy(options_window->childs[i]);
+    }
+
+    // Replace by new window
+    window_set_child(options_window,
+                     NULL,
+                     0,
+                     options_window->outer_win.size,
+                     (Position){ .x = 0, .y = 0 },
+                     L"",
+                     0,
+                     options_window->has_border_padding);
 }
 
 void dialog_view_refresh(void* view_ptr, Arena* frame) {
@@ -213,42 +228,25 @@ void dialog_view_handle_input(void* view_ptr, Action* action, bool* needs_redraw
     assert(action != NULL);
     assert(needs_redraw != NULL);
 
-    // Handle confirmation
-    if (ch == '\n') {
-        DialogContext* dialog = view->dialog_context;
-        switch (dialog->kind) {
-            case DIALOG_KIND_CONFIRM:
-                if (dialog->data.confirm.on_confirm != NULL) {
-                    dialog->data.confirm.on_confirm(view->fsm, dialog->context);
-                }
-                action->tag = ACTION_TRANSITION_TO;
-                action->data.transition_to.state = STATE_PLAYING;
-                break;
-            case DIALOG_KIND_SELECT:
-                dialog->data.select.on_select(
-                  view->fsm, dialog->context, dialog->data.select.selected_option);
-                wchar_t result_text[DIALOG_MESSAGE_MAX_LENGTH + 1];
-
-                dialog->data.select.on_result_text(
-                  dialog->data.select.selected_option, result_text, DIALOG_MESSAGE_MAX_LENGTH);
-                dialog_init_confirm(dialog, dialog->title, result_text, NULL, dialog->context);
-                dialog_view_replace_option_view_by_confirm(view);
-                action->tag = ACTION_RELOAD_CURRENT;
-                break;
-            case DIALOG_KIND_EMPTY:
-            default:
-                assert(false);
-        }
-        return;
-    }
-
     uint8_t* selected_option = &view->dialog_context->data.select.selected_option;
+    DialogContext* dialog = view->dialog_context;
     switch (view->dialog_context->kind) {
         case DIALOG_KIND_SELECT:
             switch (ch) {
+                case '\n':
+                    dialog->data.select.on_select(
+                      view->fsm, dialog->context, dialog->data.select.selected_option);
+                    wchar_t result_text[DIALOG_MESSAGE_MAX_LENGTH + 1];
+
+                    dialog->data.select.on_result_text(
+                      dialog->data.select.selected_option, result_text, DIALOG_MESSAGE_MAX_LENGTH);
+                    dialog_init_confirm(dialog, dialog->title, result_text, NULL, dialog->context);
+                    dialog_view_replace_option_view_by_confirm(view);
+                    action->tag = ACTION_RELOAD_CURRENT;
+                    break;
                 case KEY_RIGHT:
                 case 'l':
-                    if (*selected_option < view->dialog_context->option_count - 1) {
+                    if (*selected_option < dialog->option_count - 1) {
                         view->previous_option = (int8_t)(*selected_option);
                         (*selected_option)++;
                         *needs_redraw = true;
@@ -264,6 +262,17 @@ void dialog_view_handle_input(void* view_ptr, Action* action, bool* needs_redraw
                     break;
             }
         case DIALOG_KIND_CONFIRM:
+            switch (ch) {
+                case '\n':
+                    if (dialog->data.confirm.on_confirm != NULL) {
+                        dialog->data.confirm.on_confirm(view->fsm, dialog->context);
+                    }
+                    action->tag = ACTION_TRANSITION_TO;
+                    action->data.transition_to.state = STATE_PLAYING;
+                    break;
+                default:
+                    break;
+            }
             break;
         case DIALOG_KIND_EMPTY:
         default:

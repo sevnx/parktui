@@ -3,7 +3,6 @@
 #include "terminal.h"
 #include <assert.h>
 #include <stdint.h>
-#include <string.h>
 #include <wchar.h>
 
 void window_init_content_window(ParkTuiWindow* window, bool has_border_padding);
@@ -128,11 +127,11 @@ void window_init_content_window(ParkTuiWindow* window, bool has_border_padding) 
 
 void window_init_childs(ParkTuiWindow* window, Arena* arena, uint8_t max_childs) {
     window->childs = arena_alloc(arena, sizeof(ParkTuiWindow*) * max_childs);
+    window->max_childs = max_childs;
     window->nb_child = 0;
     for (int child = 0; child < max_childs; child++) {
         window->childs[child] = NULL;
     }
-    window->max_childs = max_childs;
 }
 
 void window_init_set_title(ParkTuiWindow* window, const wchar_t* title) {

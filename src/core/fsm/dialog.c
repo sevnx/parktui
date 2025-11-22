@@ -44,6 +44,7 @@ void dialog_init_select(DialogContext* dialog,
     assert(options != NULL);
     assert(option_count > 1);
     assert(on_select != NULL);
+    assert(on_result_text != NULL);
 
     dialog->context = context;
     dialog->kind = DIALOG_KIND_SELECT;
