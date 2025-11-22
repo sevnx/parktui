@@ -1,87 +1,66 @@
 #include "window.h"
-#include "terminal.h"
-
 #include "lib/error/unwrap.h"
+#include "terminal.h"
 #include <assert.h>
 #include <stdint.h>
-#include <stdio.h>
-#include <string.h>
 #include <wchar.h>
+
+void window_init_content_window(ParkTuiWindow* window, bool has_border_padding);
+void window_init_childs(ParkTuiWindow* window, Arena* arena, uint8_t max_childs);
+void window_init_set_title(ParkTuiWindow* window, const wchar_t* title);
 
 void window_init(ParkTuiWindow* window,
                  Arena* arena,
                  Size size,
                  Position position,
                  const wchar_t* title,
-                 unsigned int max_childs,
+                 uint8_t max_childs,
                  bool has_border_padding) {
     window->outer_win.size = size;
     window->outer_win.position = position;
     window->outer_win.win = UNWRAP_PTR(newwin(size.height, size.width, position.y, position.x));
 
-    window->content_win.position =
-      (Position){ .x = (has_border_padding) ? WINDOW_BORDER_WIDTH : 0,
-                  .y = (has_border_padding) ? WINDOW_BORDER_WIDTH : 0 };
-    window->content_win.size =
-      (Size){ .width = size.width - (has_border_padding ? 2 * WINDOW_BORDER_WIDTH : 0),
-              .height = size.height - (has_border_padding ? 2 * WINDOW_BORDER_WIDTH : 0) };
-    window->content_win.win = UNWRAP_PTR(derwin(window->outer_win.win,
-                                                window->content_win.size.height,
-                                                window->content_win.size.width,
-                                                window->content_win.position.y,
-                                                window->content_win.position.x));
-
-    wcsncpy(window->title, title ? title : L"", WINDOW_TITLE_MAX_LENGTH - 1);
-    window->title[WINDOW_TITLE_MAX_LENGTH - 1] = L'\0';
-
-    window->nb_child = 0;
-    window->max_childs = max_childs;
-
-    window->childs = arena_alloc(arena, sizeof(ParkTuiWindow*) * max_childs);
-    for (int child = 0; child < max_childs; child++) {
-        window->childs[child] = NULL;
-    }
-    window->has_border_padding = has_border_padding;
+    window_init_content_window(window, has_border_padding);
+    window_init_childs(window, arena, max_childs);
+    window_init_set_title(window, title);
 }
 void window_add_child(ParkTuiWindow* parent,
                       Arena* arena,
                       Size size,
                       Position position,
                       const wchar_t* title,
-                      unsigned int max_childs,
+                      uint8_t max_childs,
                       bool has_border_padding) {
     if (parent->nb_child >= parent->max_childs) {
         return;
     }
 
-    parent->childs[parent->nb_child] = arena_alloc(arena, sizeof(ParkTuiWindow));
-    ParkTuiWindow* child = parent->childs[parent->nb_child];
+    window_set_child(
+      parent, arena, parent->nb_child, size, position, title, max_childs, has_border_padding);
+
+    parent->nb_child++;
+}
+
+void window_set_child(ParkTuiWindow* parent,
+                      Arena* arena,
+                      uint8_t index,
+                      Size size,
+                      Position position,
+                      const wchar_t* title,
+                      uint8_t max_childs,
+                      bool has_border_padding) {
+    if (parent->childs[index] == NULL) {
+        parent->childs[index] = arena_alloc(arena, sizeof(ParkTuiWindow));
+    }
+    ParkTuiWindow* child = parent->childs[index];
     child->outer_win.size = size;
     child->outer_win.position = position;
     child->outer_win.win =
       UNWRAP_PTR(derwin(parent->content_win.win, size.height, size.width, position.y, position.x));
 
-    child->content_win.position = (Position){ .x = WINDOW_BORDER_WIDTH, .y = WINDOW_BORDER_WIDTH };
-    child->content_win.size = (Size){ .width = size.width - 2 * WINDOW_BORDER_WIDTH,
-                                      .height = size.height - 2 * WINDOW_BORDER_WIDTH };
-    child->content_win.win = UNWRAP_PTR(derwin(child->outer_win.win,
-                                               child->content_win.size.height,
-                                               child->content_win.size.width,
-                                               child->content_win.position.y,
-                                               child->content_win.position.x));
-
-    wcsncpy(child->title, title ? title : L"", WINDOW_TITLE_MAX_LENGTH - 1);
-    child->title[WINDOW_TITLE_MAX_LENGTH - 1] = L'\0';
-
-    child->nb_child = 0;
-    child->max_childs = max_childs;
-
-    child->childs = arena_alloc(arena, sizeof(ParkTuiWindow*) * max_childs);
-    for (int c = 0; c < max_childs; c++) {
-        child->childs[c] = NULL;
-    }
-    child->has_border_padding = has_border_padding;
-    parent->nb_child++;
+    window_init_content_window(child, has_border_padding);
+    window_init_set_title(child, title);
+    window_init_childs(child, arena, max_childs);
 }
 
 void window_draw_border(const ParkTuiWindow* window, BorderConfig border_config) {
@@ -127,4 +106,35 @@ void window_destroy(ParkTuiWindow* window) {
         UNWRAP_RESULT(delwin(window->outer_win.win));
         window->outer_win.win = NULL;
     }
+}
+
+void window_init_content_window(ParkTuiWindow* window, bool has_border_padding) {
+    window->has_border_padding = has_border_padding;
+    window->content_win.position =
+      (Position){ .x = (has_border_padding) ? WINDOW_BORDER_WIDTH : 0,
+                  .y = (has_border_padding) ? WINDOW_BORDER_WIDTH : 0 };
+    window->content_win.size = (Size){
+        .width = window->outer_win.size.width - (has_border_padding ? 2 * WINDOW_BORDER_WIDTH : 0),
+        .height = window->outer_win.size.height - (has_border_padding ? 2 * WINDOW_BORDER_WIDTH : 0)
+    };
+
+    window->content_win.win = UNWRAP_PTR(derwin(window->outer_win.win,
+                                                window->content_win.size.height,
+                                                window->content_win.size.width,
+                                                window->content_win.position.y,
+                                                window->content_win.position.x));
+}
+
+void window_init_childs(ParkTuiWindow* window, Arena* arena, uint8_t max_childs) {
+    window->childs = arena_alloc(arena, sizeof(ParkTuiWindow*) * max_childs);
+    window->max_childs = max_childs;
+    window->nb_child = 0;
+    for (int child = 0; child < max_childs; child++) {
+        window->childs[child] = NULL;
+    }
+}
+
+void window_init_set_title(ParkTuiWindow* window, const wchar_t* title) {
+    wcsncpy(window->title, title ? title : L"", WINDOW_TITLE_MAX_LENGTH - 1);
+    window->title[WINDOW_TITLE_MAX_LENGTH - 1] = L'\0';
 }

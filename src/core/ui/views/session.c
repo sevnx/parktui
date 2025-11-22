@@ -1,5 +1,6 @@
 #include "session.h"
 
+#include "core/map/map.h"
 #include "core/ui/view.h"
 #include "lib/error/unwrap.h"
 #include "lib/ui/layout_utils.h"
