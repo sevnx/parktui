@@ -3,4 +3,5 @@ build
 .idea
 
 compile_commands.json
+*.plist
 .cache

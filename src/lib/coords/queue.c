@@ -1,19 +1,19 @@
-// TODO: Use arena
-#include "lib/coords/position_queue.h"
+#include "lib/coords/queue.h"
+#include "lib/alloc/arena.h"
 #include <stdbool.h>
 #include <stdlib.h>
 
-void init_queue(PositionQueue* q) {
+void init_queue(Queue* q) {
     q->head = NULL;
     q->tail = NULL;
     q->size = 0;
 }
 
-bool position_queue_is_empty(const PositionQueue* q) {
+bool position_queue_is_empty(const Queue* q) {
     return q->head == NULL;
 }
-void enqueue(PositionQueue* q, Position p) {
-    PositionNode* node = malloc(sizeof(PositionNode));
+void enqueue(Arena* arena, Queue* q, Position p) {
+    QueueNode* node = arena_alloc(arena, sizeof(QueueNode));
     node->position = p;
     node->next = NULL;
 
@@ -26,12 +26,12 @@ void enqueue(PositionQueue* q, Position p) {
     q->size++;
 }
 
-PositionNode* dequeue(PositionQueue* q) {
+QueueNode* dequeue(Queue* q) {
     if (position_queue_is_empty(q)) {
         return NULL;
     }
 
-    PositionNode* n = q->head;
+    QueueNode* n = q->head;
     q->head = n->next;
     if (!q->head)
         q->tail = NULL;
@@ -40,10 +40,10 @@ PositionNode* dequeue(PositionQueue* q) {
     return n;
 }
 
-void destroy_queue(PositionQueue* q) {
-    PositionNode* node = q->head;
+void destroy_queue(Queue* q) {
+    QueueNode* node = q->head;
     while (node) {
-        PositionNode* next = node->next;
+        QueueNode* next = node->next;
         free(node);
         node = next;
     }

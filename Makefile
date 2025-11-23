@@ -53,7 +53,7 @@ SOURCES := \
 	lib/time/instant.c \
 	lib/error/unwrap.c \
 	lib/random/random.c \
-	lib/coords/position_queue.c \
+	lib/coords/queue.c \
 	core/game/game.c \
 	core/game/session.c \
 	core/game/parking.c \
