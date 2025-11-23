@@ -71,7 +71,6 @@ void parking_init(Arena* arena, Parking* parking, const char* file_path) {
             EntryExitSlot* entry_exit_slot = NULL;
 
             // Create slot & link cell to slot
-            // TODO: Somewhere an value isn't correctly initialize
             switch (parking->map.cells[x][y].type) {
                 case PARKING_SLOT:
                 case PARKING_SLOT_INDICATOR:
