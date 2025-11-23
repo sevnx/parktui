@@ -3,14 +3,17 @@
 #include "core/map/slot.h"
 #include "core/utils/scratch_arena.h"
 #include "lib/alloc/arena.h"
+#include "lib/collection/queue.h"
 #include "lib/coords/position.h"
-#include "lib/coords/queue.h"
 
 #include <assert.h>
 #include <stdint.h>
 #include <stdlib.h>
 
-Slot get_slot_flood_fill(Arena* arena, Map* map, bool** visited, Position start, Queue* specials);
+DEFINE_QUEUE(Position, position)
+
+Slot get_slot_flood_fill(
+  Arena* arena, Map* map, bool** visited, Position start, PositionQueue* specials);
 
 void parking_init(Arena* arena, Parking* parking, const char* file_path) {
     load_map(&parking->map, file_path, arena);
@@ -102,7 +105,7 @@ void parking_init(Arena* arena, Parking* parking, const char* file_path) {
                 continue;
             }
 
-            Queue special_queue;
+            PositionQueue special_queue;
             init_queue(&special_queue);
             Slot slot = get_slot_flood_fill(
               temp_arena, &parking->map, visited, (Position){ .x = x, .y = y }, &special_queue);
@@ -125,7 +128,7 @@ void parking_init(Arena* arena, Parking* parking, const char* file_path) {
                     parking_slot->indicator_positions =
                       arena_alloc(arena, special_queue.size * sizeof(Position));
                     for (int i = 0; i < parking_slot->indicator_position_count; i++) {
-                        Position pos = dequeue(&special_queue)->position;
+                        Position pos = position_dequeue(&special_queue)->data;
                         parking_slot->indicator_positions[i] = pos;
 
                         // Cell
@@ -146,7 +149,7 @@ void parking_init(Arena* arena, Parking* parking, const char* file_path) {
                     entry_exit_slot->barrier_positions = arena_alloc(
                       arena, entry_exit_slot->barrier_position_count * sizeof(Position));
                     for (int i = 0; i < entry_exit_slot->barrier_position_count; i++) {
-                        Position pos = dequeue(&special_queue)->position;
+                        Position pos = position_dequeue(&special_queue)->data;
                         entry_exit_slot->barrier_positions[i] = pos;
 
                         Cell* c = &parking->map.cells[pos.x][pos.y];
@@ -165,7 +168,7 @@ void parking_init(Arena* arena, Parking* parking, const char* file_path) {
                     entry_exit_slot->barrier_positions =
                       arena_alloc(arena, special_queue.size * sizeof(Position));
                     for (int i = 0; i < entry_exit_slot->barrier_position_count; i++) {
-                        Position pos = dequeue(&special_queue)->position;
+                        Position pos = position_dequeue(&special_queue)->data;
                         entry_exit_slot->barrier_positions[i] = pos;
 
                         Cell* c = &parking->map.cells[pos.x][pos.y];
@@ -203,29 +206,30 @@ bool is_same_group(CellType origin_type, CellType neighbor_type) {
     }
 }
 
-Slot get_slot_flood_fill(Arena* arena, Map* map, bool** visited, Position start, Queue* specials) {
-    Queue slots;
+Slot get_slot_flood_fill(
+  Arena* arena, Map* map, bool** visited, Position start, PositionQueue* specials) {
+    PositionQueue slots;
     init_queue(&slots);
-    Queue queue;
+    PositionQueue queue;
     init_queue(&queue);
 
     int8_t dx[] = { -1, 1, 0, 0 };
     int8_t dy[] = { 0, 0, -1, 1 };
 
     // Enqueue first
-    enqueue(arena, &queue, start);
+    position_enqueue(arena, &queue, start);
     visited[start.x][start.y] = true;
 
     // Loops into queue
     while (!position_queue_is_empty(&queue)) {
-        Position current = dequeue(&queue)->position;
+        Position current = position_dequeue(&queue)->data;
         if (map->cells[current.x][current.y].type == PARKING_SLOT_INDICATOR ||
             map->cells[current.x][current.y].type == BARRIER) {
             if (specials != NULL) {
-                enqueue(arena, specials, current);
+                position_enqueue(arena, specials, current);
             }
         } else {
-            enqueue(arena, &slots, current);
+            position_enqueue(arena, &slots, current);
         }
 
         // Enqueue neighbor if same type
@@ -240,7 +244,7 @@ Slot get_slot_flood_fill(Arena* arena, Map* map, bool** visited, Position start,
             if (visited[nx][ny] == false &&
                 is_same_group(map->cells[start.x][start.y].type, map->cells[nx][ny].type)) {
                 visited[nx][ny] = true;
-                enqueue(arena, &queue, (Position){ (uint16_t)nx, (uint16_t)ny });
+                position_enqueue(arena, &queue, (Position){ (uint16_t)nx, (uint16_t)ny });
             }
         }
     }
@@ -251,7 +255,7 @@ Slot get_slot_flood_fill(Arena* arena, Map* map, bool** visited, Position start,
     slot.positions = arena_alloc(arena, slot.position_count * sizeof(Position));
 
     for (int index = 0; index < slots.size; index++) {
-        slot.positions[index] = dequeue(&slots)->position;
+        slot.positions[index] = position_dequeue(&slots)->data;
     }
     return slot;
 }
