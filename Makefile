@@ -31,7 +31,7 @@ CFLAGS ?= -Wall \
 LDFLAGS ?=
 LDLIBS ?= -lncursesw
 
-BUILD_MODE ?= release
+BUILD_MODE ?= debug
 ifeq ($(BUILD_MODE),debug)
     CFLAGS += -DDEBUG -g -O0
 else ifeq ($(BUILD_MODE),release)
