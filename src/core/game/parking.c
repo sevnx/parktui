@@ -62,6 +62,8 @@ void parking_init(Arena* arena, Parking* parking, const char* file_path) {
                 continue;
             }
 
+            // According to ParkingSlot & EntryExitSlot who separate indicator & barrier from slot,
+            // special represent indicators & barriers respectively
             PositionQueue special_queue;
             position_init_queue(&special_queue);
             Slot slot = get_slot_flood_fill(
@@ -115,6 +117,7 @@ void parking_init(Arena* arena, Parking* parking, const char* file_path) {
                     entry_exit_slot_enqueue(arena, &entries, *entry_exit_slot);
                     break;
                 case EXIT:
+                    entry_exit_slot = arena_alloc(arena, sizeof(EntryExitSlot));
                     entry_exit_slot->slot = slot;
                     for (int i = 0; i < slot.position_count; i++) {
                         Position pos = slot.positions[i];
@@ -149,9 +152,7 @@ void parking_init(Arena* arena, Parking* parking, const char* file_path) {
     int index = 0;
     while (!parking_slot_queue_is_empty(&parking_slots)) {
         parking->parking_slots[index] = parking_slot_dequeue(&parking_slots);
-        if (parking->parking_slots[index].slot.occupied) {
-            parking->parking_slot_occupied_count++;
-        }
+        assert(parking->parking_slots[index].slot.occupied == false);
         index++;
     }
 
