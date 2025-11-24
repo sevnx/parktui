@@ -46,14 +46,14 @@ typedef union {
     struct {
         bool (*check_condition)(const SessionState* session_state);
     } conditonal;
-} EventOccurence;
+} EventOccurrence;
 
 /** Describes an event, as stored in the event manager */
 typedef struct {
     wchar_t title[EVENT_TITLE_MAX_LENGTH];
     wchar_t description[EVENT_DESCRIPTION_MAX_LENGTH];
     EventOccurrenceKind occurrence_kind;
-    EventOccurence occurrence;
+    EventOccurrence occurrence;
     EventOutcomeKind outcome_kind;
     EventOutcome outcome;
 } EventDescription;

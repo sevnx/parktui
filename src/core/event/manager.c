@@ -33,8 +33,13 @@ void event_manager_init(EventManager* manager,
                   random_events[i].occurrence.repeatable.occurrence_probability;
                 break;
             case EVENT_OCCURRENCE_CONDITONAL:
+            default:
                 assert(false);
         }
+    }
+
+    if (manager->total_random_event_occurrence_probability >= 1.0) {
+        LOG_CRITICAL("Total random event occurrence probability is greater than or equal to 1.0");
     }
 
     manager->conditional_events = arena_alloc(arena, conditional_event_count * sizeof(Event));
@@ -50,6 +55,7 @@ void event_manager_init(EventManager* manager,
 
 Event* event_manager_try_trigger_random(EventManager* manager) {
     assert(manager != NULL);
+    assert(manager->total_random_event_occurrence_probability < 1.0);
 
     double random_value = random_0_to_1();
     if (random_value > manager->total_random_event_occurrence_probability) {
@@ -74,6 +80,7 @@ Event* event_manager_try_trigger_random(EventManager* manager) {
                   random_event->description->occurrence.repeatable.occurrence_probability;
                 break;
             case EVENT_OCCURRENCE_CONDITONAL:
+            default:
                 assert(false);
         }
 
