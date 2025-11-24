@@ -152,8 +152,10 @@ void dialog_view_draw(void* view_ptr, Arena* frame) {
         case DIALOG_KIND_CONFIRM:
             window_draw_border(view->dialog.childs[DIALOG_WINDOW_OPTIONS]->childs[0],
                                (BorderConfig){ .color = TERM_COLOR_WHITE });
-            text_draw(
-              frame, view->dialog.childs[DIALOG_WINDOW_OPTIONS], &text_config, L"ENTER - Confirm");
+            text_draw(frame,
+                      view->dialog.childs[DIALOG_WINDOW_OPTIONS]->childs[0],
+                      &text_config,
+                      L"ENTER - Confirm");
             break;
         case DIALOG_KIND_EMPTY:
         default:
@@ -179,7 +181,7 @@ void dialog_view_replace_option_view_by_confirm(DialogView* view) {
                      (Position){ .x = 0, .y = 0 },
                      L"",
                      0,
-                     options_window->has_border_padding);
+                     true);
 }
 
 void dialog_view_refresh(void* view_ptr, Arena* frame) {
@@ -263,6 +265,7 @@ void dialog_view_handle_input(void* view_ptr, Action* action, bool* needs_redraw
                     }
                     break;
             }
+            break;
         case DIALOG_KIND_CONFIRM:
             switch (ch) {
                 case '\n':
