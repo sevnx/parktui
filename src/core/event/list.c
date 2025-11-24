@@ -8,7 +8,7 @@ EventDescription RANDOM_EVENTS[] = {
         .description = L"Here is more money to spend, enjoy 5000 dollars.",
         .occurrence = {
             .unique = {
-                .occurrence_probability = 0.1,
+                .multiplier = 1,
             },
         },
         .occurrence_kind = EVENT_OCCURRENCE_UNIQUE,
@@ -26,7 +26,7 @@ EventDescription RANDOM_EVENTS[] = {
         .description = L"The employees have become angry with you. Do you want to give them a bonus ?",
         .occurrence = {
             .repeatable = {
-                .occurrence_probability = 0.1,
+                .multiplier = 1,
             },
         },
         .occurrence_kind = EVENT_OCCURRENCE_REPEATABLE,

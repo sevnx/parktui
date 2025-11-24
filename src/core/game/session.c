@@ -21,7 +21,8 @@ void session_init(Session* session, Arena* arena, SessionConfig session_config) 
                        RANDOM_EVENTS,
                        RANDOM_EVENT_COUNT,
                        CONDITIONAL_EVENTS,
-                       CONDITIONAL_EVENT_COUNT);
+                       CONDITIONAL_EVENT_COUNT,
+                       session_config.random_event_occurrence_probability);
     session->arena = arena;
 }
 

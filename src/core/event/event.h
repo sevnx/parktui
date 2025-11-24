@@ -38,10 +38,10 @@ typedef enum {
 
 typedef union {
     struct {
-        double occurrence_probability;
+        uint8_t multiplier;
     } unique;
     struct {
-        double occurrence_probability;
+        uint8_t multiplier;
     } repeatable;
     struct {
         bool (*check_condition)(const SessionState* session_state);
