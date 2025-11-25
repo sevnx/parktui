@@ -136,9 +136,53 @@ void parking_init(Arena* arena, Parking* parking, const char* file_path) {
                     }
                     entry_exit_slot_enqueue(arena, &exits, *entry_exit_slot);
                     break;
+                case BARRIER:
+                    // A barrier can be an EntrySlot or an ExitSlot. Take the first cellule's type
+                    // of the slot to determine slot's type.
+                    if (slot.position_count != 0) {
+                        entry_exit_slot = arena_alloc(arena, sizeof(EntryExitSlot));
+                        entry_exit_slot->slot = slot;
+                        entry_exit_slot->barrier_position_count = (uint8_t)special_queue.size;
+                        entry_exit_slot->barrier_positions =
+                          arena_alloc(arena, special_queue.size * sizeof(Position));
+                        for (int i = 0; i < entry_exit_slot->barrier_position_count; i++) {
+                            Position pos = position_dequeue(&special_queue);
+                            entry_exit_slot->barrier_positions[i] = pos;
+
+                            Cell* c = &parking->map.cells[pos.x][pos.y];
+                            c->data.barrier.barrier = entry_exit_slot;
+                        }
+                        switch (parking->map.cells[slot.positions[0].x][slot.positions[0].y].type) {
+                            case ENTRY:
+                                for (int i = 0; i < slot.position_count; i++) {
+                                    Position pos = slot.positions[i];
+                                    Cell* c = &parking->map.cells[pos.x][pos.y];
+                                    c->data.entry.entry = entry_exit_slot;
+                                }
+                                entry_exit_slot_enqueue(arena, &entries, *entry_exit_slot);
+                                break;
+                            case EXIT:
+                                for (int i = 0; i < slot.position_count; i++) {
+                                    Position pos = slot.positions[i];
+                                    Cell* c = &parking->map.cells[pos.x][pos.y];
+                                    c->data.exit.exit = entry_exit_slot;
+                                }
+                                entry_exit_slot_enqueue(arena, &exits, *entry_exit_slot);
+                                break;
+
+                            case BARRIER:
+                            case WALL:
+                            case ROAD:
+                            case TICKET_MACHINE:
+                            case PARKING_SLOT_INDICATOR:
+                            case PARKING_SLOT:
+                            default:
+                                assert(false);
+                        }
+                    }
+                    break;
                 case WALL:
                 case ROAD:
-                case BARRIER:
                 case TICKET_MACHINE:
                 default:
                     break;
@@ -171,7 +215,6 @@ void parking_init(Arena* arena, Parking* parking, const char* file_path) {
         parking->exits[index] = entry_exit_slot_dequeue(&exits);
         index++;
     }
-
     arena_clear(temp_arena);
 }
 
@@ -208,6 +251,8 @@ Slot get_slot_flood_fill(
     position_enqueue(arena, &queue, start);
     visited[start.x][start.y] = true;
 
+    CellType slot_type = map->cells[start.x][start.y].type;
+
     // Loops into queue
     while (!position_queue_is_empty(&queue)) {
         Position current = position_dequeue(&queue);
@@ -229,10 +274,14 @@ Slot get_slot_flood_fill(
                 continue;
             }
 
-            if (visited[nx][ny] == false &&
-                is_same_group(map->cells[start.x][start.y].type, map->cells[nx][ny].type)) {
+            if (visited[nx][ny] == false && is_same_group(slot_type, map->cells[nx][ny].type)) {
                 visited[nx][ny] = true;
                 position_enqueue(arena, &queue, (Position){ (uint16_t)nx, (uint16_t)ny });
+
+                // Select Entry or Exit if start is BARRIER, first neighbor that isn't a BARRIER
+                if (slot_type == BARRIER) {
+                    slot_type = map->cells[nx][ny].type;
+                }
             }
         }
     }

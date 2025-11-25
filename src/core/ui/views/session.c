@@ -164,8 +164,10 @@ void game_view_draw_map(const SessionView* view) {
                         case NORTH_WEST:
                         case SOUTH_EAST:
                         case SOUTH_WEST:
-                        default:
                             ch = L'🯀';
+                            break;
+                        default:
+                            assert(false);
                             break;
                     }
                     break;

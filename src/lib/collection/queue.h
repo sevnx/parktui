@@ -15,48 +15,48 @@
         uint16_t size;                                                                             \
     } T##Queue;                                                                                    \
                                                                                                    \
-    void prefix##_init_queue(T##Queue* q) {                                                        \
-        q->head = NULL;                                                                            \
-        q->tail = NULL;                                                                            \
-        q->size = 0;                                                                               \
+    void prefix##_init_queue(T##Queue* queue) {                                                    \
+        queue->head = NULL;                                                                        \
+        queue->tail = NULL;                                                                        \
+        queue->size = 0;                                                                           \
     }                                                                                              \
                                                                                                    \
-    bool prefix##_queue_is_empty(const T##Queue* q) {                                              \
-        return q->head == NULL;                                                                    \
+    bool prefix##_queue_is_empty(const T##Queue* queue) {                                          \
+        return queue->head == NULL;                                                                \
     }                                                                                              \
                                                                                                    \
-    void prefix##_enqueue(Arena* arena, T##Queue* q, T p) {                                        \
+    void prefix##_enqueue(Arena* arena, T##Queue* queue, T data) {                                 \
         T##QueueNode* node = arena_alloc(arena, sizeof(T##QueueNode));                             \
-        node->data = p;                                                                            \
+        node->data = data;                                                                         \
         node->next = NULL;                                                                         \
                                                                                                    \
-        if (q->tail)                                                                               \
-            q->tail->next = node;                                                                  \
+        if (queue->tail)                                                                           \
+            queue->tail->next = node;                                                              \
         else                                                                                       \
-            q->head = node;                                                                        \
+            queue->head = node;                                                                    \
                                                                                                    \
-        q->tail = node;                                                                            \
-        q->size++;                                                                                 \
+        queue->tail = node;                                                                        \
+        queue->size++;                                                                             \
     }                                                                                              \
                                                                                                    \
-    T prefix##_dequeue(T##Queue* q) {                                                              \
-        assert(!prefix##_queue_is_empty(q));                                                       \
+    T prefix##_dequeue(T##Queue* queue) {                                                          \
+        assert(!prefix##_queue_is_empty(queue));                                                   \
                                                                                                    \
-        T##QueueNode* n = q->head;                                                                 \
-        q->head = n->next;                                                                         \
-        if (!q->head)                                                                              \
-            q->tail = NULL;                                                                        \
+        T##QueueNode* n = queue->head;                                                             \
+        queue->head = n->next;                                                                     \
+        if (!queue->head)                                                                          \
+            queue->tail = NULL;                                                                    \
                                                                                                    \
-        q->size--;                                                                                 \
+        queue->size--;                                                                             \
         return n->data;                                                                            \
     }                                                                                              \
                                                                                                    \
-    void prefix##_destroy_queue(T##Queue* q) {                                                     \
-        T##QueueNode* node = q->head;                                                              \
+    void prefix##_destroy_queue(T##Queue* queue) {                                                 \
+        T##QueueNode* node = queue->head;                                                          \
         while (node) {                                                                             \
             T##QueueNode* next = node->next;                                                       \
             node = next;                                                                           \
         }                                                                                          \
-        q->head = q->tail = NULL;                                                                  \
-        q->size = 0;                                                                               \
+        queue->head = queue->tail = NULL;                                                          \
+        queue->size = 0;                                                                           \
     }
