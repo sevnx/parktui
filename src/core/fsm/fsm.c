@@ -73,7 +73,7 @@ void fsm_infinite_loop(FSM* fsm) {
             last_cycle = instant_now();
             wtimeout(stdscr, MS_PER_SEC / fsm->ui->default_frames_per_second);
 
-            fsm->states[fsm->current_state].on_frame(fsm);
+            fsm->states[fsm->current_state].on_frame(fsm, &action);
         }
 
         fsm_execute_action(fsm, &action);
@@ -94,6 +94,10 @@ void fsm_execute_action(FSM* fsm, Action* action) {
         case ACTION_HANDLE_RESIZE:
             ui_handle_resize(fsm->ui);
             ui_draw(fsm->ui);
+            break;
+        case ACTION_TRIGGER_EVENT:
+            event_to_dialog_context(action->data.trigger_event.event, &fsm->dialog_context);
+            fsm_transition_to(fsm, STATE_PAUSE);
             break;
         case ACTION_RELOAD_CURRENT:
             ui_draw(fsm->ui);

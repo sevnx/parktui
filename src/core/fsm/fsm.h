@@ -22,7 +22,7 @@ typedef struct {
     /** Called when the state is exited */
     void (*on_exit)(void* fsm);
     /** Called every frame */
-    void (*on_frame)(void* fsm);
+    void (*on_frame)(void* fsm, Action* action);
     /** Called when an input event is received */
     void (*on_input)(void* fsm, Action* action, int ch);
 } State;
