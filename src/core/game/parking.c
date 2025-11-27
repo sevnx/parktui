@@ -279,7 +279,7 @@ Slot get_slot_flood_fill(
                 position_enqueue(arena, &queue, (Position){ (uint16_t)nx, (uint16_t)ny });
 
                 // Select Entry or Exit if start is BARRIER, first neighbor that isn't a BARRIER
-                if (slot_type == BARRIER) {
+                if (slot_type == BARRIER && map->cells[nx][ny].type != BARRIER) {
                     slot_type = map->cells[nx][ny].type;
                 }
             }
@@ -291,7 +291,7 @@ Slot get_slot_flood_fill(
     slot.position_count = (uint8_t)slots.size;
     slot.positions = arena_alloc(arena, slot.position_count * sizeof(Position));
 
-    for (int index = 0; index < slots.size; index++) {
+    for (int index = 0; index < slot.position_count; index++) {
         slot.positions[index] = position_dequeue(&slots);
     }
     return slot;
