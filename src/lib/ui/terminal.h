@@ -12,6 +12,7 @@ typedef enum : uint8_t {
     TERM_COLOR_CYAN,
     TERM_COLOR_MAGENTA,
     TERM_COLOR_WHITE,
+    TERM_COLOR_BLACK,
     TERM_COLOR_TRANSPARENT = 255,
 } TermColor;
 
