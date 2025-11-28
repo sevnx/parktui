@@ -239,6 +239,7 @@ bool is_same_group(CellType origin_type, CellType neighbor_type) {
 
 Slot get_slot_flood_fill(
   Arena* arena, Map* map, bool** visited, Position start, PositionQueue* specials) {
+    assert(specials != NULL);
     PositionQueue slots;
     position_init_queue(&slots);
     PositionQueue queue;
@@ -258,9 +259,7 @@ Slot get_slot_flood_fill(
         Position current = position_dequeue(&queue);
         if (map->cells[current.x][current.y].type == PARKING_SLOT_INDICATOR ||
             map->cells[current.x][current.y].type == BARRIER) {
-            if (specials != NULL) {
-                position_enqueue(arena, specials, current);
-            }
+            position_enqueue(arena, specials, current);
         } else {
             position_enqueue(arena, &slots, current);
         }
