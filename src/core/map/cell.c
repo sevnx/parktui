@@ -137,20 +137,3 @@ bool cell_equals(Cell* cell1, Cell* cell2) {
             return false;
     }
 }
-
-bool is_cell_type_traversable(CellType type) {
-    switch (type) {
-        case ROAD:
-        case ENTRY:
-        case EXIT:
-        case BARRIER:
-        case PARKING_SLOT:
-            return true;
-        case PARKING_SLOT_INDICATOR:
-        case TICKET_MACHINE:
-        case WALL:
-            return false;
-        default:
-            assert(false);
-    }
-}

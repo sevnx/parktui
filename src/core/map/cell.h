@@ -58,5 +58,3 @@ bool cell_can_move_from_to(Cell* from, Cell* to);
 bool can_move_from_cardinal_to_cardinal(CardinalDirection from, CardinalDirection to);
 
 bool can_move_from_cardinal_to_direction(CardinalDirection from, Direction to);
-
-bool is_cell_type_traversable(CellType type);

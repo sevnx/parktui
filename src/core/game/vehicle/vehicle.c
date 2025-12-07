@@ -206,11 +206,6 @@ static VehicleMovementResult move_check(Size vehicle_size,
     Cell* from_cell = DA_GET(old_cells, 0);
     Cell* to_cell = DA_GET(new_cells, 0);
 
-    if (!is_cell_type_traversable(to_cell->type)) {
-        LOG_ERROR("VEHICLE - MOVE CHECK | DESTINATION CELL TYPE NOT TRAVERSABLE");
-        return VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE;
-    }
-
     if (!cell_can_move_from_to(from_cell, to_cell)) {
         LOG_ERROR("VEHICLE - MOVE CHECK | CANNOT MOVE FROM OLD CELL TO NEW CELL");
         return VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE;
