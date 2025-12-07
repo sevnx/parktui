@@ -90,18 +90,15 @@ typedef enum {
     TURN_RIGHT,
 } TurnDirection;
 
-#define OPPOSITE_TURN_DIRECTION(direction) ((direction == TURN_LEFT) ? TURN_RIGHT : TURN_LEFT)
-
-#define TURN_DIRECTION_COUNT 2
-
 typedef enum {
     MOVEMENT_FORWARD,
     MOVEMENT_REVERSE,
 } MovementDirection;
 
-#define MOVEMENT_DIRECTION_COUNT 2
-
-int vehicle_model_load(VehicleModel* model, Arena* arena, VehicleType type, const char* file_path);
+/** Loads a vehicle model from a file
+ * Returns true if the model was loaded successfully, false otherwise
+ */
+bool vehicle_model_load(VehicleModel* model, Arena* arena, VehicleType type, const char* file_path);
 
 typedef struct Vehicle {
     PositionLine front;
@@ -118,13 +115,6 @@ typedef struct Vehicle {
 Size vehicle_get_size(const Vehicle* vehicle);
 
 PositionLine vehicle_get_rear_line(CardinalDirection facing, Size vehicle_size, PositionLine front);
-
-VehicleMovementResult move_check(Size vehicle_size,
-                                 PositionLine old_front,
-                                 PositionLine new_front,
-                                 CardinalDirection facing,
-                                 Map* map,
-                                 Arena* arena);
 
 VehicleMovementResult vehicle_advance_check(const Vehicle* vehicle,
                                             Map* map,

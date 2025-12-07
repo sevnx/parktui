@@ -24,18 +24,28 @@ static void collect_cells(const CardinalDirection* facing,
                           Arena* arena,
                           CellPtrArray* cells);
 static void collect_cells_from_line(PositionLine line, Map* map, Arena* arena, CellPtrArray* cells);
+static VehicleMovementResult move_check(Size vehicle_size,
+                                        PositionLine old_front,
+                                        PositionLine new_front,
+                                        CardinalDirection facing,
+                                        Map* map,
+                                        Arena* arena);
+static inline TurnDirection opposite_turn_direction(TurnDirection direction);
 
 const VehicleSize VEHICLE_TYPE_SIZE[VEHICLE_TYPE_COUNT] = {
     [VEHICLE_TYPE_CAR] = { .horizontal_size = { .width = 5, .height = 3 },
                            .vertical_size = { .width = 4, .height = 4 } },
 };
 
-int vehicle_model_load(VehicleModel* model, Arena* arena, VehicleType type, const char* file_path) {
+bool vehicle_model_load(VehicleModel* model,
+                        Arena* arena,
+                        VehicleType type,
+                        const char* file_path) {
     model->type = type;
 
     FILE* file = fopen(file_path, "r");
     if (!file) {
-        return -1;
+        return false;
     }
 
     VehicleSize size = VEHICLE_TYPE_SIZE[type];
@@ -112,7 +122,7 @@ int vehicle_model_load(VehicleModel* model, Arena* arena, VehicleType type, cons
         size_t line_len = wcslen(wline);
         if (line_len < current_size.width) {
             LOG_ERROR("VEHICLE - LOAD MODEL | LINE LENGTH IS LESS THAN EXPECTED WIDTH");
-            return -1;
+            return false;
         }
 
         wchar_t** representation = model->representations[current_direction];
@@ -124,12 +134,12 @@ int vehicle_model_load(VehicleModel* model, Arena* arena, VehicleType type, cons
 
     if (row != current_size.height) {
         fclose(file);
-        return -1;
+        return false;
     }
 
     fclose(file);
 
-    return 0;
+    return true;
 }
 
 Size vehicle_get_size(const Vehicle* vehicle) {
@@ -156,12 +166,12 @@ void vehicle_set_road_occupancy(const Vehicle* vehicle, Map* map, bool occupied)
     }
 }
 
-VehicleMovementResult move_check(Size vehicle_size,
-                                 PositionLine old_front,
-                                 PositionLine new_front,
-                                 CardinalDirection facing,
-                                 Map* map,
-                                 Arena* arena) {
+static VehicleMovementResult move_check(Size vehicle_size,
+                                        PositionLine old_front,
+                                        PositionLine new_front,
+                                        CardinalDirection facing,
+                                        Map* map,
+                                        Arena* arena) {
     assert(arena != NULL);
     assert(map != NULL);
 
@@ -436,7 +446,7 @@ VehicleMovementResult vehicle_turn_check(const Vehicle* vehicle,
 
     if (vehicle->movement_dir == MOVEMENT_REVERSE) {
         for (int i = 0; i < 3; i++) {
-            TurnDirection turn_direction = OPPOSITE_TURN_DIRECTION(direction);
+            TurnDirection turn_direction = opposite_turn_direction(direction);
             vehicle_size = vehicle_turn_position(
               vehicle->type, &new_front, &new_facing, turn_direction, &new_front, &new_facing);
         }
@@ -470,7 +480,7 @@ void vehicle_turn(Vehicle* vehicle, Map* map, TurnDirection direction) {
             vehicle_turn_position(vehicle->type,
                                   &new_front,
                                   &new_facing,
-                                  OPPOSITE_TURN_DIRECTION(direction),
+                                  opposite_turn_direction(direction),
                                   &new_front,
                                   &new_facing);
         }
@@ -592,4 +602,8 @@ static void collect_cells_from_line(PositionLine line,
     }
 
     LOG_DEBUG("VEHICLE - COLLECT CELLS FROM LINE | CELLS COUNT %d", DA_COUNT(*cells));
+}
+
+static inline TurnDirection opposite_turn_direction(TurnDirection direction) {
+    return (direction == TURN_LEFT) ? TURN_RIGHT : TURN_LEFT;
 }

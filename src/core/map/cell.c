@@ -48,10 +48,6 @@ bool cell_can_move_from_to(Cell* from, Cell* to) {
         case ROAD:
             // Take into account the direction of the road
             if (to->type == ROAD) {
-                if (to->data.road.occupied) {
-                    return false;
-                }
-
                 Direction direction_from = from->data.road.direction;
                 Direction direction_to = to->data.road.direction;
                 switch (direction_from) {
