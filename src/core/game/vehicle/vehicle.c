@@ -154,7 +154,10 @@ void vehicle_set_road_occupancy(const Vehicle* vehicle, Map* map, bool occupied)
     CardinalDirection facing = vehicle->facing;
     CellPtrArray cells;
     DA_INIT(cells);
-    collect_cells(facing, &front, &rear, map, scratch_arena_get(), &cells);
+
+    Arena* temp_arena = scratch_arena_get();
+    collect_cells(facing, &front, &rear, map, temp_arena, &cells);
+    arena_clear(temp_arena);
 
     for (size_t i = 0; i < DA_COUNT(cells); i++) {
         Cell* cell = DA_GET(cells, i);
