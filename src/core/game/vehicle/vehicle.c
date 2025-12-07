@@ -31,16 +31,14 @@ static VehicleMovementResult move_check(Size vehicle_size,
                                         Map* map,
                                         Arena* arena);
 static inline TurnDirection opposite_turn_direction(TurnDirection direction);
+static inline CardinalDirection opposite_cardinal_direction(CardinalDirection direction);
 
 const VehicleSize VEHICLE_TYPE_SIZE[VEHICLE_TYPE_COUNT] = {
     [VEHICLE_TYPE_CAR] = { .horizontal_size = { .width = 5, .height = 3 },
                            .vertical_size = { .width = 4, .height = 4 } },
 };
 
-int vehicle_model_load(VehicleModel* model,
-                        Arena* arena,
-                        VehicleType type,
-                        const char* file_path) {
+int vehicle_model_load(VehicleModel* model, Arena* arena, VehicleType type, const char* file_path) {
     model->type = type;
 
     FILE* file = fopen(file_path, "r");
@@ -277,22 +275,8 @@ VehicleMovementResult vehicle_advance_check(const Vehicle* vehicle,
     CardinalDirection effective_facing;
     if (movement_dir == MOVEMENT_REVERSE) {
         reference_line = vehicle_get_rear_line(vehicle->facing, vehicle_size, vehicle->front);
-        switch (vehicle->facing) {
-            case CARDINAL_DIRECTION_NORTH:
-                effective_facing = CARDINAL_DIRECTION_SOUTH;
-                break;
-            case CARDINAL_DIRECTION_SOUTH:
-                effective_facing = CARDINAL_DIRECTION_NORTH;
-                break;
-            case CARDINAL_DIRECTION_EAST:
-                effective_facing = CARDINAL_DIRECTION_WEST;
-                break;
-            case CARDINAL_DIRECTION_WEST:
-                effective_facing = CARDINAL_DIRECTION_EAST;
-                break;
-        }
+        effective_facing = opposite_cardinal_direction(vehicle->facing);
     } else {
-        // Forward movement uses front line
         reference_line = vehicle->front;
         effective_facing = vehicle->facing;
     }
@@ -327,15 +311,22 @@ VehicleMovementResult vehicle_advance_check(const Vehicle* vehicle,
 void vehicle_advance(Vehicle* vehicle, Map* map, MovementDirection movement_dir) {
     assert(vehicle_advance_check(vehicle, map, movement_dir) == VEHICLE_MOVEMENT_RESULT_SUCCESS);
 
-    int16_t dx, dy;
-    dir_to_delta(vehicle->facing, &dx, &dy);
+    Size vehicle_size = vehicle_get_size(vehicle);
+    PositionLine refrence_line;
+    CardinalDirection effective_facing;
 
     if (movement_dir == MOVEMENT_REVERSE) {
-        dx = (int16_t)-dx;
-        dy = (int16_t)-dy;
+        refrence_line = vehicle_get_rear_line(vehicle->facing, vehicle_size, vehicle->front);
+        effective_facing = opposite_cardinal_direction(vehicle->facing);
+    } else {
+        refrence_line = vehicle->front;
+        effective_facing = vehicle->facing;
     }
 
-    vehicle->front = move_line(vehicle->front, dx, dy);
+    int16_t dx, dy;
+    dir_to_delta(effective_facing, &dx, &dy);
+
+    vehicle->front = move_line(refrence_line, dx, dy);
     vehicle->movement_dir = movement_dir;
 }
 
@@ -432,6 +423,20 @@ Size vehicle_turn_position(const VehicleType vehicle_type,
     return new_vehicle_size;
 }
 
+static Size apply_reverse_turn(VehicleType type,
+                               PositionLine* front,
+                               CardinalDirection* facing,
+                               TurnDirection direction) {
+    // When reversing, we need to turn 3 times to get back to the original position
+    const int REVERSE_TURN_COUNT = 3;
+    Size vehicle_size;
+    for (int i = 0; i < REVERSE_TURN_COUNT; i++) {
+        vehicle_size = vehicle_turn_position(
+          type, front, facing, opposite_turn_direction(direction), front, facing);
+    }
+    return vehicle_size;
+}
+
 VehicleMovementResult vehicle_turn_check(const Vehicle* vehicle,
                                          Map* map,
                                          TurnDirection direction) {
@@ -440,11 +445,7 @@ VehicleMovementResult vehicle_turn_check(const Vehicle* vehicle,
     Size vehicle_size;
 
     if (vehicle->movement_dir == MOVEMENT_REVERSE) {
-        for (int i = 0; i < 3; i++) {
-            TurnDirection turn_direction = opposite_turn_direction(direction);
-            vehicle_size = vehicle_turn_position(
-              vehicle->type, &new_front, &new_facing, turn_direction, &new_front, &new_facing);
-        }
+        vehicle_size = apply_reverse_turn(vehicle->type, &new_front, &new_facing, direction);
     } else {
         vehicle_size = vehicle_turn_position(
           vehicle->type, &vehicle->front, &vehicle->facing, direction, &new_front, &new_facing);
@@ -471,14 +472,7 @@ void vehicle_turn(Vehicle* vehicle, Map* map, TurnDirection direction) {
     CardinalDirection new_facing = vehicle->facing;
 
     if (vehicle->movement_dir == MOVEMENT_REVERSE) {
-        for (int i = 0; i < 3; i++) {
-            vehicle_turn_position(vehicle->type,
-                                  &new_front,
-                                  &new_facing,
-                                  opposite_turn_direction(direction),
-                                  &new_front,
-                                  &new_facing);
-        }
+        apply_reverse_turn(vehicle->type, &new_front, &new_facing, direction);
     } else {
         vehicle_turn_position(
           vehicle->type, &vehicle->front, &vehicle->facing, direction, &new_front, &new_facing);
@@ -596,4 +590,20 @@ static void collect_cells_from_line(PositionLine line,
 
 static inline TurnDirection opposite_turn_direction(TurnDirection direction) {
     return (direction == TURN_LEFT) ? TURN_RIGHT : TURN_LEFT;
+}
+
+static inline CardinalDirection opposite_cardinal_direction(CardinalDirection direction) {
+    switch (direction) {
+        case CARDINAL_DIRECTION_NORTH:
+            return CARDINAL_DIRECTION_SOUTH;
+        case CARDINAL_DIRECTION_SOUTH:
+            return CARDINAL_DIRECTION_NORTH;
+        case CARDINAL_DIRECTION_EAST:
+            return CARDINAL_DIRECTION_WEST;
+        case CARDINAL_DIRECTION_WEST:
+            return CARDINAL_DIRECTION_EAST;
+        default:
+            assert(false);
+            return CARDINAL_DIRECTION_NORTH;
+    }
 }
