@@ -67,6 +67,8 @@ void vehicle_manager_init(VehicleManager* manager, Arena* arena) {
     manager->active_tail = NULL;
     manager->parked_vehicle_count = 0;
     manager->arena = arena;
+    manager->manual_vehicle_control = false;
+    manager->manual_vehicle = NULL;
 }
 
 DA_DEFINE(uint16_t);
