@@ -17,7 +17,7 @@ DA_DEFINE(CellPtr);
 
 static PositionLine move_line(PositionLine line, int16_t dx, int16_t dy);
 static void dir_to_delta(CardinalDirection dir, int16_t* dx, int16_t* dy);
-static void collect_cells(const CardinalDirection* facing,
+static void collect_cells(const CardinalDirection facing,
                           const PositionLine* front,
                           const PositionLine* rear,
                           Map* map,
@@ -37,7 +37,7 @@ const VehicleSize VEHICLE_TYPE_SIZE[VEHICLE_TYPE_COUNT] = {
                            .vertical_size = { .width = 4, .height = 4 } },
 };
 
-bool vehicle_model_load(VehicleModel* model,
+int vehicle_model_load(VehicleModel* model,
                         Arena* arena,
                         VehicleType type,
                         const char* file_path) {
@@ -45,7 +45,7 @@ bool vehicle_model_load(VehicleModel* model,
 
     FILE* file = fopen(file_path, "r");
     if (!file) {
-        return false;
+        return -1;
     }
 
     VehicleSize size = VEHICLE_TYPE_SIZE[type];
@@ -122,7 +122,7 @@ bool vehicle_model_load(VehicleModel* model,
         size_t line_len = wcslen(wline);
         if (line_len < current_size.width) {
             LOG_ERROR("VEHICLE - LOAD MODEL | LINE LENGTH IS LESS THAN EXPECTED WIDTH");
-            return false;
+            return -1;
         }
 
         wchar_t** representation = model->representations[current_direction];
@@ -134,12 +134,12 @@ bool vehicle_model_load(VehicleModel* model,
 
     if (row != current_size.height) {
         fclose(file);
-        return false;
+        return -1;
     }
 
     fclose(file);
 
-    return true;
+    return 0;
 }
 
 Size vehicle_get_size(const Vehicle* vehicle) {
@@ -156,7 +156,7 @@ void vehicle_set_road_occupancy(const Vehicle* vehicle, Map* map, bool occupied)
     CardinalDirection facing = vehicle->facing;
     CellPtrArray cells;
     DA_INIT(cells);
-    collect_cells(&facing, &front, &rear, map, scratch_arena_get(), &cells);
+    collect_cells(facing, &front, &rear, map, scratch_arena_get(), &cells);
 
     for (size_t i = 0; i < DA_COUNT(cells); i++) {
         Cell* cell = DA_GET(cells, i);
@@ -230,7 +230,7 @@ static VehicleMovementResult move_check(Size vehicle_size,
     if (DA_GET(rear_cells, 0)->type == ROAD) {
         CellPtrArray cells;
         DA_INIT(cells);
-        collect_cells(&facing, &new_front, &rear, map, arena, &cells);
+        collect_cells(facing, &new_front, &rear, map, arena, &cells);
         for (size_t i = 0; i < DA_COUNT(cells); i++) {
             Cell* cell = DA_GET(cells, i);
             if (cell->type == ROAD) {
@@ -530,21 +530,20 @@ static void dir_to_delta(CardinalDirection dir, int16_t* dx, int16_t* dy) {
     }
 }
 
-void collect_cells(const CardinalDirection* facing,
+void collect_cells(const CardinalDirection facing,
                    const PositionLine* front,
                    const PositionLine* rear,
                    Map* map,
                    Arena* arena,
                    CellPtrArray* cells) {
-    assert(arena != NULL);
-    assert(cells != NULL);
-    assert(facing != NULL);
     assert(front != NULL);
     assert(rear != NULL);
+    assert(arena != NULL);
+    assert(cells != NULL);
     assert(map != NULL);
 
     uint16_t min_x, max_x, min_y, max_y;
-    switch (*facing) {
+    switch (facing) {
         case CARDINAL_DIRECTION_NORTH:
             min_x = front->start.x;
             max_x = rear->end.x;
@@ -579,8 +578,6 @@ void collect_cells(const CardinalDirection* facing,
             DA_PUSH(arena, *cells, &map->cells[x][y]);
         }
     }
-
-    LOG_DEBUG("VEHICLE - COLLECT CELLS | CELLS COUNT %d", DA_COUNT(*cells));
 }
 
 static void collect_cells_from_line(PositionLine line,
@@ -600,8 +597,6 @@ static void collect_cells_from_line(PositionLine line,
             }
         }
     }
-
-    LOG_DEBUG("VEHICLE - COLLECT CELLS FROM LINE | CELLS COUNT %d", DA_COUNT(*cells));
 }
 
 static inline TurnDirection opposite_turn_direction(TurnDirection direction) {

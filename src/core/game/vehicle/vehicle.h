@@ -98,7 +98,7 @@ typedef enum {
 /** Loads a vehicle model from a file
  * Returns true if the model was loaded successfully, false otherwise
  */
-bool vehicle_model_load(VehicleModel* model, Arena* arena, VehicleType type, const char* file_path);
+int vehicle_model_load(VehicleModel* model, Arena* arena, VehicleType type, const char* file_path);
 
 typedef struct Vehicle {
     PositionLine front;

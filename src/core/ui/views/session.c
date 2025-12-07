@@ -323,84 +323,43 @@ void game_view_draw_vehicle(ParkTuiInnerWindow* window, Vehicle* vehicle, TermCo
     Size size = vehicle_get_size(vehicle);
     wchar_t** repr = vehicle->model->representations[vehicle->facing];
     PositionLine front = vehicle->front;
+    PositionLine rear = vehicle_get_rear_line(vehicle->facing, size, front);
 
     if (color == TERM_COLOR_TRANSPARENT) {
         color = (TermColor)vehicle->color;
     }
     UNWRAP_RESULT(wattron(win, COLOR_PAIR(color)));
 
+    uint16_t start_x;
+    uint16_t start_y;
+
     switch (vehicle->facing) {
         case CARDINAL_DIRECTION_NORTH:
-            // Front is top edge (horizontal line), vehicle extends downward (+x)
-            // Find the leftmost point (min y) on the front line
-            {
-                uint16_t front_x = front.start.x;
-                uint16_t front_y_min = front.start.y < front.end.y ? front.start.y : front.end.y;
-                for (int row = 0; row < size.height; row++) {
-                    for (int col = 0; col < size.width; col++) {
-                        wchar_t ch = repr[row][col];
-                        int screen_x = front_x + row;
-                        int screen_y = front_y_min + col;
-                        mvwaddnwstr(win, screen_x, screen_y, &ch, 1);
-                    }
-                }
-            }
+            start_x = front.start.x;
+            start_y = front.start.y;
             break;
-
         case CARDINAL_DIRECTION_SOUTH:
-            // Front is bottom edge (horizontal line), vehicle extends upward (-x)
-            // Find the leftmost point (min y) on the front line
-            {
-                uint16_t front_x = front.start.x;
-                uint16_t front_y_min = front.start.y < front.end.y ? front.start.y : front.end.y;
-                for (int row = 0; row < size.height; row++) {
-                    for (int col = 0; col < size.width; col++) {
-                        wchar_t ch = repr[row][col];
-                        int screen_x = front_x - (size.height - 1 - row);
-                        int screen_y = front_y_min + col;
-                        mvwaddnwstr(win, screen_x, screen_y, &ch, 1);
-                    }
-                }
-            }
+            start_x = rear.end.x;
+            start_y = rear.end.y;
             break;
-
         case CARDINAL_DIRECTION_EAST:
-            // Front is right edge (vertical line), vehicle extends leftward (-y)
-            // Find the topmost point (min x) on the front line
-            {
-                uint16_t front_y = front.start.y;
-                uint16_t front_x_min = front.start.x < front.end.x ? front.start.x : front.end.x;
-                for (int row = 0; row < size.height; row++) {
-                    for (int col = 0; col < size.width; col++) {
-                        wchar_t ch = repr[row][col];
-                        int screen_x = front_x_min + row;
-                        int screen_y = front_y - (size.width - 1 - col);
-                        mvwaddnwstr(win, screen_x, screen_y, &ch, 1);
-                    }
-                }
-            }
+            start_x = rear.start.x;
+            start_y = rear.start.y;
             break;
-
         case CARDINAL_DIRECTION_WEST:
-            // Front is left edge (vertical line), vehicle extends rightward (+y)
-            // Find the topmost point (min x) on the front line
-            {
-                uint16_t front_y = front.start.y;
-                uint16_t front_x_min = front.start.x < front.end.x ? front.start.x : front.end.x;
-                for (int row = 0; row < size.height; row++) {
-                    for (int col = 0; col < size.width; col++) {
-                        wchar_t ch = repr[row][col];
-                        int screen_x = front_x_min + row;
-                        int screen_y = front_y + col;
-                        mvwaddnwstr(win, screen_x, screen_y, &ch, 1);
-                    }
-                }
-            }
+            start_x = front.end.x;
+            start_y = front.end.y;
             break;
-
         default:
             assert(false);
             break;
+    }
+
+    for (uint16_t x = 0; x < size.height; x++) {
+        for (uint16_t y = 0; y < size.width; y++) {
+            wchar_t ch = repr[x][y];
+            mvwaddnwstr(win, start_x + x, start_y + y, &ch, 1);
+        }
     }
 
     UNWRAP_RESULT(wattroff(win, COLOR_PAIR(vehicle->color)));
