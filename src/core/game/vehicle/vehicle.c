@@ -187,25 +187,25 @@ static VehicleMovementResult move_check(Size vehicle_size,
         return VEHICLE_MOVEMENT_RESULT_INVALID_POSITION;
     }
 
-    CellPtrArray old_cells;
-    DA_INIT(old_cells);
-    collect_cells_from_line(old_front, map, arena, &old_cells);
-    assert(DA_COUNT(old_cells) > 0);
+    CellPtrArray front_old_cells;
+    DA_INIT(front_old_cells);
+    collect_cells_from_line(old_front, map, arena, &front_old_cells);
+    assert(DA_COUNT(front_old_cells) > 0);
 
-    CellPtrArray new_cells;
-    DA_INIT(new_cells);
-    collect_cells_from_line(new_front, map, arena, &new_cells);
-    assert(DA_COUNT(new_cells) > 0);
+    CellPtrArray front_new_cells;
+    DA_INIT(front_new_cells);
+    collect_cells_from_line(new_front, map, arena, &front_new_cells);
+    assert(DA_COUNT(front_new_cells) > 0);
 
-    for (size_t i = 1; i < DA_COUNT(new_cells); i++) {
-        if (!cell_equals(DA_GET(new_cells, i), DA_GET(new_cells, 0))) {
+    for (size_t i = 1; i < DA_COUNT(front_new_cells); i++) {
+        if (!cell_equals(DA_GET(front_new_cells, i), DA_GET(front_new_cells, 0))) {
             LOG_ERROR("VEHICLE - MOVE CHECK | NEW FRONT CELLS HAVE DIFFERENT TYPES");
             return VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE;
         }
     }
 
-    Cell* from_cell = DA_GET(old_cells, 0);
-    Cell* to_cell = DA_GET(new_cells, 0);
+    Cell* from_cell = DA_GET(front_old_cells, 0);
+    Cell* to_cell = DA_GET(front_new_cells, 0);
 
     if (!cell_can_move_from_to(from_cell, to_cell)) {
         LOG_ERROR("VEHICLE - MOVE CHECK | CANNOT MOVE FROM OLD CELL TO NEW CELL");
@@ -223,7 +223,16 @@ static VehicleMovementResult move_check(Size vehicle_size,
     DA_INIT(rear_cells);
     PositionLine rear = vehicle_get_rear_line(facing, vehicle_size, new_front);
     collect_cells_from_line(rear, map, arena, &rear_cells);
-    if (DA_GET(rear_cells, 0)->type == ROAD) {
+    assert(DA_COUNT(rear_cells) > 0);
+    CellType rear_cell_type = DA_GET(rear_cells, 0)->type;
+    for (size_t i = 1; i < DA_COUNT(rear_cells); i++) {
+        if (DA_GET(rear_cells, i)->type != rear_cell_type) {
+            LOG_ERROR("VEHICLE - MOVE CHECK | REAR CELLS HAVE DIFFERENT TYPES");
+            return VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE;
+        }
+    }
+
+    if (rear_cell_type == ROAD) {
         CellPtrArray cells;
         DA_INIT(cells);
         collect_cells(facing, &new_front, &rear, map, arena, &cells);
@@ -314,22 +323,14 @@ VehicleMovementResult vehicle_advance_check(const Vehicle* vehicle,
 void vehicle_advance(Vehicle* vehicle, Map* map, MovementDirection movement_dir) {
     assert(vehicle_advance_check(vehicle, map, movement_dir) == VEHICLE_MOVEMENT_RESULT_SUCCESS);
 
-    Size vehicle_size = vehicle_get_size(vehicle);
-    PositionLine refrence_line;
-    CardinalDirection effective_facing;
-
+    int16_t dx, dy;
     if (movement_dir == MOVEMENT_REVERSE) {
-        refrence_line = vehicle_get_rear_line(vehicle->facing, vehicle_size, vehicle->front);
-        effective_facing = opposite_cardinal_direction(vehicle->facing);
+        dir_to_delta(opposite_cardinal_direction(vehicle->facing), &dx, &dy);
     } else {
-        refrence_line = vehicle->front;
-        effective_facing = vehicle->facing;
+        dir_to_delta(vehicle->facing, &dx, &dy);
     }
 
-    int16_t dx, dy;
-    dir_to_delta(effective_facing, &dx, &dy);
-
-    vehicle->front = move_line(refrence_line, dx, dy);
+    vehicle->front = move_line(vehicle->front, dx, dy);
     vehicle->movement_dir = movement_dir;
 }
 
