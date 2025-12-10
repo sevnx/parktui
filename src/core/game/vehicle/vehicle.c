@@ -232,17 +232,19 @@ static VehicleMovementResult move_check(Size vehicle_size,
         }
     }
 
-    if (rear_cell_type == ROAD) {
-        CellPtrArray cells;
-        DA_INIT(cells);
-        collect_cells(facing, &new_front, &rear, map, arena, &cells);
-        for (size_t i = 0; i < DA_COUNT(cells); i++) {
-            Cell* cell = DA_GET(cells, i);
-            if (cell->type == ROAD) {
-                if (cell->data.road.occupied) {
-                    LOG_ERROR("VEHICLE - MOVE CHECK | ROAD CELL OCCUPIED");
-                    return VEHICLE_MOVEMENT_RESULT_BLOCKED;
-                }
+    CellPtrArray cells;
+    DA_INIT(cells);
+    collect_cells(facing, &new_front, &rear, map, arena, &cells);
+    for (size_t i = 0; i < DA_COUNT(cells); i++) {
+        Cell* cell = DA_GET(cells, i);
+        if (!cell_type_is_traversable(cell->type)) {
+            LOG_ERROR("VEHICLE - MOVE CHECK | BLOCKED CELL");
+            return VEHICLE_MOVEMENT_RESULT_BLOCKED;
+        }
+        if (cell->type == ROAD) {
+            if (cell->data.road.occupied) {
+                LOG_ERROR("VEHICLE - MOVE CHECK | ROAD CELL OCCUPIED");
+                return VEHICLE_MOVEMENT_RESULT_BLOCKED;
             }
         }
     }

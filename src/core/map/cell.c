@@ -137,3 +137,19 @@ bool cell_equals(Cell* cell1, Cell* cell2) {
             return false;
     }
 }
+
+bool cell_type_is_traversable(CellType type) {
+    switch (type) {
+        case ROAD:
+        case ENTRY:
+        case EXIT:
+        case PARKING_SLOT:
+        case BARRIER:
+            return true;
+        case PARKING_SLOT_INDICATOR:
+        case TICKET_MACHINE:
+        case WALL:
+        default:
+            return false;
+    }
+}
