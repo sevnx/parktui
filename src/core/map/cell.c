@@ -2,109 +2,122 @@
 #include "core/map/direction.h"
 #include <assert.h>
 
-bool can_move_from_cardinal_to_cardinal(CardinalDirection direction_from,
-                                        CardinalDirection direction_to) {
-    switch (direction_from) {
-        case CARDINAL_DIRECTION_NORTH:
-            return direction_to != CARDINAL_DIRECTION_SOUTH;
-        case CARDINAL_DIRECTION_SOUTH:
-            return direction_to != CARDINAL_DIRECTION_NORTH;
-        case CARDINAL_DIRECTION_EAST:
-            return direction_to != CARDINAL_DIRECTION_WEST;
-        case CARDINAL_DIRECTION_WEST:
-            return direction_to != CARDINAL_DIRECTION_EAST;
-    }
-}
-
 bool can_move_from_cardinal_to_direction(CardinalDirection direction_from, Direction direction_to) {
     switch (direction_to) {
         case SOUTH:
-            return can_move_from_cardinal_to_cardinal(direction_from, CARDINAL_DIRECTION_SOUTH);
+            return direction_from != CARDINAL_DIRECTION_NORTH;
         case NORTH:
-            return can_move_from_cardinal_to_cardinal(direction_from, CARDINAL_DIRECTION_NORTH);
+            return direction_from != CARDINAL_DIRECTION_SOUTH;
         case WEST:
-            return can_move_from_cardinal_to_cardinal(direction_from, CARDINAL_DIRECTION_WEST);
+            return direction_from != CARDINAL_DIRECTION_EAST;
         case EAST:
-            return can_move_from_cardinal_to_cardinal(direction_from, CARDINAL_DIRECTION_EAST);
+            return direction_from != CARDINAL_DIRECTION_WEST;
         case SOUTH_WEST:
-            return can_move_from_cardinal_to_cardinal(direction_from, CARDINAL_DIRECTION_SOUTH) &&
-                   can_move_from_cardinal_to_cardinal(direction_from, CARDINAL_DIRECTION_WEST);
+            return direction_from != CARDINAL_DIRECTION_NORTH &&
+                   direction_from != CARDINAL_DIRECTION_EAST;
         case NORTH_WEST:
-            return can_move_from_cardinal_to_cardinal(direction_from, CARDINAL_DIRECTION_NORTH) &&
-                   can_move_from_cardinal_to_cardinal(direction_from, CARDINAL_DIRECTION_WEST);
+            return direction_from != CARDINAL_DIRECTION_SOUTH &&
+                   direction_from != CARDINAL_DIRECTION_EAST;
         case SOUTH_EAST:
-            return can_move_from_cardinal_to_cardinal(direction_from, CARDINAL_DIRECTION_SOUTH) &&
-                   can_move_from_cardinal_to_cardinal(direction_from, CARDINAL_DIRECTION_EAST);
+            return direction_from != CARDINAL_DIRECTION_NORTH &&
+                   direction_from != CARDINAL_DIRECTION_WEST;
         case NORTH_EAST:
-            return can_move_from_cardinal_to_cardinal(direction_from, CARDINAL_DIRECTION_NORTH) &&
-                   can_move_from_cardinal_to_cardinal(direction_from, CARDINAL_DIRECTION_EAST);
+            return direction_from != CARDINAL_DIRECTION_SOUTH &&
+                   direction_from != CARDINAL_DIRECTION_WEST;
         default:
             return false;
     }
 }
 
-bool cell_can_move_from_to(Cell* from, Cell* to) {
-    switch (from->type) {
+/** Checks if we can move into a specific cell (i.e. if the cell is traversable and not occupied) */
+bool cell_can_move_into(Cell* cell) {
+    switch (cell->type) {
         case ROAD:
-            // Take into account the direction of the road
-            if (to->type == ROAD) {
-                Direction direction_from = from->data.road.direction;
-                Direction direction_to = to->data.road.direction;
-                switch (direction_from) {
-                    case NORTH:
-                        return direction_to != SOUTH;
-                    case SOUTH:
-                        return direction_to != NORTH;
-                    case EAST:
-                        return direction_to != WEST;
-                    case WEST:
-                        return direction_to != EAST;
-                    case NORTH_EAST:
-                        return can_move_from_cardinal_to_direction(CARDINAL_DIRECTION_NORTH,
-                                                                   direction_to) ||
-                               can_move_from_cardinal_to_direction(CARDINAL_DIRECTION_EAST,
-                                                                   direction_to);
-                    case NORTH_WEST:
-                        return can_move_from_cardinal_to_direction(CARDINAL_DIRECTION_NORTH,
-                                                                   direction_to) ||
-                               can_move_from_cardinal_to_direction(CARDINAL_DIRECTION_WEST,
-                                                                   direction_to);
-                    case SOUTH_EAST:
-                        return can_move_from_cardinal_to_direction(CARDINAL_DIRECTION_SOUTH,
-                                                                   direction_to) ||
-                               can_move_from_cardinal_to_direction(CARDINAL_DIRECTION_EAST,
-                                                                   direction_to);
-                    case SOUTH_WEST:
-                        return can_move_from_cardinal_to_direction(CARDINAL_DIRECTION_SOUTH,
-                                                                   direction_to) ||
-                               can_move_from_cardinal_to_direction(CARDINAL_DIRECTION_WEST,
-                                                                   direction_to);
-                    default:
-                        return false;
-                }
-            }
-
-            if (to->type == EXIT) {
-                return !to->data.exit.exit->slot.occupied;
-            }
-
-            if (to->type == PARKING_SLOT) {
-                return !to->data.parking_slot.parking_slot->slot.occupied;
-            }
-
+            return !cell->data.road.occupied;
+        case ENTRY:
+            return !cell->data.entry.entry->slot.occupied;
+        case EXIT:
+            return !cell->data.exit.exit->slot.occupied;
+        case BARRIER:
+            return !cell->data.barrier.barrier->slot.occupied;
+        case PARKING_SLOT:
+            return !cell->data.parking_slot.parking_slot->slot.occupied;
+        case WALL:
+        case PARKING_SLOT_INDICATOR:
+        case TICKET_MACHINE:
             return false;
+        default:
+            assert(false);
+            break;
+    }
+}
+
+bool cell_type_is_traversable(CellType type) {
+    switch (type) {
+        case ROAD:
         case ENTRY:
         case EXIT:
-            // After an entry / exit, there is always a barrier
-            return to->type == BARRIER || from->type == to->type;
         case BARRIER:
         case PARKING_SLOT:
-            // After the entry / exit barrier / parking slot, there is always a road
-            return to->type == ROAD || from->type == to->type;
-        // Invalid sources
-        case TICKET_MACHINE:
+            return true;
         case PARKING_SLOT_INDICATOR:
+        case TICKET_MACHINE:
         case WALL:
+            return false;
+        default:
+            assert(false);
+            return false;
+    }
+}
+
+bool cell_type_can_move_from_to(CellType from, CellType to) {
+    if (from == to) {
+        return true;
+    }
+
+    switch (from) {
+        case ROAD:
+            return to == BARRIER || to == PARKING_SLOT;
+        // After an entry / exit, there is always a barrier
+        case ENTRY:
+        case EXIT:
+            return to == BARRIER;
+        // After the entry / exit barrier / parking slot, there is always a road
+        case BARRIER:
+        case PARKING_SLOT:
+            return to == ROAD;
+        // Invalid sources
+        case PARKING_SLOT_INDICATOR:
+        case TICKET_MACHINE:
+        case WALL:
+        default:
+            assert(false);
+            return false;
+    }
+}
+
+bool can_move_between_roads(Direction road_from, Direction road_to) {
+    switch (road_from) {
+        case NORTH:
+            return road_to != SOUTH;
+        case SOUTH:
+            return road_to != NORTH;
+        case EAST:
+            return road_to != WEST;
+        case WEST:
+            return road_to != EAST;
+        case NORTH_EAST:
+            return can_move_from_cardinal_to_direction(CARDINAL_DIRECTION_NORTH, road_to) ||
+                   can_move_from_cardinal_to_direction(CARDINAL_DIRECTION_EAST, road_to);
+        case NORTH_WEST:
+            return can_move_from_cardinal_to_direction(CARDINAL_DIRECTION_NORTH, road_to) ||
+                   can_move_from_cardinal_to_direction(CARDINAL_DIRECTION_WEST, road_to);
+        case SOUTH_EAST:
+            return can_move_from_cardinal_to_direction(CARDINAL_DIRECTION_SOUTH, road_to) ||
+                   can_move_from_cardinal_to_direction(CARDINAL_DIRECTION_EAST, road_to);
+        case SOUTH_WEST:
+            return can_move_from_cardinal_to_direction(CARDINAL_DIRECTION_SOUTH, road_to) ||
+                   can_move_from_cardinal_to_direction(CARDINAL_DIRECTION_WEST, road_to);
         default:
             return false;
     }
@@ -134,22 +147,6 @@ bool cell_equals(Cell* cell1, Cell* cell2) {
             return true;
         default:
             assert(false);
-            return false;
-    }
-}
-
-bool cell_type_is_traversable(CellType type) {
-    switch (type) {
-        case ROAD:
-        case ENTRY:
-        case EXIT:
-        case PARKING_SLOT:
-        case BARRIER:
-            return true;
-        case PARKING_SLOT_INDICATOR:
-        case TICKET_MACHINE:
-        case WALL:
-        default:
             return false;
     }
 }

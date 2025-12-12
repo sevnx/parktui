@@ -46,17 +46,17 @@ typedef struct Cell {
     CellData data;
 } Cell;
 
-typedef struct {
-    Cell* from;
-    Cell* to;
-} CellPair;
-
 bool cell_equals(Cell* cell1, Cell* cell2);
 
-bool cell_can_move_from_to(Cell* from, Cell* to);
+/** Checks if we can move into a specific cell (i.e. if the cell is not occupied) */
+bool cell_can_move_into(Cell* cell);
 
+/** Checks if we can move through a specific cell */
 bool cell_type_is_traversable(CellType type);
 
-bool can_move_from_cardinal_to_cardinal(CardinalDirection from, CardinalDirection to);
+/** Checks if a move from one cell type to another cell type is valid */
+bool cell_type_can_move_from_to(CellType from, CellType to);
+
+bool can_move_between_roads(Direction road_from, Direction road_to);
 
 bool can_move_from_cardinal_to_direction(CardinalDirection from, Direction to);

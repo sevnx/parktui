@@ -3,10 +3,10 @@
 #include "core/game/parking.h"
 #include "core/game/vehicle/vehicle.h"
 #include "lib/alloc/arena.h"
-#include "lib/collection/array.h"
+#include "lib/collection/dynamic_array.h"
 #include <stddef.h>
 
-DA_DEFINE(VehicleModel);
+DYNAMIC_ARRAY_DEFINE(VehicleModel);
 typedef struct VehicleModelList {
     VehicleType type;
     VehicleModelArray models;

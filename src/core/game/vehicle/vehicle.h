@@ -42,7 +42,7 @@ typedef enum {
     VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE,
 } VehicleMovementResult;
 
-typedef struct VehicleStateData {
+typedef union VehicleStateData {
     struct {
         EntryExitSlot* entry;
     } entering;
@@ -60,6 +60,9 @@ typedef struct VehicleStateData {
     struct {
         EntryExitSlot* exit;
     } exiting;
+    struct {
+        char unused;
+    } exited;
 } VehicleStateData;
 
 typedef struct VehicleState {

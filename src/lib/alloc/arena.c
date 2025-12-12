@@ -57,6 +57,12 @@ void* arena_alloc(Arena* arena, size_t size) {
 }
 
 void* arena_realloc(Arena* arena, void* ptr, size_t old_size, size_t new_size) {
+    if (old_size > new_size) {
+        LOG_ERROR("Old size is greater than new size");
+        fprintf(stderr, "Old size is greater than new size\n");
+        exit(EXIT_FAILURE);
+    }
+
     // If the pointer is the last allocation, we can resize in place.
     if (ptr == arena->data + arena->size - old_size) {
         arena->size += new_size - old_size;

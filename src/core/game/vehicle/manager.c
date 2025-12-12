@@ -3,7 +3,7 @@
 #include "core/map/direction.h"
 #include "core/map/slot.h"
 #include "core/utils/scratch_arena.h"
-#include "lib/collection/array.h"
+#include "lib/collection/dynamic_array.h"
 #include "lib/coords/position.h"
 #include "lib/logger/logger.h"
 #include "lib/random/random.h"
@@ -34,7 +34,7 @@ void vehicle_model_list_load(VehicleModelList* list,
                              VehicleType type,
                              const char* directory) {
     LOG_TRACE("VEHICLE - LOAD MODEL LIST | DIRECTORY %s", directory);
-    DA_INIT(list->models);
+    DYNAMIC_ARRAY_INIT(list->models);
     list->type = type;
 
     DIR* dir = opendir(directory);
@@ -55,7 +55,7 @@ void vehicle_model_list_load(VehicleModelList* list,
             LOG_WARN("VEHICLE - LOAD MODEL LIST | FAILED TO LOAD MODEL %s", filepath);
             continue;
         }
-        DA_PUSH(arena, list->models, model);
+        DYNAMIC_ARRAY_PUSH(arena, list->models, model);
     }
 
     closedir(dir);
@@ -71,7 +71,7 @@ void vehicle_manager_init(VehicleManager* manager, Arena* arena) {
     manager->manual_vehicle = NULL;
 }
 
-DA_DEFINE(uint16_t);
+DYNAMIC_ARRAY_DEFINE(uint16_t);
 
 void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking, VehicleType type) {
     LOG_TRACE("VEHICLE - SPAWN | TYPE %d", type);
@@ -79,15 +79,15 @@ void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking, Ve
     Arena* temp_arena = scratch_arena_get();
 
     uint16_tArray entries;
-    DA_INIT(entries);
+    DYNAMIC_ARRAY_INIT(entries);
     for (uint16_t i = 0; i < parking->entry_count; i++) {
         EntryExitSlot* entry = &parking->entries[i];
         if (!entry->slot.occupied) {
-            DA_PUSH(temp_arena, entries, i);
+            DYNAMIC_ARRAY_PUSH(temp_arena, entries, i);
         }
     }
 
-    size_t entry_count = DA_COUNT(entries);
+    size_t entry_count = DYNAMIC_ARRAY_COUNT(entries);
     if (entry_count == 0) {
         LOG_WARN("VEHICLE - SPAWN | NO ENTRIES AVAILABLE");
         return;
@@ -99,7 +99,7 @@ void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking, Ve
     } else {
         entry_index = random_0_to_n((uint16_t)entry_count);
     }
-    EntryExitSlot* entry = &parking->entries[DA_GET(entries, entry_index)];
+    EntryExitSlot* entry = &parking->entries[DYNAMIC_ARRAY_GET(entries, entry_index)];
     entry->slot.occupied = true;
 
     Vehicle* vehicle = manager->free_head;
@@ -123,7 +123,7 @@ void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking, Ve
 
     vehicle->type = type;
     VehicleModelList* model_list = &manager->model_lists[type];
-    size_t model_count = DA_COUNT(model_list->models);
+    size_t model_count = DYNAMIC_ARRAY_COUNT(model_list->models);
     if (model_count == 0) {
         LOG_CRITICAL("VEHICLE - SPAWN | NO MODELS FOR TYPE %d", type);
     }

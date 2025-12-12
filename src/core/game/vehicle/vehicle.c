@@ -2,7 +2,7 @@
 #include "core/map/cell.h"
 #include "core/map/direction.h"
 #include "core/utils/scratch_arena.h"
-#include "lib/collection/array.h"
+#include "lib/collection/dynamic_array.h"
 #include "lib/coords/position.h"
 #include "lib/logger/logger.h"
 #include "lib/utils/math.h"
@@ -10,10 +10,10 @@
 #include <stdio.h>
 #include <wchar.h>
 
-#define LINE_BUFFER_SIZE 256
+#define LINE_BUFFER_SIZE 32
 
 typedef Cell* CellPtr;
-DA_DEFINE(CellPtr);
+DYNAMIC_ARRAY_DEFINE(CellPtr);
 
 static PositionLine move_line(PositionLine line, int16_t dx, int16_t dy);
 static void dir_to_delta(CardinalDirection dir, int16_t* dx, int16_t* dy);
@@ -107,12 +107,10 @@ int vehicle_model_load(VehicleModel* model, Arena* arena, VehicleType type, cons
             continue;
         }
 
-        // Skip empty lines and comments
         if (wline[0] == L'\n' || wline[0] == L'\r' || wline[0] == L':') {
             continue;
         }
 
-        // Skip extra lines beyond expected height
         if (row >= current_size.height) {
             continue;
         }
@@ -120,6 +118,7 @@ int vehicle_model_load(VehicleModel* model, Arena* arena, VehicleType type, cons
         size_t line_len = wcslen(wline);
         if (line_len < current_size.width) {
             LOG_ERROR("VEHICLE - LOAD MODEL | LINE LENGTH IS LESS THAN EXPECTED WIDTH");
+            fclose(file);
             return -1;
         }
 
@@ -153,14 +152,14 @@ void vehicle_set_road_occupancy(const Vehicle* vehicle, Map* map, bool occupied)
     PositionLine rear = vehicle_get_rear_line(vehicle->facing, vehicle_get_size(vehicle), front);
     CardinalDirection facing = vehicle->facing;
     CellPtrArray cells;
-    DA_INIT(cells);
+    DYNAMIC_ARRAY_INIT(cells);
 
     Arena* temp_arena = scratch_arena_get();
     collect_cells(facing, &front, &rear, map, temp_arena, &cells);
     arena_clear(temp_arena);
 
-    for (size_t i = 0; i < DA_COUNT(cells); i++) {
-        Cell* cell = DA_GET(cells, i);
+    for (size_t i = 0; i < DYNAMIC_ARRAY_COUNT(cells); i++) {
+        Cell* cell = DYNAMIC_ARRAY_GET(cells, i);
         if (cell->type == ROAD) {
             cell->data.road.occupied = occupied;
         }
@@ -188,26 +187,27 @@ static VehicleMovementResult move_check(Size vehicle_size,
     }
 
     CellPtrArray front_old_cells;
-    DA_INIT(front_old_cells);
+    DYNAMIC_ARRAY_INIT(front_old_cells);
     collect_cells_from_line(old_front, map, arena, &front_old_cells);
-    assert(DA_COUNT(front_old_cells) > 0);
+    assert(DYNAMIC_ARRAY_COUNT(front_old_cells) > 0);
 
     CellPtrArray front_new_cells;
-    DA_INIT(front_new_cells);
+    DYNAMIC_ARRAY_INIT(front_new_cells);
     collect_cells_from_line(new_front, map, arena, &front_new_cells);
-    assert(DA_COUNT(front_new_cells) > 0);
+    assert(DYNAMIC_ARRAY_COUNT(front_new_cells) > 0);
 
-    for (size_t i = 1; i < DA_COUNT(front_new_cells); i++) {
-        if (!cell_equals(DA_GET(front_new_cells, i), DA_GET(front_new_cells, 0))) {
+    for (size_t i = 1; i < DYNAMIC_ARRAY_COUNT(front_new_cells); i++) {
+        if (!cell_equals(DYNAMIC_ARRAY_GET(front_new_cells, i),
+                         DYNAMIC_ARRAY_GET(front_new_cells, 0))) {
             LOG_ERROR("VEHICLE - MOVE CHECK | NEW FRONT CELLS HAVE DIFFERENT TYPES");
             return VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE;
         }
     }
 
-    Cell* from_cell = DA_GET(front_old_cells, 0);
-    Cell* to_cell = DA_GET(front_new_cells, 0);
+    Cell* from_cell = DYNAMIC_ARRAY_GET(front_old_cells, 0);
+    Cell* to_cell = DYNAMIC_ARRAY_GET(front_new_cells, 0);
 
-    if (!cell_can_move_from_to(from_cell, to_cell)) {
+    if (!cell_type_can_move_from_to(from_cell->type, to_cell->type)) {
         LOG_ERROR("VEHICLE - MOVE CHECK | CANNOT MOVE FROM OLD CELL TO NEW CELL");
         return VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE;
     }
@@ -220,23 +220,23 @@ static VehicleMovementResult move_check(Size vehicle_size,
     }
 
     CellPtrArray rear_cells;
-    DA_INIT(rear_cells);
+    DYNAMIC_ARRAY_INIT(rear_cells);
     PositionLine rear = vehicle_get_rear_line(facing, vehicle_size, new_front);
     collect_cells_from_line(rear, map, arena, &rear_cells);
-    assert(DA_COUNT(rear_cells) > 0);
-    CellType rear_cell_type = DA_GET(rear_cells, 0)->type;
-    for (size_t i = 1; i < DA_COUNT(rear_cells); i++) {
-        if (DA_GET(rear_cells, i)->type != rear_cell_type) {
+    assert(DYNAMIC_ARRAY_COUNT(rear_cells) > 0);
+    CellType rear_cell_type = DYNAMIC_ARRAY_GET(rear_cells, 0)->type;
+    for (size_t i = 1; i < DYNAMIC_ARRAY_COUNT(rear_cells); i++) {
+        if (DYNAMIC_ARRAY_GET(rear_cells, i)->type != rear_cell_type) {
             LOG_ERROR("VEHICLE - MOVE CHECK | REAR CELLS HAVE DIFFERENT TYPES");
             return VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE;
         }
     }
 
     CellPtrArray cells;
-    DA_INIT(cells);
+    DYNAMIC_ARRAY_INIT(cells);
     collect_cells(facing, &new_front, &rear, map, arena, &cells);
-    for (size_t i = 0; i < DA_COUNT(cells); i++) {
-        Cell* cell = DA_GET(cells, i);
+    for (size_t i = 0; i < DYNAMIC_ARRAY_COUNT(cells); i++) {
+        Cell* cell = DYNAMIC_ARRAY_GET(cells, i);
         if (!cell_type_is_traversable(cell->type)) {
             LOG_ERROR("VEHICLE - MOVE CHECK | BLOCKED CELL");
             return VEHICLE_MOVEMENT_RESULT_BLOCKED;
@@ -570,7 +570,7 @@ void collect_cells(const CardinalDirection facing,
             if (!map_is_position_valid(map, (Position){ .x = x, .y = y })) {
                 LOG_CRITICAL("VEHICLE - COLLECT CELLS | INVALID POSITION (X %d, Y %d)", x, y);
             }
-            DA_PUSH(arena, *cells, &map->cells[x][y]);
+            DYNAMIC_ARRAY_PUSH(arena, *cells, &map->cells[x][y]);
         }
     }
 }
@@ -588,7 +588,7 @@ static void collect_cells_from_line(PositionLine line,
         for (uint16_t y = min_y; y <= max_y; y++) {
             if (map_is_position_valid(map, (Position){ .x = x, .y = y })) {
                 Cell* cell = &map->cells[x][y];
-                DA_PUSH(arena, *cells, cell);
+                DYNAMIC_ARRAY_PUSH(arena, *cells, cell);
             }
         }
     }
