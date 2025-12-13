@@ -3,6 +3,7 @@
 #include "core/map/direction.h"
 #include "core/map/slot.h"
 #include "core/utils/scratch_arena.h"
+#include "lib/alloc/arena.h"
 #include "lib/collection/dynamic_array.h"
 #include "lib/coords/position.h"
 #include "lib/logger/logger.h"
@@ -135,7 +136,7 @@ void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking) {
     vehicle->movement_dir = MOVEMENT_FORWARD;
     vehicle->next = NULL;
 
-    vehicle_set_road_occupancy(vehicle, &parking->map, true);
+    vehicle_set_road_occupancy(vehicle, temp_arena, &parking->map, true);
 
     LOG_INFO("VEHICLE - SPAWNED AT (START - (X %d, Y %d), END - (X %d, Y %d))",
              vehicle->front.start.x,
@@ -283,9 +284,8 @@ static VehicleStateKind vehicle_tick_state_check_transition(Vehicle* vehicle, Pa
 void vehicle_manager_tick(VehicleManager* manager, Parking* parking) {
     Vehicle* current = manager->active_head;
     Vehicle* prev = NULL;
+    Arena* temp_arena = scratch_arena_get();
     while (current != NULL) {
-        vehicle_set_road_occupancy(current, &parking->map, false);
-
         if (!manager->manual_vehicle_control) {
             vehicle_tick_move(current, parking);
         }
@@ -335,11 +335,11 @@ void vehicle_manager_tick(VehicleManager* manager, Parking* parking) {
             manager->free_head = current;
 
         } else {
-            vehicle_set_road_occupancy(current, &parking->map, true);
             prev = current;
         }
         current = next;
     }
+    arena_clear(temp_arena);
 }
 
 static bool is_vehicle_out_of_entrance(Vehicle* vehicle, EntryExitSlot* entrance) {
@@ -430,13 +430,11 @@ void vehicle_manager_manual_advance(VehicleManager* manager,
         return;
     }
 
-    vehicle_set_road_occupancy(manager->manual_vehicle, map, false);
     if (vehicle_advance_check(manager->manual_vehicle, map, direction) !=
         VEHICLE_MOVEMENT_RESULT_SUCCESS) {
         return;
     }
     vehicle_advance(manager->manual_vehicle, map, direction);
-    vehicle_set_road_occupancy(manager->manual_vehicle, map, true);
 }
 
 void vehicle_manager_manual_turn(VehicleManager* manager, Map* map, TurnDirection direction) {
@@ -444,13 +442,11 @@ void vehicle_manager_manual_turn(VehicleManager* manager, Map* map, TurnDirectio
         return;
     }
 
-    vehicle_set_road_occupancy(manager->manual_vehicle, map, false);
     if (vehicle_turn_check(manager->manual_vehicle, map, direction) !=
         VEHICLE_MOVEMENT_RESULT_SUCCESS) {
         return;
     }
     vehicle_turn(manager->manual_vehicle, map, direction);
-    vehicle_set_road_occupancy(manager->manual_vehicle, map, true);
 }
 
 void vehicle_manager_cleanup(VehicleManager* manager) {

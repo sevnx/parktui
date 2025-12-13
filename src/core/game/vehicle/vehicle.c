@@ -142,15 +142,14 @@ Size vehicle_get_size(const CardinalDirection facing) {
     return VEHICLE_SIZE.horizontal_size;
 }
 
-void vehicle_set_road_occupancy(const Vehicle* vehicle, Map* map, bool occupied) {
+void vehicle_set_road_occupancy(const Vehicle* vehicle, Arena* arena, Map* map, bool occupied) {
     PositionLine front = vehicle->front;
     PositionLine rear = vehicle_get_rear_line(vehicle->facing, front);
     CardinalDirection facing = vehicle->facing;
     CellPtrArray cells;
     DYNAMIC_ARRAY_INIT(cells);
 
-    Arena* temp_arena = scratch_arena_get();
-    collect_cells(facing, &front, &rear, map, temp_arena, &cells);
+    collect_cells(facing, &front, &rear, map, arena, &cells);
 
     for (size_t i = 0; i < DYNAMIC_ARRAY_COUNT(cells); i++) {
         Cell* cell = DYNAMIC_ARRAY_GET(cells, i);
@@ -158,8 +157,6 @@ void vehicle_set_road_occupancy(const Vehicle* vehicle, Map* map, bool occupied)
             cell->data.road.occupied_by = occupied ? vehicle->id : SLOT_UNOCCUPIED;
         }
     }
-
-    arena_clear(temp_arena);
 }
 
 static bool are_cells_in_poistion_line_same(PositionLine line, Map* map, Arena* arena) {
@@ -316,14 +313,42 @@ void vehicle_advance(Vehicle* vehicle, Map* map, MovementDirection movement_dir)
     assert(vehicle_advance_check(vehicle, map, movement_dir) == VEHICLE_MOVEMENT_RESULT_SUCCESS);
 
     int16_t dx, dy;
+    PositionLine rear;
     if (movement_dir == MOVEMENT_REVERSE) {
         dir_to_delta(opposite_cardinal_direction(vehicle->facing), &dx, &dy);
+        rear = vehicle->front;
     } else {
         dir_to_delta(vehicle->facing, &dx, &dy);
+        rear = vehicle_get_rear_line(vehicle->facing, vehicle->front);
     }
 
     vehicle->front = move_line(vehicle->front, dx, dy);
     vehicle->movement_dir = movement_dir;
+
+    // Set road occupancy (remove from rear, add to new front)
+    Arena* temp_arena = scratch_arena_get();
+
+    CellPtrArray front_cells;
+    DYNAMIC_ARRAY_INIT(front_cells);
+    collect_cells_from_line(vehicle->front, map, temp_arena, &front_cells);
+    for (size_t i = 0; i < DYNAMIC_ARRAY_COUNT(front_cells); i++) {
+        Cell* cell = DYNAMIC_ARRAY_GET(front_cells, i);
+        if (cell->type == ROAD) {
+            cell->data.road.occupied_by = vehicle->id;
+        }
+    }
+
+    CellPtrArray rear_cells;
+    DYNAMIC_ARRAY_INIT(rear_cells);
+    collect_cells_from_line(rear, map, temp_arena, &rear_cells);
+    for (size_t i = 0; i < DYNAMIC_ARRAY_COUNT(rear_cells); i++) {
+        Cell* cell = DYNAMIC_ARRAY_GET(rear_cells, i);
+        if (cell->type == ROAD) {
+            cell->data.road.occupied_by = SLOT_UNOCCUPIED;
+        }
+    }
+
+    arena_clear(temp_arena);
 }
 
 void vehicle_turn_position(const PositionLine* vehicle_front,
@@ -456,6 +481,9 @@ void vehicle_turn(Vehicle* vehicle, Map* map, TurnDirection direction) {
               vehicle->front.end.x,
               vehicle->front.end.y);
 
+    Arena* temp_arena = scratch_arena_get();
+    vehicle_set_road_occupancy(vehicle, temp_arena, map, false);
+
     PositionLine new_front = vehicle->front;
     CardinalDirection new_facing = vehicle->facing;
 
@@ -474,6 +502,9 @@ void vehicle_turn(Vehicle* vehicle, Map* map, TurnDirection direction) {
               vehicle->front.start.y,
               vehicle->front.end.x,
               vehicle->front.end.y);
+
+    vehicle_set_road_occupancy(vehicle, temp_arena, map, true);
+    arena_clear(temp_arena);
 }
 
 static PositionLine move_line(PositionLine line, int16_t dx, int16_t dy) {

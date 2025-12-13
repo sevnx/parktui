@@ -121,4 +121,4 @@ VehicleMovementResult vehicle_turn_check(const Vehicle* vehicle, Map* map, TurnD
 
 void vehicle_turn(Vehicle* vehicle, Map* map, TurnDirection direction);
 
-void vehicle_set_road_occupancy(const Vehicle* vehicle, Map* map, bool occupied);
+void vehicle_set_road_occupancy(const Vehicle* vehicle, Arena* arena, Map* map, bool occupied);
