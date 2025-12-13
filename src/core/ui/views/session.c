@@ -46,7 +46,7 @@ wchar_t* get_hud_window_value(Arena* arena,
 
 // Draw functions (Static elements)
 void game_view_draw_hud_windows(const SessionView* view);
-void game_view_draw_map(SessionView* view);
+void game_view_draw_map(const SessionView* view);
 void game_view_draw_status_bar(Arena* frame, const SessionView* view);
 
 // Update functions (Dynamic elements)
@@ -159,7 +159,7 @@ void game_view_draw_hud_windows(const SessionView* view) {
     }
 }
 
-void game_view_draw_map(SessionView* view) {
+void game_view_draw_map(const SessionView* view) {
     for (uint16_t x = 0; x < view->map->size.height; x++) {
         for (uint16_t y = 0; y < view->map->size.width; y++) {
             Cell* cell = &view->map->cells[x][y];
@@ -240,7 +240,6 @@ void game_view_draw_map(SessionView* view) {
                             }
                             break;
                         case SESSION_VIEW_MODE_VEHICLES:
-                            ch = L'⁙';
                             break;
                         default:
                             assert(false);
@@ -256,7 +255,6 @@ void game_view_draw_map(SessionView* view) {
                             }
                             break;
                         case SESSION_VIEW_MODE_VEHICLES:
-                            ch = L'⁙';
                             break;
                         default:
                             assert(false);

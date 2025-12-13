@@ -6,12 +6,12 @@
 #include "lib/alloc/arena.h"
 #include "lib/collection/dynamic_array.h"
 #include "lib/coords/position.h"
+#include "lib/error/exit.h"
 #include "lib/logger/logger.h"
 #include "lib/random/random.h"
 #include <assert.h>
 #include <dirent.h>
 #include <limits.h>
-#include <stdio.h>
 #include <string.h>
 
 static const char* VEHICLE_MODEL_DIRECTORY = "resources/vehicles/cars";
@@ -47,7 +47,7 @@ void vehicle_model_list_load(VehicleModelList* list, Arena* arena, const char* d
 
         VehicleModel model;
         if (vehicle_model_load(&model, arena, filepath) != 0) {
-            LOG_WARN("VEHICLE - LOAD MODEL LIST | FAILED TO LOAD MODEL %s", filepath);
+            LOG_ERROR("VEHICLE - LOAD MODEL LIST | FAILED TO LOAD MODEL %s", filepath);
             continue;
         }
         DYNAMIC_ARRAY_PUSH(arena, list->models, model);
@@ -120,7 +120,7 @@ void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking) {
 
     size_t model_count = DYNAMIC_ARRAY_COUNT(manager->models.models);
     if (model_count == 0) {
-        LOG_CRITICAL("VEHICLE - SPAWN | NO MODELS AVAILABLE");
+        EXIT_WITH_MESSAGE("No models available");
     }
     VehicleModel* model = &manager->models.models.items[random_0_to_n((uint16_t)model_count) - 1];
     vehicle->model = model;
@@ -217,10 +217,10 @@ static void vehicle_tick_move(Vehicle* vehicle, Parking* parking) {
             }
             break;
         case VEHICLE_STATE_EXITED:
-            LOG_CRITICAL("VEHICLE | TICK | VEHICLE HAS ALREADY EXITED");
+            EXIT_WITH_MESSAGE("VEHICLE | TICK | VEHICLE HAS ALREADY EXITED");
             break;
         default:
-            LOG_CRITICAL("VEHICLE | TICK | UNKNOWN STATE %d", vehicle->state.kind);
+            EXIT_WITH_MESSAGE("VEHICLE | TICK | UNKNOWN STATE %d", vehicle->state.kind);
             break;
     }
 }
@@ -273,9 +273,9 @@ static VehicleStateKind vehicle_tick_state_check_transition(Vehicle* vehicle, Pa
             }
             break;
         case VEHICLE_STATE_EXITED:
-            LOG_CRITICAL("VEHICLE | TICK | VEHICLE HAS ALREADY EXITED");
+            EXIT_WITH_MESSAGE("VEHICLE | TICK | VEHICLE HAS ALREADY EXITED");
         default:
-            LOG_CRITICAL("VEHICLE | TICK | UNKNOWN STATE %d", vehicle->state.kind);
+            EXIT_WITH_MESSAGE("VEHICLE | TICK | UNKNOWN STATE %d", vehicle->state.kind);
     }
 
     return vehicle->state.kind;

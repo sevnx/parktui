@@ -1,5 +1,6 @@
 #include "manager.h"
 #include "core/event/event.h"
+#include "lib/error/exit.h"
 #include "lib/logger/logger.h"
 #include "lib/random/random.h"
 
@@ -96,7 +97,7 @@ Event* event_manager_try_trigger_random(EventManager* manager) {
         }
     }
 
-    LOG_CRITICAL("Failed to trigger random event");
+    EXIT_WITH_MESSAGE("Failed to trigger random event");
 }
 
 Event* event_manager_try_trigger_conditional(EventManager* manager,

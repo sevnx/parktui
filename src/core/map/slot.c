@@ -1,5 +1,5 @@
 #include "slot.h"
-#include "lib/logger/logger.h"
+#include "lib/error/exit.h"
 #include <stdint.h>
 
 PositionLine parking_get_parking_slot_front(ParkingSlot* slot) {
@@ -7,7 +7,6 @@ PositionLine parking_get_parking_slot_front(ParkingSlot* slot) {
     // indicator, also all parking slots are horizontal, so this can be done
     Position indicator_position = slot->indicator_positions[0];
 
-    // Find the min and max x positions of the barrier positions
     uint16_t min_x = UINT16_MAX;
     uint16_t max_x = 0;
     for (int index = 0; index < slot->indicator_position_count; index++) {
@@ -31,7 +30,7 @@ PositionLine parking_get_parking_slot_front(ParkingSlot* slot) {
         Position end = (Position){ .x = min_x, .y = indicator_position.y + 1 };
         return (PositionLine){ .start = start, .end = end };
     } else {
-        LOG_CRITICAL("Parking slot is not horizontal");
+        EXIT_WITH_MESSAGE("Parking slot is not horizontal");
     }
 }
 
@@ -40,7 +39,6 @@ PositionLine parking_get_entry_slot_front(EntryExitSlot* slot) {
     // barrier, also all entry/exit slots are vertical, so this can be done
     Position barrier_position = slot->barrier_positions[0];
 
-    // Find the min and max x positions of the barrier positions
     uint16_t min_x = UINT16_MAX;
     uint16_t max_x = 0;
     for (int index = 0; index < slot->barrier_position_count; index++) {
@@ -65,7 +63,7 @@ PositionLine parking_get_entry_slot_front(EntryExitSlot* slot) {
         return (PositionLine){ .start = start, .end = end };
     }
 
-    LOG_CRITICAL("Entry/exit slot is not vertical");
+    EXIT_WITH_MESSAGE("Entry/exit slot is not vertical");
 }
 
 PositionLine parking_get_exit_slot_front(EntryExitSlot* slot) {
@@ -105,5 +103,5 @@ PositionLine parking_get_exit_slot_front(EntryExitSlot* slot) {
                                .end = (Position){ .x = max_x, .y = highest_y } };
     }
 
-    LOG_CRITICAL("Exit slot is not vertical");
+    EXIT_WITH_MESSAGE("Exit slot is not vertical");
 }

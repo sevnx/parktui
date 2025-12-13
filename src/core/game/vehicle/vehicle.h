@@ -38,6 +38,16 @@ typedef enum {
     VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE,
 } VehicleMovementResult;
 
+typedef enum {
+    TURN_LEFT,
+    TURN_RIGHT,
+} TurnDirection;
+
+typedef enum {
+    MOVEMENT_FORWARD,
+    MOVEMENT_REVERSE,
+} MovementDirection;
+
 typedef union VehicleStateData {
     struct {
         EntryExitSlot* entry;
@@ -79,16 +89,6 @@ typedef struct {
     /** String representation of the vehicle on the map */
     wchar_t** representations[CARDINAL_DIRECTION_COUNT];
 } VehicleModel;
-
-typedef enum {
-    TURN_LEFT,
-    TURN_RIGHT,
-} TurnDirection;
-
-typedef enum {
-    MOVEMENT_FORWARD,
-    MOVEMENT_REVERSE,
-} MovementDirection;
 
 /** Loads a vehicle model from a file
  * Returns true if the model was loaded successfully, false otherwise

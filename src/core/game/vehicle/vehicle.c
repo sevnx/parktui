@@ -4,10 +4,12 @@
 #include "core/utils/scratch_arena.h"
 #include "lib/collection/dynamic_array.h"
 #include "lib/coords/position.h"
+#include "lib/error/exit.h"
 #include "lib/logger/logger.h"
 #include "lib/utils/math.h"
 #include <assert.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <wchar.h>
 
 #define LINE_BUFFER_SIZE 32
@@ -581,7 +583,7 @@ void collect_cells(const CardinalDirection facing,
     for (uint16_t x = min_x; x <= max_x; x++) {
         for (uint16_t y = min_y; y <= max_y; y++) {
             if (!map_is_position_valid(map, (Position){ .x = x, .y = y })) {
-                LOG_CRITICAL("VEHICLE - COLLECT CELLS | INVALID POSITION (X %d, Y %d)", x, y);
+                EXIT_WITH_MESSAGE("VEHICLE - COLLECT CELLS | INVALID POSITION (X %d, Y %d)", x, y);
             }
             DYNAMIC_ARRAY_PUSH(arena, *cells, &map->cells[x][y]);
         }

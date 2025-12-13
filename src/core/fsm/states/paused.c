@@ -4,7 +4,8 @@
 #include "core/ui/ui_handler.h"
 #include "core/ui/views/dialog.h"
 #include "core/ui/views/pause.h"
-#include "lib/logger/logger.h"
+#include "lib/error/exit.h"
+#include <stdlib.h>
 
 void fsm_state_paused_on_enter(FSM* fsm) {
     DialogContext* dialog_context = &fsm->dialog_context;
@@ -12,7 +13,7 @@ void fsm_state_paused_on_enter(FSM* fsm) {
     if (dialog_context->kind != DIALOG_KIND_EMPTY) {
         DialogView* dialog_view = arena_alloc(fsm->arenas->ui, sizeof(DialogView));
         if (dialog_view == NULL) {
-            LOG_CRITICAL("Failed to allocate dialog view");
+            EXIT_WITH_MESSAGE("Failed to allocate dialog view");
         }
         dialog_view_init_data(
           dialog_view, fsm, &fsm->current_session->session_state, dialog_context);
@@ -21,7 +22,7 @@ void fsm_state_paused_on_enter(FSM* fsm) {
     } else {
         PauseView* pause_view = arena_alloc(fsm->arenas->ui, sizeof(PauseView));
         if (pause_view == NULL) {
-            LOG_CRITICAL("Failed to allocate pause view");
+            EXIT_WITH_MESSAGE("Failed to allocate pause view");
         }
         pause_view_init_data(pause_view);
         ui_push_overlay(fsm->ui, pause_view, SCREEN_PAUSE, fsm->ui->term_size);
