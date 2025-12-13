@@ -76,11 +76,11 @@ void fsm_state_playing_on_input(FSM* fsm, Action* action, int ch) {
             action->tag = ACTION_TRANSITION_TO;
             action->data.transition_to.state = STATE_PAUSE;
             break;
-        // TODO: Make this a compile flag to enable/disable manual vehicle control (spawning /
-        // management)
         case 'c':
             vehicle_manager_spawn_vehicle(&session->vehicle_manager, &session->parking);
             break;
+#ifdef DEBUG
+        // Manual vehicle control (DEBUG only)
         case 's':
             vehicle_manager_toggle_manual_vehicle_control(&session->vehicle_manager);
             break;
@@ -103,6 +103,7 @@ void fsm_state_playing_on_input(FSM* fsm, Action* action, int ch) {
             vehicle_manager_manual_advance(
               &session->vehicle_manager, &session->parking.map, MOVEMENT_REVERSE);
             break;
+#endif
         default:
             break;
     }

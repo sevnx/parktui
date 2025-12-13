@@ -61,8 +61,10 @@ void vehicle_manager_init(VehicleManager* manager, Arena* arena) {
     manager->active_head = NULL;
     manager->active_tail = NULL;
     manager->arena = arena;
+#ifdef DEBUG
     manager->manual_vehicle_control = false;
     manager->manual_vehicle = NULL;
+#endif
     manager->next_vehicle_id = 0;
 }
 
@@ -114,9 +116,11 @@ void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking) {
         manager->active_tail = vehicle;
     }
 
+#ifdef DEBUG
     if (manager->manual_vehicle_control && manager->manual_vehicle == NULL) {
         manager->manual_vehicle = vehicle;
     }
+#endif
 
     size_t model_count = DYNAMIC_ARRAY_COUNT(manager->models.models);
     if (model_count == 0) {
@@ -286,9 +290,13 @@ void vehicle_manager_tick(VehicleManager* manager, Parking* parking) {
     Vehicle* prev = NULL;
     Arena* temp_arena = scratch_arena_get();
     while (current != NULL) {
+#ifdef DEBUG
         if (!manager->manual_vehicle_control) {
             vehicle_tick_move(current, parking);
         }
+#else
+        vehicle_tick_move(current, parking);
+#endif
 
         VehicleStateKind current_state = current->state.kind;
         VehicleStateKind new_state = vehicle_tick_state_check_transition(current, parking);
@@ -312,9 +320,11 @@ void vehicle_manager_tick(VehicleManager* manager, Parking* parking) {
                     LOG_INFO("VEHICLE - EXITING", parking->parked_vehicle_count);
                     break;
                 case VEHICLE_STATE_EXITED:
+#ifdef DEBUG
                     if (manager->manual_vehicle_control) {
                         manager->manual_vehicle = NULL;
                     }
+#endif
                     break;
             }
         }
@@ -404,6 +414,7 @@ static int16_t get_vehicle_in_exit(Vehicle* vehicle, Parking* parking) {
     return -1;
 }
 
+#ifdef DEBUG
 void vehicle_manager_toggle_manual_vehicle_control(VehicleManager* manager) {
     manager->manual_vehicle_control = !manager->manual_vehicle_control;
     if (manager->manual_vehicle_control) {
@@ -448,6 +459,7 @@ void vehicle_manager_manual_turn(VehicleManager* manager, Map* map, TurnDirectio
     }
     vehicle_turn(manager->manual_vehicle, map, direction);
 }
+#endif
 
 void vehicle_manager_cleanup(VehicleManager* manager) {
     manager->active_head = NULL;

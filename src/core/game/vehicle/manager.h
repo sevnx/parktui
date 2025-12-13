@@ -29,10 +29,12 @@ typedef struct VehicleManager {
     /** Next vehicle ID */
     int16_t next_vehicle_id;
 
+#ifdef DEBUG
     /** Manual vehicle control */
     bool manual_vehicle_control;
     /** Manual vehicle */
     Vehicle* manual_vehicle;
+#endif
 } VehicleManager;
 
 void vehicle_manager_init(VehicleManager* manager, Arena* arena);
@@ -43,6 +45,7 @@ void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking);
 
 void vehicle_manager_tick(VehicleManager* manager, Parking* parking);
 
+#ifdef DEBUG
 void vehicle_manager_toggle_manual_vehicle_control(VehicleManager* manager);
 
 void vehicle_manager_manual_next(VehicleManager* manager);
@@ -50,5 +53,6 @@ void vehicle_manager_manual_next(VehicleManager* manager);
 void vehicle_manager_manual_advance(VehicleManager* manager, Map* map, MovementDirection direction);
 
 void vehicle_manager_manual_turn(VehicleManager* manager, Map* map, TurnDirection direction);
+#endif
 
 void vehicle_manager_cleanup(VehicleManager* manager);

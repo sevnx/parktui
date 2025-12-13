@@ -291,6 +291,7 @@ void game_view_refresh_status_bar(Arena* frame, const SessionView* view) {
     TextConfig text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
                                            .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
                                            .absolute = { .x = 0, .y = 0 } };
+#ifdef DEBUG
     if (view->vehicle_manager->manual_vehicle_control) {
         text_draw(frame,
                   &view->status_bar,
@@ -301,6 +302,9 @@ void game_view_refresh_status_bar(Arena* frame, const SessionView* view) {
         text_draw(
           frame, &view->status_bar, &text_config, L"'s' - TOGGLE ON MANUAL | 'c' - SPAWN VEHICLE");
     }
+#else
+    text_draw(frame, &view->status_bar, &text_config, L"");
+#endif
 }
 
 void game_view_update_hud_content(Arena* frame, const SessionView* view) {
@@ -374,12 +378,14 @@ void game_view_refresh_vehicles(SessionView* view) {
         vehicle = vehicle->next;
     }
 
+#ifdef DEBUG
     if (view->vehicle_manager->manual_vehicle_control) {
         Vehicle* manual_vehicle = view->vehicle_manager->manual_vehicle;
         if (manual_vehicle != NULL) {
             game_view_draw_vehicle(&view->middle.content_win, manual_vehicle, TERM_COLOR_BLACK);
         }
     }
+#endif
 
     UNWRAP_RESULT(wnoutrefresh(view->middle.content_win.win));
 }
