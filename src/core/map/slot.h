@@ -3,8 +3,10 @@
 #include "lib/coords/position.h"
 #include <stdbool.h>
 
+#define SLOT_UNOCCUPIED -1
+
 typedef struct Slot {
-    bool occupied;
+    int16_t occupied_by;
     Position* positions;
     uint8_t position_count;
 } Slot;

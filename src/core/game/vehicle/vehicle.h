@@ -96,6 +96,7 @@ typedef enum {
 int vehicle_model_load(VehicleModel* model, Arena* arena, const char* file_path);
 
 typedef struct Vehicle {
+    int16_t id;
     PositionLine front;
     CardinalDirection facing;
     int8_t speed;

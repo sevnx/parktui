@@ -24,8 +24,12 @@ static void collect_cells(const CardinalDirection facing,
                           Arena* arena,
                           CellPtrArray* cells);
 static void collect_cells_from_line(PositionLine line, Map* map, Arena* arena, CellPtrArray* cells);
-static VehicleMovementResult move_check(
-  PositionLine old_front, PositionLine new_front, CardinalDirection facing, Map* map, Arena* arena);
+static VehicleMovementResult move_check(int16_t vehicle_id,
+                                        PositionLine old_front,
+                                        PositionLine new_front,
+                                        CardinalDirection facing,
+                                        Map* map,
+                                        Arena* arena);
 static inline TurnDirection opposite_turn_direction(TurnDirection direction);
 static inline CardinalDirection opposite_cardinal_direction(CardinalDirection direction);
 
@@ -147,17 +151,32 @@ void vehicle_set_road_occupancy(const Vehicle* vehicle, Map* map, bool occupied)
 
     Arena* temp_arena = scratch_arena_get();
     collect_cells(facing, &front, &rear, map, temp_arena, &cells);
-    arena_clear(temp_arena);
 
     for (size_t i = 0; i < DYNAMIC_ARRAY_COUNT(cells); i++) {
         Cell* cell = DYNAMIC_ARRAY_GET(cells, i);
         if (cell->type == ROAD) {
-            cell->data.road.occupied = occupied;
+            cell->data.road.occupied_by = occupied ? vehicle->id : SLOT_UNOCCUPIED;
         }
     }
+
+    arena_clear(temp_arena);
 }
 
-static VehicleMovementResult move_check(PositionLine old_front,
+static bool are_cells_in_poistion_line_same(PositionLine line, Map* map, Arena* arena) {
+    CellPtrArray cells;
+    DYNAMIC_ARRAY_INIT(cells);
+    collect_cells_from_line(line, map, arena, &cells);
+    assert(DYNAMIC_ARRAY_COUNT(cells) > 0);
+    for (size_t i = 1; i < DYNAMIC_ARRAY_COUNT(cells); i++) {
+        if (!cell_equals(DYNAMIC_ARRAY_GET(cells, i), DYNAMIC_ARRAY_GET(cells, 0))) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static VehicleMovementResult move_check(int16_t vehicle_id,
+                                        PositionLine old_front,
                                         PositionLine new_front,
                                         CardinalDirection facing,
                                         Map* map,
@@ -176,26 +195,19 @@ static VehicleMovementResult move_check(PositionLine old_front,
         return VEHICLE_MOVEMENT_RESULT_INVALID_POSITION;
     }
 
-    CellPtrArray front_old_cells;
-    DYNAMIC_ARRAY_INIT(front_old_cells);
-    collect_cells_from_line(old_front, map, arena, &front_old_cells);
-    assert(DYNAMIC_ARRAY_COUNT(front_old_cells) > 0);
-
-    CellPtrArray front_new_cells;
-    DYNAMIC_ARRAY_INIT(front_new_cells);
-    collect_cells_from_line(new_front, map, arena, &front_new_cells);
-    assert(DYNAMIC_ARRAY_COUNT(front_new_cells) > 0);
-
-    for (size_t i = 1; i < DYNAMIC_ARRAY_COUNT(front_new_cells); i++) {
-        if (!cell_equals(DYNAMIC_ARRAY_GET(front_new_cells, i),
-                         DYNAMIC_ARRAY_GET(front_new_cells, 0))) {
-            LOG_ERROR("VEHICLE - MOVE CHECK | NEW FRONT CELLS HAVE DIFFERENT TYPES");
-            return VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE;
-        }
+    if (!are_cells_in_poistion_line_same(new_front, map, arena)) {
+        LOG_ERROR("VEHICLE - MOVE CHECK | NEW FRONT CELLS HAVE DIFFERENT TYPES");
+        return VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE;
     }
 
-    Cell* from_cell = DYNAMIC_ARRAY_GET(front_old_cells, 0);
-    Cell* to_cell = DYNAMIC_ARRAY_GET(front_new_cells, 0);
+    PositionLine rear = vehicle_get_rear_line(facing, new_front);
+    if (!are_cells_in_poistion_line_same(rear, map, arena)) {
+        LOG_ERROR("VEHICLE - MOVE CHECK | REAR CELLS HAVE DIFFERENT TYPES");
+        return VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE;
+    }
+
+    Cell* from_cell = &map->cells[old_front.start.x][old_front.start.y];
+    Cell* to_cell = &map->cells[new_front.start.x][new_front.start.y];
 
     if (!cell_type_can_move_from_to(from_cell->type, to_cell->type)) {
         LOG_ERROR("VEHICLE - MOVE CHECK | CANNOT MOVE FROM OLD CELL TO NEW CELL");
@@ -203,21 +215,16 @@ static VehicleMovementResult move_check(PositionLine old_front,
     }
 
     if (to_cell->type == ROAD) {
+        if (from_cell->type == ROAD) {
+            if (!can_move_between_roads(from_cell->data.road.direction,
+                                        to_cell->data.road.direction)) {
+                LOG_ERROR("VEHICLE - MOVE CHECK | INVALID ROAD DIRECTION");
+                return VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE;
+            }
+        }
+
         if (!can_move_from_cardinal_to_direction(facing, to_cell->data.road.direction)) {
             LOG_ERROR("VEHICLE - MOVE CHECK | INVALID ROAD DIRECTION");
-            return VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE;
-        }
-    }
-
-    CellPtrArray rear_cells;
-    DYNAMIC_ARRAY_INIT(rear_cells);
-    PositionLine rear = vehicle_get_rear_line(facing, new_front);
-    collect_cells_from_line(rear, map, arena, &rear_cells);
-    assert(DYNAMIC_ARRAY_COUNT(rear_cells) > 0);
-    CellType rear_cell_type = DYNAMIC_ARRAY_GET(rear_cells, 0)->type;
-    for (size_t i = 1; i < DYNAMIC_ARRAY_COUNT(rear_cells); i++) {
-        if (DYNAMIC_ARRAY_GET(rear_cells, i)->type != rear_cell_type) {
-            LOG_ERROR("VEHICLE - MOVE CHECK | REAR CELLS HAVE DIFFERENT TYPES");
             return VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE;
         }
     }
@@ -227,15 +234,9 @@ static VehicleMovementResult move_check(PositionLine old_front,
     collect_cells(facing, &new_front, &rear, map, arena, &cells);
     for (size_t i = 0; i < DYNAMIC_ARRAY_COUNT(cells); i++) {
         Cell* cell = DYNAMIC_ARRAY_GET(cells, i);
-        if (!cell_type_is_traversable(cell->type)) {
-            LOG_ERROR("VEHICLE - MOVE CHECK | BLOCKED CELL");
+        if (!cell_can_move_into(cell, vehicle_id)) {
+            LOG_ERROR("VEHICLE - MOVE CHECK | CELL OCCUPIED");
             return VEHICLE_MOVEMENT_RESULT_BLOCKED;
-        }
-        if (cell->type == ROAD) {
-            if (cell->data.road.occupied) {
-                LOG_ERROR("VEHICLE - MOVE CHECK | ROAD CELL OCCUPIED");
-                return VEHICLE_MOVEMENT_RESULT_BLOCKED;
-            }
         }
     }
 
@@ -304,7 +305,7 @@ VehicleMovementResult vehicle_advance_check(const Vehicle* vehicle,
     Arena* temp_arena = scratch_arena_get();
 
     VehicleMovementResult result =
-      move_check(reference_line, new_reference, effective_facing, map, temp_arena);
+      move_check(vehicle->id, reference_line, new_reference, effective_facing, map, temp_arena);
 
     arena_clear(temp_arena);
 
@@ -440,7 +441,7 @@ VehicleMovementResult vehicle_turn_check(const Vehicle* vehicle,
 
     Arena* temp_arena = scratch_arena_get();
     VehicleMovementResult result =
-      move_check(vehicle->front, new_front, new_facing, map, temp_arena);
+      move_check(vehicle->id, vehicle->front, new_front, new_facing, map, temp_arena);
     arena_clear(temp_arena);
 
     return result;

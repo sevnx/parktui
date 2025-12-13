@@ -27,9 +27,7 @@ static bool is_position_line_equal(PositionLine line1, PositionLine line2);
 
 static bool is_vehicle_in_parking_spot(Vehicle* vehicle, ParkingSlot* slot);
 
-void vehicle_model_list_load(VehicleModelList* list,
-                             Arena* arena,
-                             const char* directory) {
+void vehicle_model_list_load(VehicleModelList* list, Arena* arena, const char* directory) {
     LOG_TRACE("VEHICLE - LOAD MODEL LIST | DIRECTORY %s", directory);
     DYNAMIC_ARRAY_INIT(list->models);
 
@@ -64,6 +62,7 @@ void vehicle_manager_init(VehicleManager* manager, Arena* arena) {
     manager->arena = arena;
     manager->manual_vehicle_control = false;
     manager->manual_vehicle = NULL;
+    manager->next_vehicle_id = 0;
 }
 
 DYNAMIC_ARRAY_DEFINE(uint16_t);
@@ -77,7 +76,7 @@ void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking) {
     DYNAMIC_ARRAY_INIT(entries);
     for (uint16_t i = 0; i < parking->entry_count; i++) {
         EntryExitSlot* entry = &parking->entries[i];
-        if (!entry->slot.occupied) {
+        if (entry->slot.occupied_by == SLOT_UNOCCUPIED) {
             DYNAMIC_ARRAY_PUSH(temp_arena, entries, i);
         }
     }
@@ -88,14 +87,16 @@ void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking) {
         return;
     }
 
+    int16_t vehicle_id = manager->next_vehicle_id++;
+
     uint16_t entry_index;
     if (entry_count == 1) {
         entry_index = 0;
     } else {
-        entry_index = random_0_to_n((uint16_t)entry_count);
+        entry_index = random_0_to_n((uint16_t)entry_count - 1);
     }
     EntryExitSlot* entry = &parking->entries[DYNAMIC_ARRAY_GET(entries, entry_index)];
-    entry->slot.occupied = true;
+    entry->slot.occupied_by = vehicle_id;
 
     Vehicle* vehicle = manager->free_head;
     if (vehicle == NULL) {
@@ -120,11 +121,12 @@ void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking) {
     if (model_count == 0) {
         LOG_CRITICAL("VEHICLE - SPAWN | NO MODELS AVAILABLE");
     }
-    VehicleModel* model = &manager->models.models.items[random_0_to_n((uint16_t)model_count)];
+    VehicleModel* model = &manager->models.models.items[random_0_to_n((uint16_t)model_count) - 1];
     vehicle->model = model;
     vehicle->state.kind = VEHICLE_STATE_ENTERING;
     vehicle->speed = 1;
-    vehicle->color = (VehicleColor)random_0_to_n((uint16_t)VEHICLE_COLOR_COUNT);
+    vehicle->id = vehicle_id;
+    vehicle->color = (VehicleColor)random_0_to_n((uint16_t)VEHICLE_COLOR_COUNT - 1);
 
     vehicle->state.data.entering.entry = entry;
     vehicle->facing = entry->orientation == SLOT_ORIENTATION_WEST ? CARDINAL_DIRECTION_WEST
@@ -182,7 +184,7 @@ static void vehicle_tick_move(Vehicle* vehicle, Parking* parking) {
             // - Otherwise turn (check if can turn)
             // For now just random move
 
-            int random_move = random_0_to_n(10);
+            int random_move = random_0_to_n(10) - 1;
             if (random_move < 6) {
                 if (vehicle_advance_check(vehicle, &parking->map, MOVEMENT_FORWARD) ==
                     VEHICLE_MOVEMENT_RESULT_SUCCESS) {
@@ -227,7 +229,7 @@ static VehicleStateKind vehicle_tick_state_check_transition(Vehicle* vehicle, Pa
         case VEHICLE_STATE_ENTERING:
             // Check if out of entrance
             if (is_vehicle_out_of_entrance(vehicle, vehicle->state.data.entering.entry)) {
-                vehicle->state.data.entering.entry->slot.occupied = false;
+                vehicle->state.data.entering.entry->slot.occupied_by = SLOT_UNOCCUPIED;
                 vehicle->state.kind = VEHICLE_STATE_SEARCHING;
             }
             break;
@@ -237,20 +239,20 @@ static VehicleStateKind vehicle_tick_state_check_transition(Vehicle* vehicle, Pa
                 vehicle->state.kind = VEHICLE_STATE_PARKED;
                 vehicle->state.data.parked.parking_slot =
                   &parking->parking_slots[parking_spot_index];
-                vehicle->state.data.parked.parking_slot->slot.occupied = true;
+                vehicle->state.data.parked.parking_slot->slot.occupied_by = vehicle->id;
             } else {
                 int16_t exit_index = get_vehicle_in_exit(vehicle, parking);
                 if (exit_index != -1) {
                     vehicle->state.kind = VEHICLE_STATE_EXITING;
                     vehicle->state.data.exiting.exit = &parking->exits[exit_index];
-                    vehicle->state.data.exiting.exit->slot.occupied = true;
+                    vehicle->state.data.exiting.exit->slot.occupied_by = vehicle->id;
                 }
             }
 
             break;
         case VEHICLE_STATE_PARKED:
             if (!is_vehicle_in_parking_spot(vehicle, vehicle->state.data.parked.parking_slot)) {
-                vehicle->state.data.parked.parking_slot->slot.occupied = false;
+                vehicle->state.data.parked.parking_slot->slot.occupied_by = SLOT_UNOCCUPIED;
                 vehicle->state.kind = VEHICLE_STATE_LEAVING;
             }
             break;
@@ -259,13 +261,13 @@ static VehicleStateKind vehicle_tick_state_check_transition(Vehicle* vehicle, Pa
             if (exit_index != -1) {
                 vehicle->state.kind = VEHICLE_STATE_EXITING;
                 vehicle->state.data.exiting.exit = &parking->exits[exit_index];
-                vehicle->state.data.exiting.exit->slot.occupied = true;
+                vehicle->state.data.exiting.exit->slot.occupied_by = vehicle->id;
             }
             break;
         case VEHICLE_STATE_EXITING:
             if (vehicle_advance_check(vehicle, &parking->map, MOVEMENT_FORWARD) !=
                 VEHICLE_MOVEMENT_RESULT_SUCCESS) {
-                vehicle->state.data.exiting.exit->slot.occupied = false;
+                vehicle->state.data.exiting.exit->slot.occupied_by = SLOT_UNOCCUPIED;
                 vehicle->state.kind = VEHICLE_STATE_EXITED;
             }
             break;

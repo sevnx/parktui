@@ -19,7 +19,7 @@ typedef union {
     } wall;
     struct {
         Direction direction;
-        bool occupied;
+        int16_t occupied_by;
     } road;
     struct {
         ParkingSlot* parking_slot;
@@ -49,10 +49,7 @@ typedef struct Cell {
 bool cell_equals(Cell* cell1, Cell* cell2);
 
 /** Checks if we can move into a specific cell (i.e. if the cell is not occupied) */
-bool cell_can_move_into(Cell* cell);
-
-/** Checks if we can move through a specific cell */
-bool cell_type_is_traversable(CellType type);
+bool cell_can_move_into(Cell* cell, int16_t vehicle_id);
 
 /** Checks if a move from one cell type to another cell type is valid */
 bool cell_type_can_move_from_to(CellType from, CellType to);

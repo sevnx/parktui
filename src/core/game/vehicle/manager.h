@@ -26,6 +26,9 @@ typedef struct VehicleManager {
     /** Models of the vehicles */
     VehicleModelList models;
 
+    /** Next vehicle ID */
+    int16_t next_vehicle_id;
+
     /** Manual vehicle control */
     bool manual_vehicle_control;
     /** Manual vehicle */

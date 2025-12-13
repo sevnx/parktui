@@ -30,18 +30,25 @@ bool can_move_from_cardinal_to_direction(CardinalDirection direction_from, Direc
 }
 
 /** Checks if we can move into a specific cell (i.e. if the cell is traversable and not occupied) */
-bool cell_can_move_into(Cell* cell) {
+bool cell_can_move_into(Cell* cell, int16_t vehicle_id) {
+    int16_t occupied_by_target;
+
     switch (cell->type) {
         case ROAD:
-            return !cell->data.road.occupied;
+            occupied_by_target = cell->data.road.occupied_by;
+            break;
         case ENTRY:
-            return !cell->data.entry.entry->slot.occupied;
+            occupied_by_target = cell->data.entry.entry->slot.occupied_by;
+            break;
         case EXIT:
-            return !cell->data.exit.exit->slot.occupied;
+            occupied_by_target = cell->data.exit.exit->slot.occupied_by;
+            break;
         case BARRIER:
-            return !cell->data.barrier.barrier->slot.occupied;
+            occupied_by_target = cell->data.barrier.barrier->slot.occupied_by;
+            break;
         case PARKING_SLOT:
-            return !cell->data.parking_slot.parking_slot->slot.occupied;
+            occupied_by_target = cell->data.parking_slot.parking_slot->slot.occupied_by;
+            break;
         case WALL:
         case PARKING_SLOT_INDICATOR:
         case TICKET_MACHINE:
@@ -50,24 +57,8 @@ bool cell_can_move_into(Cell* cell) {
             assert(false);
             break;
     }
-}
 
-bool cell_type_is_traversable(CellType type) {
-    switch (type) {
-        case ROAD:
-        case ENTRY:
-        case EXIT:
-        case BARRIER:
-        case PARKING_SLOT:
-            return true;
-        case PARKING_SLOT_INDICATOR:
-        case TICKET_MACHINE:
-        case WALL:
-            return false;
-        default:
-            assert(false);
-            return false;
-    }
+    return occupied_by_target == vehicle_id || occupied_by_target == SLOT_UNOCCUPIED;
 }
 
 bool cell_type_can_move_from_to(CellType from, CellType to) {
@@ -77,7 +68,7 @@ bool cell_type_can_move_from_to(CellType from, CellType to) {
 
     switch (from) {
         case ROAD:
-            return to == BARRIER || to == PARKING_SLOT;
+            return to == PARKING_SLOT || to == EXIT;
         // After an entry / exit, there is always a barrier
         case ENTRY:
         case EXIT:

@@ -172,7 +172,7 @@ void game_view_draw_map(SessionView* view) {
                     break;
 
                 case ROAD:
-                    if (view->mode == SESSION_VIEW_MODE_OCCUPANCY && cell->data.road.occupied) {
+                    if (view->mode == SESSION_VIEW_MODE_OCCUPANCY && cell->data.road.occupied_by != SLOT_UNOCCUPIED) {
                         ch = L'█';
                         color = TERM_COLOR_RED;
                         break;
@@ -209,7 +209,7 @@ void game_view_draw_map(SessionView* view) {
                             break;
                         case SESSION_VIEW_MODE_OCCUPANCY:
                             color = TERM_COLOR_RED;
-                            if (cell->data.parking_slot.parking_slot->slot.occupied) {
+                            if (cell->data.parking_slot.parking_slot->slot.occupied_by != SLOT_UNOCCUPIED) {
                                 ch = L'█';
                             } else {
                                 ch = L' ';
@@ -223,7 +223,7 @@ void game_view_draw_map(SessionView* view) {
 
                 case PARKING_SLOT_INDICATOR:
                     ch = L'░';
-                    if (cell->data.indicator.indicator->slot.occupied) {
+                    if (cell->data.indicator.indicator->slot.occupied_by != SLOT_UNOCCUPIED) {
                         color = TERM_COLOR_RED;
                     } else {
                         color = TERM_COLOR_GREEN;
@@ -234,7 +234,7 @@ void game_view_draw_map(SessionView* view) {
                     ch = L'⁙';
                     switch (view->mode) {
                         case SESSION_VIEW_MODE_OCCUPANCY:
-                            if (cell->data.entry.entry->slot.occupied) {
+                            if (cell->data.entry.entry->slot.occupied_by != SLOT_UNOCCUPIED) {
                                 ch = L'█';
                                 color = TERM_COLOR_RED;
                             }
@@ -250,7 +250,7 @@ void game_view_draw_map(SessionView* view) {
                     ch = L'⁙';
                     switch (view->mode) {
                         case SESSION_VIEW_MODE_OCCUPANCY:
-                            if (cell->data.exit.exit->slot.occupied) {
+                            if (cell->data.exit.exit->slot.occupied_by != SLOT_UNOCCUPIED) {
                                 ch = L'█';
                                 color = TERM_COLOR_RED;
                             }
@@ -398,7 +398,7 @@ void game_view_refresh_occupancy(SessionView* view) {
             // Check if this is a parking slot cell
             if (cell->type == PARKING_SLOT) {
                 ParkingSlot* slot = cell->data.parking_slot.parking_slot;
-                if (slot != NULL && slot->slot.occupied) {
+                if (slot != NULL && slot->slot.occupied_by != SLOT_UNOCCUPIED) {
                     // Draw red block on this occupied parking slot position
                     UNWRAP_RESULT(wattron(view->middle.content_win.win, COLOR_PAIR(color)));
                     UNWRAP_RESULT(mvwaddnwstr(view->middle.content_win.win, x, y, &block, 1));

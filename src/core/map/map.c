@@ -75,7 +75,7 @@ void map_load(Map* map, const char* file_path, Arena* arena) {
                 break;
             case 0xE2: { // Start of UTF-8 arrows (3 bytes)
                 cell->type = ROAD;
-                cell->data.road.occupied = false;
+                cell->data.road.occupied_by = SLOT_UNOCCUPIED;
 
                 // UTF-8 encoding of arrows : 0xE2 0x86 0x9X
                 if (fgetc(file) == 0x86) {

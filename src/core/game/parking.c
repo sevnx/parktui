@@ -158,7 +158,7 @@ void parking_init(Arena* arena, Parking* parking, const char* file_path) {
     int index = 0;
     while (!parking_slot_queue_is_empty(&parking_slots)) {
         parking->parking_slots[index] = parking_slot_dequeue(&parking_slots);
-        assert(parking->parking_slots[index].slot.occupied == false);
+        assert(parking->parking_slots[index].slot.occupied_by == SLOT_UNOCCUPIED);
 
         assert(parking->parking_slots[index].indicator_position_count > 0);
         assert(parking->parking_slots[index].slot.position_count > 0);
@@ -284,7 +284,7 @@ Slot get_slot_flood_fill(
     }
 
     Slot slot;
-    slot.occupied = false;
+    slot.occupied_by = SLOT_UNOCCUPIED;
     slot.position_count = (uint8_t)slots.size;
     slot.positions = arena_alloc(arena, slot.position_count * sizeof(Position));
 
