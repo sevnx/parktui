@@ -7,6 +7,7 @@ typedef struct Parking {
 
     ParkingSlot* parking_slots;
     uint8_t parking_slot_count;
+    uint8_t parked_vehicle_count;
 
     EntryExitSlot* entries;
     uint8_t entry_count;

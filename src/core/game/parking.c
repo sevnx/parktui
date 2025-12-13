@@ -230,6 +230,7 @@ void parking_init(Arena* arena, Parking* parking, const char* file_path) {
 
         index++;
     }
+    parking->parked_vehicle_count = 0;
 
     arena_clear(temp_arena);
 }

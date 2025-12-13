@@ -26,9 +26,6 @@ typedef struct VehicleManager {
     /** Models of the vehicles */
     VehicleModelList models;
 
-    /** Number of parked cars */
-    uint8_t parked_vehicle_count;
-
     /** Manual vehicle control */
     bool manual_vehicle_control;
     /** Manual vehicle */

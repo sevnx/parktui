@@ -61,7 +61,6 @@ void vehicle_manager_init(VehicleManager* manager, Arena* arena) {
     manager->free_head = NULL;
     manager->active_head = NULL;
     manager->active_tail = NULL;
-    manager->parked_vehicle_count = 0;
     manager->arena = arena;
     manager->manual_vehicle_control = false;
     manager->manual_vehicle = NULL;
@@ -294,21 +293,21 @@ void vehicle_manager_tick(VehicleManager* manager, Parking* parking) {
         if (new_state != current_state) {
             switch (new_state) {
                 case VEHICLE_STATE_PARKED:
-                    LOG_INFO("VEHICLE - PARKED", manager->parked_vehicle_count);
-                    manager->parked_vehicle_count++;
+                    LOG_INFO("VEHICLE - PARKED", parking->parked_vehicle_count);
+                    parking->parked_vehicle_count++;
                     break;
                 case VEHICLE_STATE_LEAVING:
-                    LOG_INFO("VEHICLE - LEAVING", manager->parked_vehicle_count);
-                    manager->parked_vehicle_count--;
+                    LOG_INFO("VEHICLE - LEAVING", parking->parked_vehicle_count);
+                    parking->parked_vehicle_count--;
                     break;
                 case VEHICLE_STATE_ENTERING:
-                    LOG_INFO("VEHICLE - ENTERING", manager->parked_vehicle_count);
+                    LOG_INFO("VEHICLE - ENTERING", parking->parked_vehicle_count);
                     break;
                 case VEHICLE_STATE_SEARCHING:
-                    LOG_INFO("VEHICLE - SEARCHING", manager->parked_vehicle_count);
+                    LOG_INFO("VEHICLE - SEARCHING", parking->parked_vehicle_count);
                     break;
                 case VEHICLE_STATE_EXITING:
-                    LOG_INFO("VEHICLE - EXITING", manager->parked_vehicle_count);
+                    LOG_INFO("VEHICLE - EXITING", parking->parked_vehicle_count);
                     break;
                 case VEHICLE_STATE_EXITED:
                     if (manager->manual_vehicle_control) {
