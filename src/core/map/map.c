@@ -42,6 +42,14 @@ void map_load(Map* map, const char* file_path, Arena* arena) {
         Cell* cell = &map->cells[x][y];
 
         switch (character) {
+            case ' ':
+                cell->type = DECORATION;
+                cell->data.decoration.decoration = DECORATION_EMPTY;
+                break;
+            case 'F':
+                cell->type = DECORATION;
+                cell->data.decoration.decoration = DECORATION_FLOWER;
+                break;
             case 'W':
                 cell->type = WALL;
                 break;

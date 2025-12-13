@@ -3,6 +3,12 @@
 #include "slot.h"
 
 typedef enum {
+    DECORATION_EMPTY,
+    DECORATION_FLOWER,
+} DecorationType;
+
+typedef enum {
+    DECORATION,
     WALL,
     ROAD,
     PARKING_SLOT,
@@ -14,6 +20,9 @@ typedef enum {
 } CellType;
 
 typedef union {
+    struct {
+        DecorationType decoration;
+    } decoration;
     struct {
         char unused;
     } wall;

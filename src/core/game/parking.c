@@ -45,6 +45,7 @@ void parking_init(Arena* arena, Parking* parking, const char* file_path) {
                 case WALL:
                 case ROAD:
                 case TICKET_MACHINE:
+                case DECORATION:
                     visited[x][y] = true;
                     break;
             }
@@ -137,6 +138,7 @@ void parking_init(Arena* arena, Parking* parking, const char* file_path) {
                             case WALL:
                             case ROAD:
                             case TICKET_MACHINE:
+                            case DECORATION:
                             case PARKING_SLOT_INDICATOR:
                             case PARKING_SLOT:
                             default:
@@ -147,6 +149,7 @@ void parking_init(Arena* arena, Parking* parking, const char* file_path) {
                 case WALL:
                 case ROAD:
                 case TICKET_MACHINE:
+                case DECORATION:
                 default:
                     break;
             }
@@ -317,6 +320,7 @@ bool is_same_group(CellType origin_type, CellType neighbor_type) {
         case WALL:
         case ROAD:
         case TICKET_MACHINE:
+        case DECORATION:
         default:
             return false;
     }

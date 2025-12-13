@@ -171,13 +171,24 @@ void game_view_draw_map(const SessionView* view) {
             TermColor color = TERM_COLOR_WHITE;
 
             switch (cell->type) {
+                case DECORATION:
+                    switch (cell->data.decoration.decoration) {
+                        case DECORATION_EMPTY:
+                            ch = L' ';
+                            break;
+                        case DECORATION_FLOWER:
+                            ch = L'⚛';
+                            break;
+                    }
+                    break;
                 case WALL:
                     ch = L'█';
                     break;
 
                 case ROAD:
 #ifdef DEBUG
-                    if (view->mode == SESSION_VIEW_MODE_OCCUPANCY && cell->data.road.occupied_by != SLOT_UNOCCUPIED) {
+                    if (view->mode == SESSION_VIEW_MODE_OCCUPANCY &&
+                        cell->data.road.occupied_by != SLOT_UNOCCUPIED) {
                         ch = L'█';
                         color = TERM_COLOR_RED;
                         break;
@@ -216,7 +227,8 @@ void game_view_draw_map(const SessionView* view) {
 #ifdef DEBUG
                         case SESSION_VIEW_MODE_OCCUPANCY:
                             color = TERM_COLOR_RED;
-                            if (cell->data.parking_slot.parking_slot->slot.occupied_by != SLOT_UNOCCUPIED) {
+                            if (cell->data.parking_slot.parking_slot->slot.occupied_by !=
+                                SLOT_UNOCCUPIED) {
                                 ch = L'█';
                             } else {
                                 ch = L' ';

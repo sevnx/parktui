@@ -52,6 +52,7 @@ bool cell_can_move_into(Cell* cell, int16_t vehicle_id) {
         case WALL:
         case PARKING_SLOT_INDICATOR:
         case TICKET_MACHINE:
+        case DECORATION:
             return false;
         default:
             assert(false);
@@ -81,6 +82,7 @@ bool cell_type_can_move_from_to(CellType from, CellType to) {
         case PARKING_SLOT_INDICATOR:
         case TICKET_MACHINE:
         case WALL:
+        case DECORATION:
         default:
             assert(false);
             return false;
@@ -132,6 +134,8 @@ bool cell_equals(Cell* cell1, Cell* cell2) {
             return cell1->data.parking_slot.parking_slot == cell2->data.parking_slot.parking_slot;
         case PARKING_SLOT_INDICATOR:
             return cell1->data.indicator.indicator == cell2->data.indicator.indicator;
+        case DECORATION:
+            return cell1->data.decoration.decoration == cell2->data.decoration.decoration;
         case TICKET_MACHINE:
             return true;
         case WALL:
