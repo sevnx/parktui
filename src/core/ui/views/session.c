@@ -129,9 +129,11 @@ void session_view_refresh(void* view_ptr, Arena* frame) {
     game_view_draw_map(view);
     game_view_refresh_status_bar(frame, view);
     switch (view->mode) {
+#ifdef DEBUG
         case SESSION_VIEW_MODE_OCCUPANCY:
             game_view_refresh_occupancy(view);
             break;
+#endif
         case SESSION_VIEW_MODE_VEHICLES:
             game_view_refresh_vehicles(view);
             break;
@@ -143,11 +145,13 @@ void session_view_handle_input(void* view_ptr, Action* action, bool* needs_redra
     (void)action;
 
     switch (ch) {
+#ifdef DEBUG
         case 'v':
         case 'V':
             view->mode = NEXT_VIEW_MODE(view->mode);
             *needs_redraw = true;
             break;
+#endif
         default:
             break;
     }
@@ -172,11 +176,13 @@ void game_view_draw_map(const SessionView* view) {
                     break;
 
                 case ROAD:
+#ifdef DEBUG
                     if (view->mode == SESSION_VIEW_MODE_OCCUPANCY && cell->data.road.occupied_by != SLOT_UNOCCUPIED) {
                         ch = L'█';
                         color = TERM_COLOR_RED;
                         break;
                     }
+#endif
                     switch (cell->data.road.direction) {
                         case NORTH:
                             ch = L'⇧';
@@ -207,6 +213,7 @@ void game_view_draw_map(const SessionView* view) {
                         case SESSION_VIEW_MODE_VEHICLES:
                             ch = L'⁞';
                             break;
+#ifdef DEBUG
                         case SESSION_VIEW_MODE_OCCUPANCY:
                             color = TERM_COLOR_RED;
                             if (cell->data.parking_slot.parking_slot->slot.occupied_by != SLOT_UNOCCUPIED) {
@@ -215,6 +222,7 @@ void game_view_draw_map(const SessionView* view) {
                                 ch = L' ';
                             }
                             break;
+#endif
                         default:
                             assert(false);
                             break;
@@ -233,12 +241,14 @@ void game_view_draw_map(const SessionView* view) {
                 case ENTRY:
                     ch = L'⁙';
                     switch (view->mode) {
+#ifdef DEBUG
                         case SESSION_VIEW_MODE_OCCUPANCY:
                             if (cell->data.entry.entry->slot.occupied_by != SLOT_UNOCCUPIED) {
                                 ch = L'█';
                                 color = TERM_COLOR_RED;
                             }
                             break;
+#endif
                         case SESSION_VIEW_MODE_VEHICLES:
                             break;
                         default:
@@ -248,12 +258,14 @@ void game_view_draw_map(const SessionView* view) {
                 case EXIT:
                     ch = L'⁙';
                     switch (view->mode) {
+#ifdef DEBUG
                         case SESSION_VIEW_MODE_OCCUPANCY:
                             if (cell->data.exit.exit->slot.occupied_by != SLOT_UNOCCUPIED) {
                                 ch = L'█';
                                 color = TERM_COLOR_RED;
                             }
                             break;
+#endif
                         case SESSION_VIEW_MODE_VEHICLES:
                             break;
                         default:

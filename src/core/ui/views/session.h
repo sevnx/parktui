@@ -7,12 +7,18 @@
 #include "lib/ncurses/ncurses_portable.h"
 #include "lib/ui/window.h"
 
-// TODO : Make this debug onmy
-typedef enum { SESSION_VIEW_MODE_VEHICLES = 0, SESSION_VIEW_MODE_OCCUPANCY = 1 } SessionViewMode;
+typedef enum { 
+    SESSION_VIEW_MODE_VEHICLES = 0,
+#ifdef DEBUG
+    SESSION_VIEW_MODE_OCCUPANCY = 1
+#endif
+} SessionViewMode;
 
+#ifdef DEBUG
 #define NEXT_VIEW_MODE(mode)                                                                       \
     ((mode == SESSION_VIEW_MODE_OCCUPANCY) ? SESSION_VIEW_MODE_VEHICLES                            \
                                            : SESSION_VIEW_MODE_OCCUPANCY)
+#endif
 
 /** Data displayed in the HUD. */
 typedef struct {
