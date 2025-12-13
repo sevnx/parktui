@@ -23,10 +23,6 @@ typedef enum {
 #define VEHICLE_COLOR_COUNT 7
 
 typedef enum {
-    VEHICLE_TYPE_CAR = 0,
-} VehicleType;
-
-typedef enum {
     VEHICLE_STATE_ENTERING,
     VEHICLE_STATE_SEARCHING,
     VEHICLE_STATE_PARKED,
@@ -70,8 +66,6 @@ typedef struct VehicleState {
     VehicleStateData data;
 } VehicleState;
 
-#define VEHICLE_TYPE_COUNT 1
-
 /** Size of the vehicle based on direction it is facing, needed to properly display it in the
  * terminal */
 typedef struct {
@@ -79,11 +73,9 @@ typedef struct {
     Size vertical_size;
 } VehicleSize;
 
-extern const VehicleSize VEHICLE_TYPE_SIZE[VEHICLE_TYPE_COUNT];
+extern const VehicleSize VEHICLE_SIZE;
 
 typedef struct {
-    /** Vehicle type, which determines the size of the vehicle */
-    VehicleType type;
     /** String representation of the vehicle on the map */
     wchar_t** representations[CARDINAL_DIRECTION_COUNT];
 } VehicleModel;
@@ -101,13 +93,12 @@ typedef enum {
 /** Loads a vehicle model from a file
  * Returns true if the model was loaded successfully, false otherwise
  */
-int vehicle_model_load(VehicleModel* model, Arena* arena, VehicleType type, const char* file_path);
+int vehicle_model_load(VehicleModel* model, Arena* arena, const char* file_path);
 
 typedef struct Vehicle {
     PositionLine front;
     CardinalDirection facing;
     int8_t speed;
-    VehicleType type;
     VehicleModel* model;
     VehicleColor color;
     VehicleState state;
@@ -115,9 +106,9 @@ typedef struct Vehicle {
     struct Vehicle* next;
 } Vehicle;
 
-Size vehicle_get_size(const Vehicle* vehicle);
+Size vehicle_get_size(const CardinalDirection facing);
 
-PositionLine vehicle_get_rear_line(CardinalDirection facing, Size vehicle_size, PositionLine front);
+PositionLine vehicle_get_rear_line(CardinalDirection facing, PositionLine front);
 
 VehicleMovementResult vehicle_advance_check(const Vehicle* vehicle,
                                             Map* map,

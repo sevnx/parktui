@@ -24,29 +24,21 @@ static void collect_cells(const CardinalDirection facing,
                           Arena* arena,
                           CellPtrArray* cells);
 static void collect_cells_from_line(PositionLine line, Map* map, Arena* arena, CellPtrArray* cells);
-static VehicleMovementResult move_check(Size vehicle_size,
-                                        PositionLine old_front,
-                                        PositionLine new_front,
-                                        CardinalDirection facing,
-                                        Map* map,
-                                        Arena* arena);
+static VehicleMovementResult move_check(
+  PositionLine old_front, PositionLine new_front, CardinalDirection facing, Map* map, Arena* arena);
 static inline TurnDirection opposite_turn_direction(TurnDirection direction);
 static inline CardinalDirection opposite_cardinal_direction(CardinalDirection direction);
 
-const VehicleSize VEHICLE_TYPE_SIZE[VEHICLE_TYPE_COUNT] = {
-    [VEHICLE_TYPE_CAR] = { .horizontal_size = { .width = 5, .height = 3 },
-                           .vertical_size = { .width = 4, .height = 4 } },
-};
+const VehicleSize VEHICLE_SIZE = { .horizontal_size = { .width = 5, .height = 3 },
+                                   .vertical_size = { .width = 4, .height = 4 } };
 
-int vehicle_model_load(VehicleModel* model, Arena* arena, VehicleType type, const char* file_path) {
-    model->type = type;
-
+int vehicle_model_load(VehicleModel* model, Arena* arena, const char* file_path) {
     FILE* file = fopen(file_path, "r");
     if (!file) {
         return -1;
     }
 
-    VehicleSize size = VEHICLE_TYPE_SIZE[type];
+    VehicleSize size = VEHICLE_SIZE;
 
     wchar_t** north_repr = arena_alloc(arena, size.vertical_size.height * sizeof(wchar_t*));
     for (int i = 0; i < size.vertical_size.height; i++) {
@@ -139,17 +131,16 @@ int vehicle_model_load(VehicleModel* model, Arena* arena, VehicleType type, cons
     return 0;
 }
 
-Size vehicle_get_size(const Vehicle* vehicle) {
-    if (vehicle->facing == CARDINAL_DIRECTION_NORTH ||
-        vehicle->facing == CARDINAL_DIRECTION_SOUTH) {
-        return VEHICLE_TYPE_SIZE[vehicle->type].vertical_size;
+Size vehicle_get_size(const CardinalDirection facing) {
+    if (facing == CARDINAL_DIRECTION_NORTH || facing == CARDINAL_DIRECTION_SOUTH) {
+        return VEHICLE_SIZE.vertical_size;
     }
-    return VEHICLE_TYPE_SIZE[vehicle->type].horizontal_size;
+    return VEHICLE_SIZE.horizontal_size;
 }
 
 void vehicle_set_road_occupancy(const Vehicle* vehicle, Map* map, bool occupied) {
     PositionLine front = vehicle->front;
-    PositionLine rear = vehicle_get_rear_line(vehicle->facing, vehicle_get_size(vehicle), front);
+    PositionLine rear = vehicle_get_rear_line(vehicle->facing, front);
     CardinalDirection facing = vehicle->facing;
     CellPtrArray cells;
     DYNAMIC_ARRAY_INIT(cells);
@@ -166,8 +157,7 @@ void vehicle_set_road_occupancy(const Vehicle* vehicle, Map* map, bool occupied)
     }
 }
 
-static VehicleMovementResult move_check(Size vehicle_size,
-                                        PositionLine old_front,
+static VehicleMovementResult move_check(PositionLine old_front,
                                         PositionLine new_front,
                                         CardinalDirection facing,
                                         Map* map,
@@ -221,7 +211,7 @@ static VehicleMovementResult move_check(Size vehicle_size,
 
     CellPtrArray rear_cells;
     DYNAMIC_ARRAY_INIT(rear_cells);
-    PositionLine rear = vehicle_get_rear_line(facing, vehicle_size, new_front);
+    PositionLine rear = vehicle_get_rear_line(facing, new_front);
     collect_cells_from_line(rear, map, arena, &rear_cells);
     assert(DYNAMIC_ARRAY_COUNT(rear_cells) > 0);
     CellType rear_cell_type = DYNAMIC_ARRAY_GET(rear_cells, 0)->type;
@@ -252,10 +242,10 @@ static VehicleMovementResult move_check(Size vehicle_size,
     return VEHICLE_MOVEMENT_RESULT_SUCCESS;
 }
 
-PositionLine vehicle_get_rear_line(CardinalDirection facing,
-                                   Size vehicle_size,
-                                   PositionLine front) {
+PositionLine vehicle_get_rear_line(CardinalDirection facing, PositionLine front) {
+    Size vehicle_size = vehicle_get_size(facing);
     PositionLine rear = front;
+
     switch (facing) {
         case CARDINAL_DIRECTION_NORTH:
             rear.start =
@@ -284,11 +274,10 @@ PositionLine vehicle_get_rear_line(CardinalDirection facing,
 VehicleMovementResult vehicle_advance_check(const Vehicle* vehicle,
                                             Map* map,
                                             MovementDirection movement_dir) {
-    Size vehicle_size = vehicle_get_size(vehicle);
     PositionLine reference_line;
     CardinalDirection effective_facing;
     if (movement_dir == MOVEMENT_REVERSE) {
-        reference_line = vehicle_get_rear_line(vehicle->facing, vehicle_size, vehicle->front);
+        reference_line = vehicle_get_rear_line(vehicle->facing, vehicle->front);
         effective_facing = opposite_cardinal_direction(vehicle->facing);
     } else {
         reference_line = vehicle->front;
@@ -315,7 +304,7 @@ VehicleMovementResult vehicle_advance_check(const Vehicle* vehicle,
     Arena* temp_arena = scratch_arena_get();
 
     VehicleMovementResult result =
-      move_check(vehicle_size, reference_line, new_reference, effective_facing, map, temp_arena);
+      move_check(reference_line, new_reference, effective_facing, map, temp_arena);
 
     arena_clear(temp_arena);
 
@@ -336,8 +325,7 @@ void vehicle_advance(Vehicle* vehicle, Map* map, MovementDirection movement_dir)
     vehicle->movement_dir = movement_dir;
 }
 
-Size vehicle_turn_position(const VehicleType vehicle_type,
-                           const PositionLine* vehicle_front,
+void vehicle_turn_position(const PositionLine* vehicle_front,
                            const CardinalDirection* vehicle_facing,
                            TurnDirection direction,
                            PositionLine* new_front,
@@ -347,7 +335,7 @@ Size vehicle_turn_position(const VehicleType vehicle_type,
 
     switch (*vehicle_facing) {
         case CARDINAL_DIRECTION_NORTH:
-            new_vehicle_size = VEHICLE_TYPE_SIZE[vehicle_type].horizontal_size;
+            new_vehicle_size = VEHICLE_SIZE.horizontal_size;
             switch (direction) {
                 case TURN_RIGHT:
                     new_front->end.y++;
@@ -366,7 +354,7 @@ Size vehicle_turn_position(const VehicleType vehicle_type,
             }
             break;
         case CARDINAL_DIRECTION_SOUTH:
-            new_vehicle_size = VEHICLE_TYPE_SIZE[vehicle_type].horizontal_size;
+            new_vehicle_size = VEHICLE_SIZE.horizontal_size;
             switch (direction) {
                 case TURN_RIGHT:
                     new_front->end.y--;
@@ -385,7 +373,7 @@ Size vehicle_turn_position(const VehicleType vehicle_type,
             }
             break;
         case CARDINAL_DIRECTION_EAST:
-            new_vehicle_size = VEHICLE_TYPE_SIZE[vehicle_type].vertical_size;
+            new_vehicle_size = VEHICLE_SIZE.vertical_size;
             switch (direction) {
                 case TURN_RIGHT:
                     new_front->end.x++;
@@ -404,7 +392,7 @@ Size vehicle_turn_position(const VehicleType vehicle_type,
             }
             break;
         case CARDINAL_DIRECTION_WEST:
-            new_vehicle_size = VEHICLE_TYPE_SIZE[vehicle_type].vertical_size;
+            new_vehicle_size = VEHICLE_SIZE.vertical_size;
             switch (direction) {
                 case TURN_RIGHT:
                     new_front->end.x--;
@@ -425,22 +413,16 @@ Size vehicle_turn_position(const VehicleType vehicle_type,
         default:
             break;
     }
-
-    return new_vehicle_size;
 }
 
-static Size apply_reverse_turn(VehicleType type,
-                               PositionLine* front,
+static void apply_reverse_turn(PositionLine* front,
                                CardinalDirection* facing,
                                TurnDirection direction) {
     // When reversing, we need to turn 3 times to get back to the original position
     const int REVERSE_TURN_COUNT = 3;
-    Size vehicle_size;
     for (int i = 0; i < REVERSE_TURN_COUNT; i++) {
-        vehicle_size = vehicle_turn_position(
-          type, front, facing, opposite_turn_direction(direction), front, facing);
+        vehicle_turn_position(front, facing, opposite_turn_direction(direction), front, facing);
     }
-    return vehicle_size;
 }
 
 VehicleMovementResult vehicle_turn_check(const Vehicle* vehicle,
@@ -448,18 +430,17 @@ VehicleMovementResult vehicle_turn_check(const Vehicle* vehicle,
                                          TurnDirection direction) {
     PositionLine new_front = vehicle->front;
     CardinalDirection new_facing = vehicle->facing;
-    Size vehicle_size;
 
     if (vehicle->movement_dir == MOVEMENT_REVERSE) {
-        vehicle_size = apply_reverse_turn(vehicle->type, &new_front, &new_facing, direction);
+        apply_reverse_turn(&new_front, &new_facing, direction);
     } else {
-        vehicle_size = vehicle_turn_position(
-          vehicle->type, &vehicle->front, &vehicle->facing, direction, &new_front, &new_facing);
+        vehicle_turn_position(
+          &vehicle->front, &vehicle->facing, direction, &new_front, &new_facing);
     }
 
     Arena* temp_arena = scratch_arena_get();
     VehicleMovementResult result =
-      move_check(vehicle_size, vehicle->front, new_front, new_facing, map, temp_arena);
+      move_check(vehicle->front, new_front, new_facing, map, temp_arena);
     arena_clear(temp_arena);
 
     return result;
@@ -478,10 +459,10 @@ void vehicle_turn(Vehicle* vehicle, Map* map, TurnDirection direction) {
     CardinalDirection new_facing = vehicle->facing;
 
     if (vehicle->movement_dir == MOVEMENT_REVERSE) {
-        apply_reverse_turn(vehicle->type, &new_front, &new_facing, direction);
+        apply_reverse_turn(&new_front, &new_facing, direction);
     } else {
         vehicle_turn_position(
-          vehicle->type, &vehicle->front, &vehicle->facing, direction, &new_front, &new_facing);
+          &vehicle->front, &vehicle->facing, direction, &new_front, &new_facing);
     }
 
     vehicle->front = new_front;

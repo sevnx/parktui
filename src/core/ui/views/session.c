@@ -320,10 +320,9 @@ void game_view_update_hud_content(Arena* frame, const SessionView* view) {
 
 void game_view_draw_vehicle(ParkTuiInnerWindow* window, Vehicle* vehicle, TermColor color) {
     WINDOW* win = window->win;
-    Size size = vehicle_get_size(vehicle);
     wchar_t** repr = vehicle->model->representations[vehicle->facing];
     PositionLine front = vehicle->front;
-    PositionLine rear = vehicle_get_rear_line(vehicle->facing, size, front);
+    PositionLine rear = vehicle_get_rear_line(vehicle->facing, front);
 
     if (color == TERM_COLOR_TRANSPARENT) {
         color = (TermColor)vehicle->color;
@@ -355,6 +354,7 @@ void game_view_draw_vehicle(ParkTuiInnerWindow* window, Vehicle* vehicle, TermCo
             break;
     }
 
+    Size size = vehicle_get_size(vehicle->facing);
     for (uint16_t x = 0; x < size.height; x++) {
         for (uint16_t y = 0; y < size.width; y++) {
             wchar_t ch = repr[x][y];

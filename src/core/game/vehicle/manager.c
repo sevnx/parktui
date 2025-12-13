@@ -13,9 +13,7 @@
 #include <stdio.h>
 #include <string.h>
 
-static const char* VEHICLE_MODEL_DIRECTORY[VEHICLE_TYPE_COUNT] = {
-    [VEHICLE_TYPE_CAR] = "resources/vehicles/cars",
-};
+static const char* VEHICLE_MODEL_DIRECTORY = "resources/vehicles/cars";
 
 static bool is_vehicle_out_of_entrance(Vehicle* vehicle, EntryExitSlot* exit);
 
@@ -31,11 +29,9 @@ static bool is_vehicle_in_parking_spot(Vehicle* vehicle, ParkingSlot* slot);
 
 void vehicle_model_list_load(VehicleModelList* list,
                              Arena* arena,
-                             VehicleType type,
                              const char* directory) {
     LOG_TRACE("VEHICLE - LOAD MODEL LIST | DIRECTORY %s", directory);
     DYNAMIC_ARRAY_INIT(list->models);
-    list->type = type;
 
     DIR* dir = opendir(directory);
     if (!dir) {
@@ -51,7 +47,7 @@ void vehicle_model_list_load(VehicleModelList* list,
         snprintf(filepath, sizeof(filepath), "%s/%s", directory, entry->d_name);
 
         VehicleModel model;
-        if (vehicle_model_load(&model, arena, type, filepath) != 0) {
+        if (vehicle_model_load(&model, arena, filepath) != 0) {
             LOG_WARN("VEHICLE - LOAD MODEL LIST | FAILED TO LOAD MODEL %s", filepath);
             continue;
         }
@@ -73,8 +69,8 @@ void vehicle_manager_init(VehicleManager* manager, Arena* arena) {
 
 DYNAMIC_ARRAY_DEFINE(uint16_t);
 
-void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking, VehicleType type) {
-    LOG_TRACE("VEHICLE - SPAWN | TYPE %d", type);
+void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking) {
+    LOG_TRACE("VEHICLE - SPAWN");
 
     Arena* temp_arena = scratch_arena_get();
 
@@ -121,13 +117,11 @@ void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking, Ve
         manager->manual_vehicle = vehicle;
     }
 
-    vehicle->type = type;
-    VehicleModelList* model_list = &manager->model_lists[type];
-    size_t model_count = DYNAMIC_ARRAY_COUNT(model_list->models);
+    size_t model_count = DYNAMIC_ARRAY_COUNT(manager->models.models);
     if (model_count == 0) {
-        LOG_CRITICAL("VEHICLE - SPAWN | NO MODELS FOR TYPE %d", type);
+        LOG_CRITICAL("VEHICLE - SPAWN | NO MODELS AVAILABLE");
     }
-    VehicleModel* model = &model_list->models.items[random_0_to_n((uint16_t)model_count)];
+    VehicleModel* model = &manager->models.models.items[random_0_to_n((uint16_t)model_count)];
     vehicle->model = model;
     vehicle->state.kind = VEHICLE_STATE_ENTERING;
     vehicle->speed = 1;
@@ -152,11 +146,7 @@ void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking, Ve
 }
 
 void vehicle_manager_load_models(VehicleManager* manager) {
-    for (VehicleType vehicle_type = 0; vehicle_type < VEHICLE_TYPE_COUNT; vehicle_type++) {
-        const char* directory = VEHICLE_MODEL_DIRECTORY[vehicle_type];
-        vehicle_model_list_load(
-          &manager->model_lists[vehicle_type], manager->arena, vehicle_type, directory);
-    }
+    vehicle_model_list_load(&manager->models, manager->arena, VEHICLE_MODEL_DIRECTORY);
 }
 
 /** Autoamtcially moves the vehicle based on its current state */
@@ -356,7 +346,7 @@ static bool is_vehicle_out_of_entrance(Vehicle* vehicle, EntryExitSlot* entrance
     int front_car_y = front.start.y < front.end.y ? front.start.y : front.end.y;
     Position entrance_barrier = entrance->barrier_positions[0];
 
-    int vehicle_width = vehicle_get_size(vehicle).width;
+    int vehicle_width = vehicle_get_size(vehicle->facing).width;
     int rear_car_y;
     switch (entrance->orientation) {
         case SLOT_ORIENTATION_EAST:

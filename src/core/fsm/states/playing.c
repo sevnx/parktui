@@ -79,8 +79,7 @@ void fsm_state_playing_on_input(FSM* fsm, Action* action, int ch) {
         // TODO: Make this a compile flag to enable/disable manual vehicle control (spawning /
         // management)
         case 'c':
-            vehicle_manager_spawn_vehicle(
-              &session->vehicle_manager, &session->parking, VEHICLE_TYPE_CAR);
+            vehicle_manager_spawn_vehicle(&session->vehicle_manager, &session->parking);
             break;
         case 's':
             vehicle_manager_toggle_manual_vehicle_control(&session->vehicle_manager);
