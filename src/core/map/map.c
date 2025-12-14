@@ -13,7 +13,7 @@ void map_load(Map* map, const char* file_path, Arena* arena) {
     }
 
     uint16_t width, height;
-    if (fscanf(file, "%hu %hu\n", &width, &height) != 2) {
+    if (fscanf(file, "%hu %hu", &width, &height) != 2) {
         fclose(file);
         return;
         // TODO : handle dimension not at the beginning of the file
@@ -30,6 +30,13 @@ void map_load(Map* map, const char* file_path, Arena* arena) {
     uint16_t x = 0, y = 0;
 
     int character;
+
+    while ((character = fgetc(file)) == '\n') {
+        continue;
+    }
+    if (character != EOF) {
+        ungetc(character, file); // Put back the first non-newline character
+    }
 
     while ((character = fgetc(file)) != EOF && x < height) {
 
