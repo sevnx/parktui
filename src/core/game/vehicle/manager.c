@@ -134,19 +134,17 @@ void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking) {
     vehicle->color = (VehicleColor)random_0_to_n((uint16_t)VEHICLE_COLOR_COUNT - 1);
 
     vehicle->state.data.entering.entry = entry;
-    vehicle->facing = entry->orientation == SLOT_ORIENTATION_WEST ? CARDINAL_DIRECTION_WEST
-                                                                  : CARDINAL_DIRECTION_EAST;
+    vehicle->facing = entry->orientation;
     vehicle->front = parking_get_entry_slot_front(entry);
     vehicle->movement_dir = MOVEMENT_FORWARD;
     vehicle->next = NULL;
-
-    vehicle_set_road_occupancy(vehicle, temp_arena, &parking->map, true);
 
     LOG_INFO("VEHICLE - SPAWNED AT (START - (X %d, Y %d), END - (X %d, Y %d))",
              vehicle->front.start.x,
              vehicle->front.start.y,
              vehicle->front.end.x,
              vehicle->front.end.y);
+    vehicle_set_road_occupancy(vehicle, temp_arena, &parking->map, true);
 
     arena_clear(temp_arena);
 }
@@ -354,27 +352,16 @@ void vehicle_manager_tick(VehicleManager* manager, Parking* parking) {
 }
 
 static bool is_vehicle_out_of_entrance(Vehicle* vehicle, EntryExitSlot* entrance) {
-    PositionLine front = vehicle->front;
-    int front_car_y = front.start.y < front.end.y ? front.start.y : front.end.y;
+    PositionLine rear = vehicle_get_rear_line(vehicle->facing, vehicle->front);
     Position entrance_barrier = entrance->barrier_positions[0];
-
-    int vehicle_width = vehicle_get_size(vehicle->facing).width;
-    int rear_car_y;
     switch (entrance->orientation) {
-        case SLOT_ORIENTATION_EAST:
-            rear_car_y = front_car_y - vehicle_width + 1;
-            LOG_DEBUG("VEHICLE - CHECK EXIT | EAST | REAR Y %d, BARRIER Y %d",
-                      rear_car_y,
-                      entrance_barrier.y);
-            break;
-        case SLOT_ORIENTATION_WEST:
-            rear_car_y = front_car_y + vehicle_width - 1;
-            LOG_DEBUG("VEHICLE - CHECK EXIT | WEST | REAR Y %d, BARRIER Y %d",
-                      rear_car_y,
-                      entrance_barrier.y);
-            break;
+        case CARDINAL_DIRECTION_NORTH:
+        case CARDINAL_DIRECTION_SOUTH:
+            return rear.start.x > entrance_barrier.x;
+        case CARDINAL_DIRECTION_EAST:
+        case CARDINAL_DIRECTION_WEST:
+            return rear.start.y < entrance_barrier.y;
     }
-    return rear_car_y < entrance_barrier.y;
 }
 
 static bool is_position_line_equal(PositionLine line1, PositionLine line2) {

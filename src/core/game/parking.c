@@ -1,10 +1,12 @@
 #include "parking.h"
+#include "core/game/vehicle/vehicle.h"
 #include "core/map/cell.h"
 #include "core/map/slot.h"
 #include "core/utils/scratch_arena.h"
 #include "lib/alloc/arena.h"
 #include "lib/collection/queue.h"
 #include "lib/coords/position.h"
+#include "lib/error/exit.h"
 
 #include <assert.h>
 #include <stdint.h>
@@ -14,7 +16,7 @@ DEFINE_QUEUE(Position, position)
 DEFINE_QUEUE(ParkingSlot, parking_slot)
 DEFINE_QUEUE(EntryExitSlot, entry_exit_slot)
 
-SlotOrientation get_slot_orientation(Position indicator_position, Position slot_position);
+CardinalDirection determine_slot_orientation(Slot* slot, Position adjacent_separator);
 
 bool is_same_group(CellType origin_type, CellType neighbor_type);
 
@@ -165,8 +167,8 @@ void parking_init(Arena* arena, Parking* parking, const char* file_path) {
         assert(parking->parking_slots[index].indicator_position_count > 0);
         assert(parking->parking_slots[index].slot.position_count > 0);
         parking->parking_slots[index].orientation =
-          get_slot_orientation(parking->parking_slots[index].indicator_positions[0],
-                               parking->parking_slots[index].slot.positions[0]);
+          determine_slot_orientation(&parking->parking_slots[index].slot,
+                                     parking->parking_slots[index].indicator_positions[0]);
 
         ParkingSlot* final_slot = &parking->parking_slots[index];
         for (int i = 0; i < final_slot->slot.position_count; i++) {
@@ -190,8 +192,8 @@ void parking_init(Arena* arena, Parking* parking, const char* file_path) {
         parking->entries[index] = entry_exit_slot_dequeue(&entries);
         assert(parking->entries[index].barrier_position_count > 0);
         assert(parking->entries[index].slot.position_count > 0);
-        parking->entries[index].orientation = get_slot_orientation(
-          parking->entries[index].barrier_positions[0], parking->entries[index].slot.positions[0]);
+        parking->entries[index].orientation = determine_slot_orientation(
+          &parking->entries[index].slot, parking->entries[index].barrier_positions[0]);
 
         EntryExitSlot* final_entry = &parking->entries[index];
         for (int i = 0; i < final_entry->slot.position_count; i++) {
@@ -215,8 +217,8 @@ void parking_init(Arena* arena, Parking* parking, const char* file_path) {
         parking->exits[index] = entry_exit_slot_dequeue(&exits);
         assert(parking->exits[index].barrier_position_count > 0);
         assert(parking->exits[index].slot.position_count > 0);
-        parking->exits[index].orientation = get_slot_orientation(
-          parking->exits[index].barrier_positions[0], parking->exits[index].slot.positions[0]);
+        parking->exits[index].orientation = determine_slot_orientation(
+          &parking->exits[index].slot, parking->exits[index].barrier_positions[0]);
 
         EntryExitSlot* final_exit = &parking->exits[index];
         for (int i = 0; i < final_exit->slot.position_count; i++) {
@@ -296,13 +298,27 @@ Slot get_slot_flood_fill(
     return slot;
 }
 
-SlotOrientation get_slot_orientation(Position indicator_position, Position slot_position) {
-    assert(indicator_position.y != slot_position.y);
-    if (indicator_position.y < slot_position.y) {
-        return SLOT_ORIENTATION_WEST;
-    } else {
-        return SLOT_ORIENTATION_EAST;
+CardinalDirection determine_slot_orientation(Slot* slot, Position adjacent_separator) {
+    const uint16_t HORIZONTAL_POSITON_COUNT =
+      VEHICLE_SIZE.horizontal_size.width * VEHICLE_SIZE.horizontal_size.height;
+    const uint16_t VERTICAL_POSITON_COUNT =
+      VEHICLE_SIZE.vertical_size.height * VEHICLE_SIZE.vertical_size.width;
+
+    if (slot->position_count == HORIZONTAL_POSITON_COUNT) {
+        if (adjacent_separator.y < slot->positions[0].y) {
+            return CARDINAL_DIRECTION_WEST;
+        } else {
+            return CARDINAL_DIRECTION_EAST;
+        }
+    } else if (slot->position_count == VERTICAL_POSITON_COUNT) {
+        if (adjacent_separator.x < slot->positions[0].x) {
+            return CARDINAL_DIRECTION_NORTH;
+        } else {
+            return CARDINAL_DIRECTION_SOUTH;
+        }
     }
+
+    EXIT_WITH_MESSAGE("Invalid slot position count: %d", slot->position_count);
 }
 
 bool is_same_group(CellType origin_type, CellType neighbor_type) {

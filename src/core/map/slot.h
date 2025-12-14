@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/map/direction.h"
 #include "lib/coords/position.h"
 #include <stdbool.h>
 
@@ -11,21 +12,16 @@ typedef struct Slot {
     uint8_t position_count;
 } Slot;
 
-typedef enum {
-    SLOT_ORIENTATION_EAST,
-    SLOT_ORIENTATION_WEST,
-} SlotOrientation;
-
 typedef struct ParkingSlot {
     Slot slot;
-    SlotOrientation orientation;
+    CardinalDirection orientation;
     Position* indicator_positions;
     uint8_t indicator_position_count;
 } ParkingSlot;
 
 typedef struct EntryExitSlot {
     Slot slot;
-    SlotOrientation orientation;
+    CardinalDirection orientation;
     Position* barrier_positions;
     uint8_t barrier_position_count;
 } EntryExitSlot;
