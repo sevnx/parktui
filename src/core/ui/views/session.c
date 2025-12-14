@@ -282,6 +282,7 @@ void game_view_draw_map(const SessionView* view) {
                             break;
                         default:
                             assert(false);
+                            break;
                     }
                     break;
 

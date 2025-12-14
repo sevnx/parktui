@@ -161,7 +161,7 @@ void vehicle_set_road_occupancy(const Vehicle* vehicle, Arena* arena, Map* map, 
     }
 }
 
-static bool are_cells_in_poistion_line_same(PositionLine line, Map* map, Arena* arena) {
+static bool are_cells_in_position_line_same(PositionLine line, Map* map, Arena* arena) {
     CellPtrArray cells;
     DYNAMIC_ARRAY_INIT(cells);
     collect_cells_from_line(line, map, arena, &cells);
@@ -194,13 +194,13 @@ static VehicleMovementResult move_check(int16_t vehicle_id,
         return VEHICLE_MOVEMENT_RESULT_INVALID_POSITION;
     }
 
-    if (!are_cells_in_poistion_line_same(new_front, map, arena)) {
+    if (!are_cells_in_position_line_same(new_front, map, arena)) {
         LOG_ERROR("VEHICLE - MOVE CHECK | NEW FRONT CELLS HAVE DIFFERENT TYPES");
         return VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE;
     }
 
     PositionLine rear = vehicle_get_rear_line(facing, new_front);
-    if (!are_cells_in_poistion_line_same(rear, map, arena)) {
+    if (!are_cells_in_position_line_same(rear, map, arena)) {
         LOG_ERROR("VEHICLE - MOVE CHECK | REAR CELLS HAVE DIFFERENT TYPES");
         return VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE;
     }

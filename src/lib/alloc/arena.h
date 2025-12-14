@@ -35,6 +35,8 @@ void* arena_alloc(Arena* arena, size_t size);
  * Reallocates memory from the arena. If the pointer is the last allocation,
  * it will be resized in place. Otherwise, a new allocation is made and the
  * data is copied.
+ *
+ * Does not support shrinking 
  */
 void* arena_realloc(Arena* arena, void* ptr, size_t old_size, size_t new_size);
 

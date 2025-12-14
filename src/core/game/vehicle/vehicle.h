@@ -91,7 +91,7 @@ typedef struct {
 } VehicleModel;
 
 /** Loads a vehicle model from a file
- * Returns true if the model was loaded successfully, false otherwise
+ * Returns 0 on success, -1 on failure
  */
 int vehicle_model_load(VehicleModel* model, Arena* arena, const char* file_path);
 

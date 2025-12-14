@@ -1,7 +1,6 @@
 #include "manager.h"
 #include "core/event/event.h"
 #include "lib/error/exit.h"
-#include "lib/logger/logger.h"
 #include "lib/random/random.h"
 
 #include <assert.h>

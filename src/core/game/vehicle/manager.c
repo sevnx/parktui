@@ -126,7 +126,7 @@ void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking) {
     if (model_count == 0) {
         EXIT_WITH_MESSAGE("No models available");
     }
-    VehicleModel* model = &manager->models.models.items[random_0_to_n((uint16_t)model_count) - 1];
+    VehicleModel* model = &manager->models.models.items[random_0_to_n((uint16_t)model_count - 1)];
     vehicle->model = model;
     vehicle->state.kind = VEHICLE_STATE_ENTERING;
     vehicle->speed = 1;
@@ -155,7 +155,6 @@ void vehicle_manager_load_models(VehicleManager* manager) {
     vehicle_model_list_load(&manager->models, manager->arena, VEHICLE_MODEL_DIRECTORY);
 }
 
-/** Autoamtcially moves the vehicle based on its current state */
 static void vehicle_tick_move(Vehicle* vehicle, Parking* parking) {
     switch (vehicle->state.kind) {
         case VEHICLE_STATE_ENTERING:;
@@ -278,8 +277,10 @@ static VehicleStateKind vehicle_tick_state_check_transition(Vehicle* vehicle, Pa
             break;
         case VEHICLE_STATE_EXITED:
             EXIT_WITH_MESSAGE("VEHICLE | TICK | VEHICLE HAS ALREADY EXITED");
+            break;
         default:
             EXIT_WITH_MESSAGE("VEHICLE | TICK | UNKNOWN STATE %d", vehicle->state.kind);
+            break;
     }
 
     return vehicle->state.kind;
@@ -303,21 +304,21 @@ void vehicle_manager_tick(VehicleManager* manager, Parking* parking) {
         if (new_state != current_state) {
             switch (new_state) {
                 case VEHICLE_STATE_PARKED:
-                    LOG_INFO("VEHICLE - PARKED", parking->parked_vehicle_count);
+                    LOG_INFO("VEHICLE - PARKED | COUNT %d", parking->parked_vehicle_count);
                     parking->parked_vehicle_count++;
                     break;
                 case VEHICLE_STATE_LEAVING:
-                    LOG_INFO("VEHICLE - LEAVING", parking->parked_vehicle_count);
+                    LOG_INFO("VEHICLE - LEAVING | COUNT %d", parking->parked_vehicle_count);
                     parking->parked_vehicle_count--;
                     break;
                 case VEHICLE_STATE_ENTERING:
-                    LOG_INFO("VEHICLE - ENTERING", parking->parked_vehicle_count);
+                    LOG_INFO("VEHICLE - ENTERING | COUNT %d", parking->parked_vehicle_count);
                     break;
                 case VEHICLE_STATE_SEARCHING:
-                    LOG_INFO("VEHICLE - SEARCHING", parking->parked_vehicle_count);
+                    LOG_INFO("VEHICLE - SEARCHING | COUNT %d", parking->parked_vehicle_count);
                     break;
                 case VEHICLE_STATE_EXITING:
-                    LOG_INFO("VEHICLE - EXITING", parking->parked_vehicle_count);
+                    LOG_INFO("VEHICLE - EXITING | COUNT %d", parking->parked_vehicle_count);
                     break;
                 case VEHICLE_STATE_EXITED:
 #ifdef DEBUG
