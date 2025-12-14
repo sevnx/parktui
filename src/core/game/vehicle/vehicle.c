@@ -315,38 +315,44 @@ void vehicle_advance(Vehicle* vehicle, Map* map, MovementDirection movement_dir)
     assert(vehicle_advance_check(vehicle, map, movement_dir) == VEHICLE_MOVEMENT_RESULT_SUCCESS);
 
     int16_t dx, dy;
-    PositionLine rear;
+    PositionLine old_rear;
     if (movement_dir == MOVEMENT_REVERSE) {
         dir_to_delta(opposite_cardinal_direction(vehicle->facing), &dx, &dy);
-        rear = vehicle->front;
+        old_rear = vehicle->front;
     } else {
         dir_to_delta(vehicle->facing, &dx, &dy);
-        rear = vehicle_get_rear_line(vehicle->facing, vehicle->front);
+        old_rear = vehicle_get_rear_line(vehicle->facing, vehicle->front);
     }
 
     vehicle->front = move_line(vehicle->front, dx, dy);
     vehicle->movement_dir = movement_dir;
 
-    // Set road occupancy (remove from rear, add to new front)
     Arena* temp_arena = scratch_arena_get();
 
-    CellPtrArray front_cells;
-    DYNAMIC_ARRAY_INIT(front_cells);
-    collect_cells_from_line(vehicle->front, map, temp_arena, &front_cells);
-    for (size_t i = 0; i < DYNAMIC_ARRAY_COUNT(front_cells); i++) {
-        Cell* cell = DYNAMIC_ARRAY_GET(front_cells, i);
+    // Remove occupancy from old line
+    CellPtrArray old_line_cells;
+    DYNAMIC_ARRAY_INIT(old_line_cells);
+    collect_cells_from_line(old_rear, map, temp_arena, &old_line_cells);
+    for (size_t i = 0; i < DYNAMIC_ARRAY_COUNT(old_line_cells); i++) {
+        Cell* cell = DYNAMIC_ARRAY_GET(old_line_cells, i);
         if (cell->type == ROAD) {
-            cell->data.road.occupied_by = vehicle->id;
+            cell->data.road.occupied_by = SLOT_UNOCCUPIED;
         }
     }
 
-    CellPtrArray rear_cells;
-    DYNAMIC_ARRAY_INIT(rear_cells);
-    collect_cells_from_line(rear, map, temp_arena, &rear_cells);
-    for (size_t i = 0; i < DYNAMIC_ARRAY_COUNT(rear_cells); i++) {
-        Cell* cell = DYNAMIC_ARRAY_GET(rear_cells, i);
+    // Add occupancy to new line
+    CellPtrArray new_line_cells;
+    DYNAMIC_ARRAY_INIT(new_line_cells);
+    if (movement_dir == MOVEMENT_REVERSE) {
+        collect_cells_from_line(
+          vehicle_get_rear_line(vehicle->facing, vehicle->front), map, temp_arena, &new_line_cells);
+    } else {
+        collect_cells_from_line(vehicle->front, map, temp_arena, &new_line_cells);
+    }
+    for (size_t i = 0; i < DYNAMIC_ARRAY_COUNT(new_line_cells); i++) {
+        Cell* cell = DYNAMIC_ARRAY_GET(new_line_cells, i);
         if (cell->type == ROAD) {
-            cell->data.road.occupied_by = SLOT_UNOCCUPIED;
+            cell->data.road.occupied_by = vehicle->id;
         }
     }
 

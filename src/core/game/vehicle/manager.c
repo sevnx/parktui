@@ -343,14 +343,11 @@ VehicleStateKind vehicle_manager_tick_vehicle(VehicleManager* manager,
     }
 
     if (new_state == VEHICLE_STATE_EXITED) {
-        // Update iterator before removing vehicle from list
         iterator->current = current->next;
         if (prev == NULL) {
             iterator->prev = NULL;
         }
-        // iterator->prev stays the same otherwise
 
-        // Remove vehicle from active list
         if (prev == NULL) {
             manager->active_head = current->next;
         } else {
