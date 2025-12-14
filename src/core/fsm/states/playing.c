@@ -59,8 +59,20 @@ void fsm_state_playing_on_frame(FSM* fsm, Action* action) {
     session_state->time++;
     fsm->ui->needs_refresh = true;
 
-    vehicle_manager_tick(&fsm_ptr->current_session->vehicle_manager,
-                         &fsm_ptr->current_session->parking);
+    VehicleManagerIterator iterator;
+    vehicle_manager_iterator_init(&iterator, &fsm_ptr->current_session->vehicle_manager);
+    while (vehicle_manager_iterator_has_next(&iterator)) {
+        VehicleStateKind vehicle_state =
+          vehicle_manager_tick_vehicle(&fsm_ptr->current_session->vehicle_manager,
+                                       &iterator,
+                                       &fsm_ptr->current_session->parking);
+
+        if (vehicle_state == VEHICLE_STATE_EXITED) {
+            session_state->balance += 1.0;
+        } else {
+            vehicle_manager_iterator_advance(&iterator);
+        }
+    }
 
     Event* event = session_try_trigger_event(fsm_ptr->current_session);
     if (event != NULL) {

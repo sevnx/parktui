@@ -153,6 +153,20 @@ void vehicle_manager_load_models(VehicleManager* manager) {
     vehicle_model_list_load(&manager->models, manager->arena, VEHICLE_MODEL_DIRECTORY);
 }
 
+void vehicle_manager_iterator_init(VehicleManagerIterator* iterator, VehicleManager* manager) {
+    iterator->current = manager->active_head;
+    iterator->prev = NULL;
+}
+
+void vehicle_manager_iterator_advance(VehicleManagerIterator* iterator) {
+    iterator->prev = iterator->current;
+    iterator->current = iterator->current->next;
+}
+
+bool vehicle_manager_iterator_has_next(VehicleManagerIterator* iterator) {
+    return iterator->current != NULL;
+}
+
 static void vehicle_tick_move(Vehicle* vehicle, Parking* parking) {
     switch (vehicle->state.kind) {
         case VEHICLE_STATE_ENTERING:;
@@ -284,71 +298,74 @@ static VehicleStateKind vehicle_tick_state_check_transition(Vehicle* vehicle, Pa
     return vehicle->state.kind;
 }
 
-void vehicle_manager_tick(VehicleManager* manager, Parking* parking) {
-    Vehicle* current = manager->active_head;
-    Vehicle* prev = NULL;
-    Arena* temp_arena = scratch_arena_get();
-    while (current != NULL) {
+VehicleStateKind vehicle_manager_tick_vehicle(VehicleManager* manager,
+                                              VehicleManagerIterator* iterator,
+                                              Parking* parking) {
+    Vehicle* current = iterator->current;
+    Vehicle* prev = iterator->prev;
+
 #ifdef DEBUG
-        if (!manager->manual_vehicle_control) {
-            vehicle_tick_move(current, parking);
-        }
-#else
+    if (!manager->manual_vehicle_control) {
+#endif
         vehicle_tick_move(current, parking);
-#endif
-
-        VehicleStateKind current_state = current->state.kind;
-        VehicleStateKind new_state = vehicle_tick_state_check_transition(current, parking);
-        if (new_state != current_state) {
-            switch (new_state) {
-                case VEHICLE_STATE_PARKED:
-                    LOG_INFO("VEHICLE - PARKED | COUNT %d", parking->parked_vehicle_count);
-                    parking->parked_vehicle_count++;
-                    break;
-                case VEHICLE_STATE_LEAVING:
-                    LOG_INFO("VEHICLE - LEAVING | COUNT %d", parking->parked_vehicle_count);
-                    parking->parked_vehicle_count--;
-                    break;
-                case VEHICLE_STATE_ENTERING:
-                    LOG_INFO("VEHICLE - ENTERING | COUNT %d", parking->parked_vehicle_count);
-                    break;
-                case VEHICLE_STATE_SEARCHING:
-                    LOG_INFO("VEHICLE - SEARCHING | COUNT %d", parking->parked_vehicle_count);
-                    break;
-                case VEHICLE_STATE_EXITING:
-                    LOG_INFO("VEHICLE - EXITING | COUNT %d", parking->parked_vehicle_count);
-                    break;
-                case VEHICLE_STATE_EXITED:
 #ifdef DEBUG
-                    if (manager->manual_vehicle_control) {
-                        manager->manual_vehicle = NULL;
-                    }
-#endif
-                    break;
-            }
-        }
-
-        Vehicle* next = current->next;
-        if (new_state == VEHICLE_STATE_EXITED) {
-            if (prev == NULL) {
-                manager->active_head = next;
-            } else {
-                prev->next = next;
-            }
-
-            if (current == manager->active_tail) {
-                manager->active_tail = prev;
-            }
-
-            current->next = manager->free_head;
-            manager->free_head = current;
-
-        } else {
-            prev = current;
-        }
-        current = next;
     }
-    arena_clear(temp_arena);
+#endif
+    VehicleStateKind current_state = current->state.kind;
+    VehicleStateKind new_state = vehicle_tick_state_check_transition(current, parking);
+    if (new_state != current_state) {
+        switch (new_state) {
+            case VEHICLE_STATE_PARKED:
+                LOG_INFO("VEHICLE - PARKED | COUNT %d", parking->parked_vehicle_count);
+                parking->parked_vehicle_count++;
+                break;
+            case VEHICLE_STATE_LEAVING:
+                LOG_INFO("VEHICLE - LEAVING | COUNT %d", parking->parked_vehicle_count);
+                parking->parked_vehicle_count--;
+                break;
+            case VEHICLE_STATE_ENTERING:
+                LOG_INFO("VEHICLE - ENTERING | COUNT %d", parking->parked_vehicle_count);
+                break;
+            case VEHICLE_STATE_SEARCHING:
+                LOG_INFO("VEHICLE - SEARCHING | COUNT %d", parking->parked_vehicle_count);
+                break;
+            case VEHICLE_STATE_EXITING:
+                LOG_INFO("VEHICLE - EXITING | COUNT %d", parking->parked_vehicle_count);
+                break;
+            case VEHICLE_STATE_EXITED:
+#ifdef DEBUG
+                if (manager->manual_vehicle_control) {
+                    manager->manual_vehicle = NULL;
+                }
+#endif
+                break;
+        }
+    }
+
+    if (new_state == VEHICLE_STATE_EXITED) {
+        // Update iterator before removing vehicle from list
+        iterator->current = current->next;
+        if (prev == NULL) {
+            iterator->prev = NULL;
+        }
+        // iterator->prev stays the same otherwise
+
+        // Remove vehicle from active list
+        if (prev == NULL) {
+            manager->active_head = current->next;
+        } else {
+            prev->next = current->next;
+        }
+
+        if (current == manager->active_tail) {
+            manager->active_tail = prev;
+        }
+
+        current->next = manager->free_head;
+        manager->free_head = current;
+    }
+
+    return new_state;
 }
 
 static bool is_vehicle_out_of_entrance(Vehicle* vehicle, EntryExitSlot* entrance) {

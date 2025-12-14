@@ -35,13 +35,26 @@ typedef struct VehicleManager {
 #endif
 } VehicleManager;
 
+typedef struct VehicleManagerIterator {
+    Vehicle* current;
+    Vehicle* prev;
+} VehicleManagerIterator;
+
 void vehicle_manager_init(VehicleManager* manager, Arena* arena);
 
 void vehicle_manager_load_models(VehicleManager* manager);
 
 void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking);
 
-void vehicle_manager_tick(VehicleManager* manager, Parking* parking);
+void vehicle_manager_iterator_init(VehicleManagerIterator* iterator, VehicleManager* manager);
+
+void vehicle_manager_iterator_advance(VehicleManagerIterator* iterator);
+
+bool vehicle_manager_iterator_has_next(VehicleManagerIterator* iterator);
+
+VehicleStateKind vehicle_manager_tick_vehicle(VehicleManager* manager,
+                                              VehicleManagerIterator* iterator,
+                                              Parking* parking);
 
 #ifdef DEBUG
 void vehicle_manager_toggle_manual_vehicle_control(VehicleManager* manager);
