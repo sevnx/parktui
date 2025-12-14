@@ -11,9 +11,7 @@ typedef struct VehicleModelList {
     VehicleModelArray models;
 } VehicleModelList;
 
-void vehicle_model_list_load(VehicleModelList* list,
-                             Arena* arena,
-                             const char* directory);
+void vehicle_model_list_load(VehicleModelList* list, Arena* arena, const char* directory);
 
 typedef struct VehicleManager {
     Arena* arena;

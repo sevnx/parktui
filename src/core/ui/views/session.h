@@ -7,7 +7,7 @@
 #include "lib/ncurses/ncurses_portable.h"
 #include "lib/ui/window.h"
 
-typedef enum { 
+typedef enum {
     SESSION_VIEW_MODE_VEHICLES = 0,
 #ifdef DEBUG
     SESSION_VIEW_MODE_OCCUPANCY = 1
