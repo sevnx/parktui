@@ -165,8 +165,6 @@ void ui_try_refresh(UIHandler* handler) {
     assert(current->screen_kind != SCREEN_NONE);
 
     if (handler->needs_refresh) {
-        LOG_DEBUG("UI - REFRESH - %d", current->screen_kind);
-
         view_refresh(handler->frame_arena, current);
         arena_clear(handler->frame_arena);
 
