@@ -65,11 +65,12 @@ void fsm_state_playing_on_frame(FSM* fsm, Action* action) {
     VehicleManagerIterator iterator;
     vehicle_manager_iterator_init(&iterator, &fsm->current_session->vehicle_manager);
     while (vehicle_manager_iterator_has_next(&iterator)) {
+        Vehicle* vehicle = iterator.current;
         VehicleStateKind vehicle_state = vehicle_manager_tick_vehicle(
           &fsm->current_session->vehicle_manager, &iterator, &fsm->current_session->parking);
 
         if (vehicle_state == VEHICLE_STATE_EXITED) {
-            session_state->balance += 1.0;
+            session_state->balance += (double)(session_state->time - vehicle->spawn_time);
         } else {
             vehicle_manager_iterator_advance(&iterator);
         }
