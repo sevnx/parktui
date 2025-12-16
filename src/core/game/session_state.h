@@ -4,7 +4,7 @@ typedef struct {
     uint8_t frames_to_open_barrier;
     double satisfaction;
     double balance;
-    int time;
+    uint32_t time;
 } SessionState;
 
 typedef struct {

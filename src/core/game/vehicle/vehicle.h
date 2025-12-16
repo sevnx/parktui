@@ -62,10 +62,11 @@ typedef union VehicleStateData {
     } searching;
     struct {
         ParkingSlot* parking_slot;
+        bool leaving_parking_slot;
     } parked;
     struct {
-        char unused;
-        // TODO: Add move positions
+        EntryExitSlot* moving_to_exit;
+        PositionLine exit_line;
     } leaving;
     struct {
         EntryExitSlot* exit;
@@ -102,6 +103,7 @@ typedef struct {
 int vehicle_model_load(VehicleModel* model, Arena* arena, const char* file_path);
 
 typedef struct Vehicle {
+    uint32_t spawn_time;
     int16_t id;
     PositionLine front;
     CardinalDirection facing;
@@ -128,3 +130,5 @@ VehicleMovementResult vehicle_turn_check(const Vehicle* vehicle, Map* map, TurnD
 void vehicle_turn(Vehicle* vehicle, Map* map, TurnDirection direction);
 
 void vehicle_set_road_occupancy(const Vehicle* vehicle, Arena* arena, Map* map, bool occupied);
+
+bool vehicle_is_in_position_line(const Vehicle* vehicle, PositionLine line, Map* map, Arena* arena);

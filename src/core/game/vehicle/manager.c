@@ -26,7 +26,7 @@ static int16_t get_vehicle_in_exit(Vehicle* vehicle, Parking* parking);
 
 static bool is_position_line_equal(PositionLine line1, PositionLine line2);
 
-static bool is_vehicle_in_parking_spot(Vehicle* vehicle, ParkingSlot* slot);
+static bool is_vehicle_out_of_parking_slot(Vehicle* vehicle, Parking* parking, ParkingSlot* slot);
 
 void vehicle_model_list_load(VehicleModelList* list, Arena* arena, const char* directory) {
     LOG_TRACE("VEHICLE - LOAD MODEL LIST | DIRECTORY %s", directory);
@@ -71,7 +71,7 @@ void vehicle_manager_init(VehicleManager* manager, Arena* arena, SessionState* s
 
 DYNAMIC_ARRAY_DEFINE(uint16_t);
 
-void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking) {
+void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking, uint32_t timestamp) {
     LOG_TRACE("VEHICLE - SPAWN");
 
     Arena* temp_arena = scratch_arena_get();
@@ -133,7 +133,7 @@ void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking) {
     vehicle->speed = 1;
     vehicle->id = vehicle_id;
     vehicle->color = (VehicleColor)random_0_to_n((uint16_t)VEHICLE_COLOR_COUNT - 1);
-
+    vehicle->spawn_time = timestamp;
     vehicle->state.data.entering.entry = entry;
     vehicle->facing = entry->orientation;
     vehicle->front = parking_get_entry_slot_front(entry);
@@ -354,12 +354,6 @@ static void vehicle_tick_move(Vehicle* vehicle, Parking* parking) {
                 vehicle_determine_searched_parking_slot(vehicle, parking);
             }
 
-            // Dumb algorithm :
-            // - If you are next to a parking slot, park
-            // - Otherwise move forward
-            // - Otherwise turn (check if can turn)
-            // For now just random move
-
             if (vehicle->state.data.searching.parking_slot_enter_line_reached) {
                 vehicle_advance(vehicle, &parking->map, MOVEMENT_FORWARD);
             } else if (is_position_line_equal(
@@ -389,10 +383,30 @@ static void vehicle_tick_move(Vehicle* vehicle, Parking* parking) {
             }
             break;
         case VEHICLE_STATE_PARKED:
-            // Decide if we should leave
-            break;
+            if (!vehicle->state.data.parked.leaving_parking_slot) {
+                uint16_t random_leave = random_0_to_n(50);
+                if (random_leave == 0) {
+                    vehicle->state.data.parked.leaving_parking_slot = true;
+                }
+            } else {
+                // Go back then turn when we cannot advance anymore
+                if (vehicle_advance_check(vehicle, &parking->map, MOVEMENT_REVERSE) ==
+                    VEHICLE_MOVEMENT_RESULT_SUCCESS) {
+                    vehicle_advance(vehicle, &parking->map, MOVEMENT_REVERSE);
+                } else if (vehicle_turn_check(vehicle, &parking->map, TURN_LEFT) ==
+                           VEHICLE_MOVEMENT_RESULT_SUCCESS) {
+                    vehicle_turn(vehicle, &parking->map, TURN_LEFT);
+                } else if (vehicle_turn_check(vehicle, &parking->map, TURN_RIGHT) ==
+                           VEHICLE_MOVEMENT_RESULT_SUCCESS) {
+                    vehicle_turn(vehicle, &parking->map, TURN_RIGHT);
+                }
+            }
         case VEHICLE_STATE_LEAVING:
-            // Pathfinding towards the exit
+            if (vehicle->state.data.leaving.moving_to_exit == NULL) {
+                uint16_t random_turn = random_0_to_n(parking->exit_count - 1);
+                vehicle->state.data.leaving.moving_to_exit = &parking->exits[random_turn];
+                vehicle->state.data.leaving.exit_line = parking_get_exit_slot_enter_line(vehicle->state.data.leaving.moving_to_exit);
+            }
             break;
         case VEHICLE_STATE_EXITING:
             // If it cannot advance, we just remove it, probably means that it is out of the parking
@@ -447,7 +461,8 @@ static VehicleStateKind vehicle_manager_tick_vehicle_check_transition(VehicleMan
 
             break;
         case VEHICLE_STATE_PARKED:
-            if (!is_vehicle_in_parking_spot(vehicle, vehicle->state.data.parked.parking_slot)) {
+            if (is_vehicle_out_of_parking_slot(
+                  vehicle, parking, vehicle->state.data.parked.parking_slot)) {
                 vehicle->state.data.parked.parking_slot->slot.occupied_by = SLOT_UNOCCUPIED;
                 vehicle->state.kind = VEHICLE_STATE_LEAVING;
             }
@@ -579,10 +594,15 @@ static bool is_position_line_equal(PositionLine line1, PositionLine line2) {
             line1.end.x == line2.start.x && line1.end.y == line2.start.y);
 }
 
-static bool is_vehicle_in_parking_spot(Vehicle* vehicle, ParkingSlot* slot) {
-    PositionLine front = vehicle->front;
-    PositionLine slot_front = parking_get_parking_slot_front(slot);
-    return is_position_line_equal(front, slot_front);
+static bool is_vehicle_out_of_parking_slot(Vehicle* vehicle, Parking* parking, ParkingSlot* slot) {
+    PositionLine slot_front = parking_get_parking_slot_enter_line(slot);
+
+    Arena* temp_arena = scratch_arena_get();
+    bool is_in_position_line =
+      vehicle_is_in_position_line(vehicle, slot_front, &parking->map, temp_arena);
+    arena_clear(temp_arena);
+
+    return !is_in_position_line;
 }
 
 static int16_t get_vehicle_in_parking_spot(Vehicle* vehicle, Parking* parking) {

@@ -518,6 +518,29 @@ void vehicle_turn(Vehicle* vehicle, Map* map, TurnDirection direction) {
     arena_clear(temp_arena);
 }
 
+bool vehicle_is_in_position_line(const Vehicle* vehicle,
+                                 PositionLine line,
+                                 Map* map,
+                                 Arena* arena) {
+    CellPtrArray line_cells;
+    CellPtrArray vehicle_cells;
+    DYNAMIC_ARRAY_INIT(line_cells);
+    DYNAMIC_ARRAY_INIT(vehicle_cells);
+    collect_cells_from_line(line, map, arena, &line_cells);
+    collect_cells_from_line(vehicle->front, map, arena, &vehicle_cells);
+    for (size_t i = 0; i < DYNAMIC_ARRAY_COUNT(line_cells); i++) {
+        Cell* line_cell = DYNAMIC_ARRAY_GET(line_cells, i);
+        for (size_t j = 0; j < DYNAMIC_ARRAY_COUNT(vehicle_cells); j++) {
+            Cell* vehicle_cell = DYNAMIC_ARRAY_GET(vehicle_cells, j);
+            if (cell_equals(line_cell, vehicle_cell)) {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
 static PositionLine move_line(PositionLine line, int16_t dx, int16_t dy) {
     int32_t x1 = (int32_t)line.start.x + dx;
     int32_t y1 = (int32_t)line.start.y + dy;
