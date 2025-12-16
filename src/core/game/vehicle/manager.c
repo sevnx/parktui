@@ -169,6 +169,160 @@ bool vehicle_manager_iterator_has_next(VehicleManagerIterator* iterator) {
     return iterator->current != NULL;
 }
 
+static void vehicle_determine_searched_parking_slot(Vehicle* vehicle, Parking* parking) {
+    ParkingSlot* parking_slot = NULL;
+    while (parking_slot == NULL) {
+        uint16_t parking_slot_index = random_0_to_n((uint16_t)(parking->parking_slot_count - 1));
+        LOG_DEBUG("VEHICLE %d | SELECTED PARKING SLOT INDEX %d", vehicle->id, parking_slot_index);
+        parking_slot = &parking->parking_slots[parking_slot_index];
+        if (parking_slot->slot.occupied_by != SLOT_UNOCCUPIED) {
+            parking_slot = NULL;
+        }
+    }
+    vehicle->state.data.searching.parking_slot = parking_slot;
+
+    // Determine the line from where the vehicle can enter the parking slot
+    PositionLine line_entered = parking_get_parking_slot_enter_line(parking_slot);
+    Cell* adjacent_road;
+    switch (parking_slot->orientation) {
+        case CARDINAL_DIRECTION_NORTH:
+            adjacent_road = &parking->map.cells[line_entered.start.x + 1][line_entered.start.y];
+            break;
+        case CARDINAL_DIRECTION_SOUTH:
+            adjacent_road = &parking->map.cells[line_entered.start.x - 1][line_entered.start.y];
+            break;
+        case CARDINAL_DIRECTION_EAST:
+            adjacent_road = &parking->map.cells[line_entered.start.x][line_entered.start.y - 1];
+            break;
+        case CARDINAL_DIRECTION_WEST:
+            adjacent_road = &parking->map.cells[line_entered.start.x][line_entered.start.y + 1];
+            break;
+        default:
+            EXIT_WITH_MESSAGE("Invalid orientation");
+            break;
+    }
+    if (adjacent_road->type != ROAD) {
+        EXIT_WITH_MESSAGE("Invalid adjacent road");
+    }
+
+    LOG_DEBUG("PARKING SLOT ORIENTATION %d | ADJACENT ROAD DIRECTION %d",
+              parking_slot->orientation,
+              adjacent_road->data.road.direction);
+    VehicleSize vehicle_size = VEHICLE_SIZE;
+
+    switch (parking_slot->orientation) {
+        case CARDINAL_DIRECTION_NORTH:
+            if (adjacent_road->data.road.direction == WEST) {
+                vehicle->state.data.searching.parking_slot_enter_line.start = (Position){
+                    .x = line_entered.start.x + vehicle_size.horizontal_size.height,
+                    .y = line_entered.start.y,
+                };
+                vehicle->state.data.searching.parking_slot_enter_line.end = (Position){
+                    .x = line_entered.start.x + 1,
+                    .y = line_entered.start.y,
+                };
+                vehicle->state.data.searching.parking_slot_enter_turn_direction = TURN_RIGHT;
+            } else if (adjacent_road->data.road.direction == EAST) {
+                vehicle->state.data.searching.parking_slot_enter_line.start = (Position){
+                    .x = line_entered.start.x + vehicle_size.horizontal_size.height,
+                    .y = line_entered.start.y,
+                };
+                vehicle->state.data.searching.parking_slot_enter_line.end = (Position){
+                    .x = line_entered.start.x + 1,
+                    .y = line_entered.start.y,
+                };
+                vehicle->state.data.searching.parking_slot_enter_turn_direction = TURN_LEFT;
+            } else {
+                EXIT_WITH_MESSAGE("Invalid adjacent road direction %d",
+                                  adjacent_road->data.road.direction);
+            }
+            break;
+        case CARDINAL_DIRECTION_SOUTH:
+            if (adjacent_road->data.road.direction == WEST) {
+                vehicle->state.data.searching.parking_slot_enter_line.start = (Position){
+                    .x = line_entered.end.x - 1,
+                    .y = line_entered.end.y,
+                };
+                vehicle->state.data.searching.parking_slot_enter_line.end = (Position){
+                    .x = line_entered.end.x - vehicle_size.horizontal_size.height,
+                    .y = line_entered.end.y,
+                };
+                vehicle->state.data.searching.parking_slot_enter_turn_direction = TURN_LEFT;
+            } else if (adjacent_road->data.road.direction == EAST) {
+                vehicle->state.data.searching.parking_slot_enter_line.start = (Position){
+                    .x = line_entered.end.x - vehicle_size.horizontal_size.height,
+                    .y = line_entered.end.y,
+                };
+                vehicle->state.data.searching.parking_slot_enter_line.end = (Position){
+                    .x = line_entered.end.x - 1,
+                    .y = line_entered.end.y,
+                };
+                vehicle->state.data.searching.parking_slot_enter_turn_direction = TURN_RIGHT;
+            } else {
+                EXIT_WITH_MESSAGE("Invalid adjacent road direction %d",
+                                  adjacent_road->data.road.direction);
+            }
+            break;
+        case CARDINAL_DIRECTION_EAST:
+            if (adjacent_road->data.road.direction == NORTH) {
+                vehicle->state.data.searching.parking_slot_enter_line.start = (Position){
+                    .x = line_entered.end.x,
+                    .y = line_entered.end.y - vehicle_size.vertical_size.width,
+                };
+                vehicle->state.data.searching.parking_slot_enter_line.end = (Position){
+                    .x = line_entered.end.x,
+                    .y = line_entered.end.y - 1,
+                };
+                vehicle->state.data.searching.parking_slot_enter_turn_direction = TURN_RIGHT;
+            } else if (adjacent_road->data.road.direction == SOUTH) {
+                vehicle->state.data.searching.parking_slot_enter_line.start = (Position){
+                    .x = line_entered.start.x,
+                    .y = line_entered.start.y - vehicle_size.vertical_size.width,
+                };
+                vehicle->state.data.searching.parking_slot_enter_line.end = (Position){
+                    .x = line_entered.start.x,
+                    .y = line_entered.start.y - 1,
+                };
+                vehicle->state.data.searching.parking_slot_enter_turn_direction = TURN_LEFT;
+            } else {
+                EXIT_WITH_MESSAGE("Invalid adjacent road direction %d",
+                                  adjacent_road->data.road.direction);
+            }
+            break;
+        case CARDINAL_DIRECTION_WEST:
+            if (adjacent_road->data.road.direction == NORTH) {
+                vehicle->state.data.searching.parking_slot_enter_line.start = (Position){
+                    .x = line_entered.end.x,
+                    .y = line_entered.end.y + vehicle_size.vertical_size.width,
+                };
+                vehicle->state.data.searching.parking_slot_enter_line.end = (Position){
+                    .x = line_entered.end.x,
+                    .y = line_entered.end.y + 1,
+                };
+                vehicle->state.data.searching.parking_slot_enter_turn_direction = TURN_RIGHT;
+            } else if (adjacent_road->data.road.direction == SOUTH) {
+                vehicle->state.data.searching.parking_slot_enter_line.start = (Position){
+                    .x = line_entered.start.x,
+                    .y = line_entered.start.y + vehicle_size.vertical_size.width,
+                };
+                vehicle->state.data.searching.parking_slot_enter_line.end = (Position){
+                    .x = line_entered.start.x,
+                    .y = line_entered.start.y + 1,
+                };
+                vehicle->state.data.searching.parking_slot_enter_turn_direction = TURN_LEFT;
+            } else {
+                EXIT_WITH_MESSAGE("Invalid adjacent road direction %d",
+                                  adjacent_road->data.road.direction);
+            }
+            break;
+        default:
+            EXIT_WITH_MESSAGE("Invalid orientation");
+            break;
+    }
+
+    vehicle->state.data.searching.parking_slot_enter_line_reached = false;
+}
+
 static void vehicle_tick_move(Vehicle* vehicle, Parking* parking) {
     switch (vehicle->state.kind) {
         case VEHICLE_STATE_ENTERING:;
@@ -196,11 +350,25 @@ static void vehicle_tick_move(Vehicle* vehicle, Parking* parking) {
             }
             break;
         case VEHICLE_STATE_SEARCHING:;
+            if (vehicle->state.data.searching.parking_slot == NULL) {
+                vehicle_determine_searched_parking_slot(vehicle, parking);
+            }
+
             // Dumb algorithm :
             // - If you are next to a parking slot, park
             // - Otherwise move forward
             // - Otherwise turn (check if can turn)
             // For now just random move
+
+            if (vehicle->state.data.searching.parking_slot_enter_line_reached) {
+                vehicle_advance(vehicle, &parking->map, MOVEMENT_FORWARD);
+            } else if (is_position_line_equal(
+                         vehicle->front, vehicle->state.data.searching.parking_slot_enter_line)) {
+                vehicle_turn(vehicle,
+                             &parking->map,
+                             vehicle->state.data.searching.parking_slot_enter_turn_direction);
+                vehicle->state.data.searching.parking_slot_enter_line_reached = true;
+            }
 
             int random_move = random_0_to_n(10) - 1;
             if (random_move < 6) {
@@ -258,6 +426,7 @@ static VehicleStateKind vehicle_manager_tick_vehicle_check_transition(VehicleMan
                 vehicle->state.data.entering.entry->barrier_state = BARRIER_STATE_CLOSED;
                 vehicle->state.data.entering.entry->slot.occupied_by = SLOT_UNOCCUPIED;
                 vehicle->state.kind = VEHICLE_STATE_SEARCHING;
+                vehicle->state.data.searching.parking_slot = NULL;
             }
             break;
         case VEHICLE_STATE_SEARCHING:

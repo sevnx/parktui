@@ -1,4 +1,5 @@
 #include "slot.h"
+#include "core/game/vehicle/vehicle.h"
 #include "core/map/direction.h"
 #include "lib/error/exit.h"
 #include <stdint.h>
@@ -76,6 +77,34 @@ static PositionLine get_slot_front(Slot* slot,
 
 PositionLine parking_get_parking_slot_front(ParkingSlot* slot) {
     return get_slot_front(&slot->slot, slot->indicator_positions, slot->orientation);
+}
+
+PositionLine parking_get_parking_slot_enter_line(ParkingSlot* slot) {
+    PositionLine enter_line = parking_get_parking_slot_front(slot);
+    VehicleSize vehicle_size = VEHICLE_SIZE;
+
+    switch (slot->orientation) {
+        case CARDINAL_DIRECTION_NORTH:
+            enter_line.start.x += vehicle_size.vertical_size.height - 1;
+            enter_line.end.x += vehicle_size.vertical_size.height - 1;
+            break;
+        case CARDINAL_DIRECTION_SOUTH:
+            enter_line.start.x -= vehicle_size.vertical_size.height - 1;
+            enter_line.end.x -= vehicle_size.vertical_size.height - 1;
+            break;
+        case CARDINAL_DIRECTION_EAST:
+            enter_line.start.y -= vehicle_size.horizontal_size.width - 1;
+            enter_line.end.y -= vehicle_size.horizontal_size.width - 1;
+            break;
+        case CARDINAL_DIRECTION_WEST:
+            enter_line.start.y += vehicle_size.horizontal_size.width - 1;
+            enter_line.end.y += vehicle_size.horizontal_size.width - 1;
+            break;
+        default:
+            EXIT_WITH_MESSAGE("Invalid orientation");
+    }
+
+    return enter_line;
 }
 
 PositionLine parking_get_entry_slot_front(EntryExitSlot* slot) {

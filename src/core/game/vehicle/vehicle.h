@@ -55,7 +55,10 @@ typedef union VehicleStateData {
     } entering;
     struct {
         ParkingSlot* parking_slot;
-        // TODO: Add move positions
+        // The line from where the vehicle can enter the parking slot
+        PositionLine parking_slot_enter_line;
+        TurnDirection parking_slot_enter_turn_direction;
+        bool parking_slot_enter_line_reached;
     } searching;
     struct {
         ParkingSlot* parking_slot;
