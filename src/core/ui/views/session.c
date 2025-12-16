@@ -449,11 +449,13 @@ void game_view_refresh_occupancy(SessionView* view) {
         if (vehicle->state.kind == VEHICLE_STATE_SEARCHING) {
             PositionLine line = vehicle->state.data.searching.parking_slot_enter_line;
             UNWRAP_RESULT(wattron(view->middle.content_win.win, COLOR_PAIR(TERM_COLOR_GREEN)));
-            UNWRAP_RESULT(mvwaddnwstr(view->middle.content_win.win, line.start.x, line.start.y, L"█", 1));
+            UNWRAP_RESULT(
+              mvwaddnwstr(view->middle.content_win.win, line.start.x, line.start.y, L"█", 1));
             UNWRAP_RESULT(wattroff(view->middle.content_win.win, COLOR_PAIR(TERM_COLOR_GREEN)));
 
             UNWRAP_RESULT(wattron(view->middle.content_win.win, COLOR_PAIR(TERM_COLOR_CYAN)));
-            UNWRAP_RESULT(mvwaddnwstr(view->middle.content_win.win, line.end.x, line.end.y, L"█", 1));
+            UNWRAP_RESULT(
+              mvwaddnwstr(view->middle.content_win.win, line.end.x, line.end.y, L"█", 1));
             UNWRAP_RESULT(wattroff(view->middle.content_win.win, COLOR_PAIR(TERM_COLOR_CYAN)));
 
             ParkingSlot* parking_slot = vehicle->state.data.searching.parking_slot;
@@ -461,12 +463,14 @@ void game_view_refresh_occupancy(SessionView* view) {
                 UNWRAP_RESULT(wattron(view->middle.content_win.win, COLOR_PAIR(TERM_COLOR_YELLOW)));
                 for (uint16_t x = 0; x < parking_slot->slot.position_count; x++) {
                     Position position = parking_slot->slot.positions[x];
-                    UNWRAP_RESULT(mvwaddnwstr(view->middle.content_win.win, position.x, position.y, L"█", 1));
+                    UNWRAP_RESULT(
+                      mvwaddnwstr(view->middle.content_win.win, position.x, position.y, L"█", 1));
                 }
-                UNWRAP_RESULT(wattroff(view->middle.content_win.win, COLOR_PAIR(TERM_COLOR_YELLOW)));
+                UNWRAP_RESULT(
+                  wattroff(view->middle.content_win.win, COLOR_PAIR(TERM_COLOR_YELLOW)));
             }
         }
-        
+
         vehicle = vehicle->next;
     }
 

@@ -405,7 +405,8 @@ static void vehicle_tick_move(Vehicle* vehicle, Parking* parking) {
             if (vehicle->state.data.leaving.moving_to_exit == NULL) {
                 uint16_t random_turn = random_0_to_n(parking->exit_count - 1);
                 vehicle->state.data.leaving.moving_to_exit = &parking->exits[random_turn];
-                vehicle->state.data.leaving.exit_line = parking_get_exit_slot_enter_line(vehicle->state.data.leaving.moving_to_exit);
+                vehicle->state.data.leaving.exit_line =
+                  parking_get_exit_slot_enter_line(vehicle->state.data.leaving.moving_to_exit);
             }
             break;
         case VEHICLE_STATE_EXITING:
