@@ -19,3 +19,5 @@ typedef enum {
     SOUTH_EAST,
     SOUTH_WEST,
 } Direction;
+
+CardinalDirection opposite_cardinal_direction(CardinalDirection direction);

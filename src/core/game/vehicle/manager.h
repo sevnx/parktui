@@ -36,6 +36,8 @@ typedef struct VehicleManager {
     bool manual_vehicle_control;
     /** Manual vehicle */
     Vehicle* manual_vehicle;
+    /** Reverse manual vehicle control */
+    bool reverse_manual_vehicle_control;
 #endif
 } VehicleManager;
 
@@ -65,9 +67,9 @@ void vehicle_manager_toggle_manual_vehicle_control(VehicleManager* manager);
 
 void vehicle_manager_manual_next(VehicleManager* manager);
 
-void vehicle_manager_manual_advance(VehicleManager* manager, Map* map, MovementDirection direction);
+void vehicle_manager_manual_move(VehicleManager* manager, Map* map, Move move);
 
-void vehicle_manager_manual_turn(VehicleManager* manager, Map* map, TurnDirection direction);
+void vehicle_manager_toggle_reverse(VehicleManager* manager);
 #endif
 
 void vehicle_manager_cleanup(VehicleManager* manager);

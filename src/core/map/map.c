@@ -209,12 +209,12 @@ void map_reset_occupancy(Map* map) {
     }
 }
 
-bool map_is_position_valid(Map* map, Position position) {
+bool map_is_position_valid(const Map* map, Position position) {
     return position.x >= 0 && position.y >= 0 && position.y < map->size.width &&
            position.x < map->size.height;
 }
 
-bool map_is_position_line_valid(Map* map, PositionLine position_line) {
+bool map_is_position_line_valid(const Map* map, PositionLine position_line) {
     return map_is_position_valid(map, position_line.start) &&
            map_is_position_valid(map, position_line.end);
 }

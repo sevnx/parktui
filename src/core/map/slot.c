@@ -113,20 +113,20 @@ PositionLine parking_get_exit_slot_enter_line(EntryExitSlot* slot) {
 
     switch (slot->orientation) {
         case CARDINAL_DIRECTION_NORTH:
-            enter_line.start.x += vehicle_size.vertical_size.height - 1;
-            enter_line.end.x += vehicle_size.vertical_size.height - 1;
+            enter_line.start.x += vehicle_size.vertical_size.height;
+            enter_line.end.x += vehicle_size.vertical_size.height;
             break;
         case CARDINAL_DIRECTION_SOUTH:
-            enter_line.start.x -= vehicle_size.vertical_size.height - 1;
-            enter_line.end.x -= vehicle_size.vertical_size.height - 1;
+            enter_line.start.x -= vehicle_size.vertical_size.height;
+            enter_line.end.x -= vehicle_size.vertical_size.height;
             break;
         case CARDINAL_DIRECTION_EAST:
-            enter_line.start.y -= vehicle_size.horizontal_size.width - 1;
-            enter_line.end.y -= vehicle_size.horizontal_size.width - 1;
+            enter_line.start.y -= vehicle_size.horizontal_size.width;
+            enter_line.end.y -= vehicle_size.horizontal_size.width;
             break;
         case CARDINAL_DIRECTION_WEST:
-            enter_line.start.y += vehicle_size.horizontal_size.width - 1;
-            enter_line.end.y += vehicle_size.horizontal_size.width - 1;
+            enter_line.start.y += vehicle_size.horizontal_size.width;
+            enter_line.end.y += vehicle_size.horizontal_size.width;
             break;
         default:
             EXIT_WITH_MESSAGE("Invalid orientation");

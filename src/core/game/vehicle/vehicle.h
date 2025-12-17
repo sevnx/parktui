@@ -4,11 +4,14 @@
 #include "core/map/map.h"
 #include "core/map/slot.h"
 #include "lib/alloc/arena.h"
+#include "lib/collection/dynamic_array.h"
 #include "lib/coords/position.h"
 #include "lib/coords/size.h"
 #include "lib/ui/terminal.h"
 #include <stdbool.h>
 #include <wchar.h>
+
+DYNAMIC_ARRAY_DEFINE(PositionLine);
 
 typedef enum {
     VEHICLE_COLOR_RED = TERM_COLOR_RED,
@@ -36,17 +39,46 @@ typedef enum {
     VEHICLE_MOVEMENT_RESULT_BLOCKED,
     VEHICLE_MOVEMENT_RESULT_INVALID_POSITION,
     VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE,
+} VehicleMovementResultKind;
+
+typedef union VehicleMovementResultData {
+    struct {
+        PositionLine new_front;
+        CardinalDirection new_facing;
+    } success;
+    struct {
+        int16_t blocked_by;
+    } blocked;
+    struct {
+        char unused;
+    } invalid_position;
+    struct {
+        char unused;
+    } cannot_move;
+} VehicleMovementResultData;
+
+typedef struct VehicleMovementResult {
+    VehicleMovementResultKind kind;
+    VehicleMovementResultData data;
 } VehicleMovementResult;
 
 typedef enum {
-    TURN_LEFT,
-    TURN_RIGHT,
-} TurnDirection;
+    STEER_LEFT,
+    STEER_RIGHT,
+    STEER_STRAIGHT,
+} SteeringDirection;
+
+#define STEER_DIRECTION_COUNT 3
 
 typedef enum {
-    MOVEMENT_FORWARD,
-    MOVEMENT_REVERSE,
-} MovementDirection;
+    DRIVE_FORWARD,
+    DRIVE_REVERSE,
+} DriveDirection;
+
+typedef struct {
+    DriveDirection drive_dir;
+    SteeringDirection steer_dir;
+} Move;
 
 typedef union VehicleStateData {
     struct {
@@ -57,8 +89,14 @@ typedef union VehicleStateData {
         ParkingSlot* parking_slot;
         // The line from where the vehicle can enter the parking slot
         PositionLine parking_slot_enter_line;
-        TurnDirection parking_slot_enter_turn_direction;
+        SteeringDirection parking_slot_enter_steer_direction;
+
+        // Has the vehicle reached the line from where it can enter the parking slot
         bool parking_slot_enter_line_reached;
+        // Has the vehicle reached the same line from where it can enter the parking slot
+        bool parking_slot_enter_line_same_line;
+        // List of position lines that we made decisions
+        PositionLineArray random_turned_lines;
     } searching;
     struct {
         ParkingSlot* parking_slot;
@@ -67,6 +105,8 @@ typedef union VehicleStateData {
     struct {
         EntryExitSlot* moving_to_exit;
         PositionLine exit_line;
+        bool exit_line_same_line;
+        PositionLineArray random_turned_lines;
     } leaving;
     struct {
         EntryExitSlot* exit;
@@ -111,7 +151,6 @@ typedef struct Vehicle {
     VehicleModel* model;
     VehicleColor color;
     VehicleState state;
-    MovementDirection movement_dir;
     struct Vehicle* next;
 } Vehicle;
 
@@ -119,15 +158,9 @@ Size vehicle_get_size(const CardinalDirection facing);
 
 PositionLine vehicle_get_rear_line(CardinalDirection facing, PositionLine front);
 
-VehicleMovementResult vehicle_advance_check(const Vehicle* vehicle,
-                                            Map* map,
-                                            MovementDirection movement_dir);
+VehicleMovementResult vehicle_check_move(const Vehicle* vehicle, const Map* map, Move move);
 
-void vehicle_advance(Vehicle* vehicle, Map* map, MovementDirection movement_dir);
-
-VehicleMovementResult vehicle_turn_check(const Vehicle* vehicle, Map* map, TurnDirection direction);
-
-void vehicle_turn(Vehicle* vehicle, Map* map, TurnDirection direction);
+void vehicle_move(Vehicle* vehicle, Map* map, Move move);
 
 void vehicle_set_road_occupancy(const Vehicle* vehicle, Arena* arena, Map* map, bool occupied);
 

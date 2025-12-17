@@ -14,29 +14,49 @@
 
 #define LINE_BUFFER_SIZE 32
 
+const VehicleSize VEHICLE_SIZE = { .horizontal_size = { .width = 5, .height = 3 },
+                                   .vertical_size = { .width = 4, .height = 4 } };
+
 typedef Cell* CellPtr;
 DYNAMIC_ARRAY_DEFINE(CellPtr);
 
 static PositionLine move_line(PositionLine line, int16_t dx, int16_t dy);
 static void dir_to_delta(CardinalDirection dir, int16_t* dx, int16_t* dy);
+static bool are_cells_in_position_line_same(PositionLine line, const Map* map, Arena* arena);
+
 static void collect_cells(const CardinalDirection facing,
                           const PositionLine* front,
                           const PositionLine* rear,
-                          Map* map,
+                          const Map* map,
                           Arena* arena,
                           CellPtrArray* cells);
-static void collect_cells_from_line(PositionLine line, Map* map, Arena* arena, CellPtrArray* cells);
-static VehicleMovementResult move_check(int16_t vehicle_id,
-                                        PositionLine old_front,
-                                        PositionLine new_front,
-                                        CardinalDirection facing,
-                                        Map* map,
-                                        Arena* arena);
-static inline TurnDirection opposite_turn_direction(TurnDirection direction);
-static inline CardinalDirection opposite_cardinal_direction(CardinalDirection direction);
+static void collect_cells_from_line(PositionLine line,
+                                    const Map* map,
+                                    Arena* arena,
+                                    CellPtrArray* cells);
 
-const VehicleSize VEHICLE_SIZE = { .horizontal_size = { .width = 5, .height = 3 },
-                                   .vertical_size = { .width = 4, .height = 4 } };
+static VehicleMovementResult check_move_internal(int16_t vehicle_id,
+                                                 PositionLine old_front,
+                                                 PositionLine new_front,
+                                                 CardinalDirection facing,
+                                                 const Map* map,
+                                                 Arena* arena);
+
+VehicleMovementResult vehicle_advance_check(const Vehicle* vehicle,
+                                            const Map* map,
+                                            DriveDirection drive_dir);
+
+void vehicle_advance(Vehicle* vehicle, Map* map, DriveDirection drive_dir);
+
+VehicleMovementResult vehicle_turn_check(const Vehicle* vehicle,
+                                         const Map* map,
+                                         DriveDirection drive_dir,
+                                         SteeringDirection steer_dir);
+
+void vehicle_turn(Vehicle* vehicle,
+                  Map* map,
+                  DriveDirection drive_dir,
+                  SteeringDirection steer_dir);
 
 int vehicle_model_load(VehicleModel* model, Arena* arena, const char* file_path) {
     FILE* file = fopen(file_path, "r");
@@ -161,90 +181,6 @@ void vehicle_set_road_occupancy(const Vehicle* vehicle, Arena* arena, Map* map, 
     }
 }
 
-static bool are_cells_in_position_line_same(PositionLine line, Map* map, Arena* arena) {
-    CellPtrArray cells;
-    DYNAMIC_ARRAY_INIT(cells);
-    collect_cells_from_line(line, map, arena, &cells);
-    assert(DYNAMIC_ARRAY_COUNT(cells) > 0);
-    if (DYNAMIC_ARRAY_COUNT(cells) == 0) {
-        return false;
-    }
-    for (size_t i = 1; i < DYNAMIC_ARRAY_COUNT(cells); i++) {
-        if (!cell_equals(DYNAMIC_ARRAY_GET(cells, i), DYNAMIC_ARRAY_GET(cells, 0))) {
-            return false;
-        }
-    }
-    return true;
-}
-
-static VehicleMovementResult move_check(int16_t vehicle_id,
-                                        PositionLine old_front,
-                                        PositionLine new_front,
-                                        CardinalDirection facing,
-                                        Map* map,
-                                        Arena* arena) {
-    assert(arena != NULL);
-    assert(map != NULL);
-
-    LOG_DEBUG("VEHICLE - MOVE CHECK (X %d, Y %d) <-> (X %d, Y %d)",
-              old_front.start.x,
-              old_front.start.y,
-              old_front.end.x,
-              old_front.end.y);
-
-    if (!map_is_position_line_valid(map, new_front)) {
-        LOG_DEBUG("VEHICLE - MOVE CHECK | INVALID POSITION");
-        return VEHICLE_MOVEMENT_RESULT_INVALID_POSITION;
-    }
-
-    if (!are_cells_in_position_line_same(new_front, map, arena)) {
-        LOG_DEBUG("VEHICLE - MOVE CHECK | NEW FRONT CELLS HAVE DIFFERENT TYPES");
-        return VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE;
-    }
-
-    PositionLine rear = vehicle_get_rear_line(facing, new_front);
-    if (!are_cells_in_position_line_same(rear, map, arena)) {
-        LOG_DEBUG("VEHICLE - MOVE CHECK | REAR CELLS HAVE DIFFERENT TYPES");
-        return VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE;
-    }
-
-    Cell* from_cell = &map->cells[old_front.start.x][old_front.start.y];
-    Cell* to_cell = &map->cells[new_front.start.x][new_front.start.y];
-
-    if (!cell_type_can_move_from_to(from_cell->type, to_cell->type)) {
-        LOG_DEBUG("VEHICLE - MOVE CHECK | CANNOT MOVE FROM OLD CELL TO NEW CELL");
-        return VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE;
-    }
-
-    if (to_cell->type == ROAD) {
-        if (from_cell->type == ROAD) {
-            if (!can_move_between_roads(from_cell->data.road.direction,
-                                        to_cell->data.road.direction)) {
-                LOG_DEBUG("VEHICLE - MOVE CHECK | CANNOT MOVE BETWEEN ROADS");
-                return VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE;
-            }
-        }
-
-        if (!can_move_from_cardinal_to_direction(facing, to_cell->data.road.direction)) {
-            LOG_DEBUG("VEHICLE - MOVE CHECK | INVALID ROAD DIRECTION");
-            return VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE;
-        }
-    }
-
-    CellPtrArray cells;
-    DYNAMIC_ARRAY_INIT(cells);
-    collect_cells(facing, &new_front, &rear, map, arena, &cells);
-    for (size_t i = 0; i < DYNAMIC_ARRAY_COUNT(cells); i++) {
-        Cell* cell = DYNAMIC_ARRAY_GET(cells, i);
-        if (!cell_can_move_into(cell, vehicle_id)) {
-            LOG_DEBUG("VEHICLE - MOVE CHECK | CELL OCCUPIED");
-            return VEHICLE_MOVEMENT_RESULT_BLOCKED;
-        }
-    }
-
-    return VEHICLE_MOVEMENT_RESULT_SUCCESS;
-}
-
 PositionLine vehicle_get_rear_line(CardinalDirection facing, PositionLine front) {
     Size vehicle_size = vehicle_get_size(facing);
     PositionLine rear = front;
@@ -274,12 +210,110 @@ PositionLine vehicle_get_rear_line(CardinalDirection facing, PositionLine front)
     return rear;
 }
 
+VehicleMovementResult vehicle_check_move(const Vehicle* vehicle, const Map* map, Move move) {
+    switch (move.steer_dir) {
+        case STEER_RIGHT:
+            return vehicle_turn_check(vehicle, map, move.drive_dir, STEER_RIGHT);
+        case STEER_LEFT:
+            return vehicle_turn_check(vehicle, map, move.drive_dir, STEER_LEFT);
+        case STEER_STRAIGHT:
+            return vehicle_advance_check(vehicle, map, move.drive_dir);
+    }
+}
+
+void vehicle_move(Vehicle* vehicle, Map* map, Move move) {
+    switch (move.steer_dir) {
+        case STEER_RIGHT:
+            assert(vehicle_turn_check(vehicle, map, move.drive_dir, STEER_RIGHT).kind ==
+                   VEHICLE_MOVEMENT_RESULT_SUCCESS);
+            vehicle_turn(vehicle, map, move.drive_dir, STEER_RIGHT);
+            break;
+        case STEER_LEFT:
+            assert(vehicle_turn_check(vehicle, map, move.drive_dir, STEER_LEFT).kind ==
+                   VEHICLE_MOVEMENT_RESULT_SUCCESS);
+            vehicle_turn(vehicle, map, move.drive_dir, STEER_LEFT);
+            break;
+        case STEER_STRAIGHT:
+            assert(vehicle_advance_check(vehicle, map, move.drive_dir).kind ==
+                   VEHICLE_MOVEMENT_RESULT_SUCCESS);
+            vehicle_advance(vehicle, map, move.drive_dir);
+            break;
+    }
+}
+
+static VehicleMovementResult check_move_internal(int16_t vehicle_id,
+                                                 PositionLine old_front,
+                                                 PositionLine new_front,
+                                                 CardinalDirection facing,
+                                                 const Map* map,
+                                                 Arena* arena) {
+    assert(arena != NULL);
+    assert(map != NULL);
+
+    if (!map_is_position_line_valid(map, new_front)) {
+        LOG_WARN("VEHICLE - MOVE CHECK | INVALID POSITION");
+        return (VehicleMovementResult){ .kind = VEHICLE_MOVEMENT_RESULT_INVALID_POSITION };
+    }
+
+    if (!are_cells_in_position_line_same(new_front, map, arena)) {
+        LOG_WARN("VEHICLE - MOVE CHECK | NEW FRONT CELLS HAVE DIFFERENT TYPES");
+        return (VehicleMovementResult){ .kind = VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE };
+    }
+
+    PositionLine rear = vehicle_get_rear_line(facing, new_front);
+    if (!are_cells_in_position_line_same(rear, map, arena)) {
+        LOG_WARN("VEHICLE - MOVE CHECK | REAR CELLS HAVE DIFFERENT TYPES");
+        return (VehicleMovementResult){ .kind = VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE };
+    }
+
+    Cell* from_cell = &map->cells[old_front.start.x][old_front.start.y];
+    Cell* to_cell = &map->cells[new_front.start.x][new_front.start.y];
+
+    if (!cell_type_can_move_from_to(from_cell->type, to_cell->type)) {
+        LOG_WARN("VEHICLE - MOVE CHECK | CANNOT MOVE FROM OLD CELL TO NEW CELL");
+        return (VehicleMovementResult){ .kind = VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE };
+    }
+
+    if (to_cell->type == ROAD) {
+        if (from_cell->type == ROAD) {
+            if (!can_move_between_roads(from_cell->data.road.direction,
+                                        to_cell->data.road.direction)) {
+                LOG_WARN("VEHICLE - MOVE CHECK | INVALID ROAD DIRECTION");
+                return (VehicleMovementResult){ .kind = VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE };
+            }
+        }
+
+        if (!can_move_from_cardinal_to_direction(facing, to_cell->data.road.direction)) {
+            LOG_WARN("VEHICLE - MOVE CHECK | INVALID ROAD DIRECTION");
+            return (VehicleMovementResult){ .kind = VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE };
+        }
+    }
+
+    CellPtrArray cells;
+    DYNAMIC_ARRAY_INIT(cells);
+    collect_cells(facing, &new_front, &rear, map, arena, &cells);
+    for (size_t i = 0; i < DYNAMIC_ARRAY_COUNT(cells); i++) {
+        Cell* cell = DYNAMIC_ARRAY_GET(cells, i);
+        if (!cell_can_move_into(cell, vehicle_id)) {
+            LOG_WARN("VEHICLE - MOVE CHECK | CELL OCCUPIED");
+            return (VehicleMovementResult){
+                .kind = VEHICLE_MOVEMENT_RESULT_BLOCKED,
+                .data = { .blocked = { .blocked_by = cell->data.road.occupied_by } }
+            };
+        }
+    }
+
+    return (VehicleMovementResult){ .kind = VEHICLE_MOVEMENT_RESULT_SUCCESS,
+                                    .data = { .success = { .new_front = new_front,
+                                                           .new_facing = facing } } };
+}
+
 VehicleMovementResult vehicle_advance_check(const Vehicle* vehicle,
-                                            Map* map,
-                                            MovementDirection movement_dir) {
+                                            const Map* map,
+                                            DriveDirection drive_dir) {
     PositionLine reference_line;
     CardinalDirection effective_facing;
-    if (movement_dir == MOVEMENT_REVERSE) {
+    if (drive_dir == DRIVE_REVERSE) {
         reference_line = vehicle_get_rear_line(vehicle->facing, vehicle->front);
         effective_facing = opposite_cardinal_direction(vehicle->facing);
     } else {
@@ -290,36 +324,24 @@ VehicleMovementResult vehicle_advance_check(const Vehicle* vehicle,
     int16_t dx, dy;
     dir_to_delta(effective_facing, &dx, &dy);
 
-    LOG_DEBUG("VEHICLE - FROM (X %d, Y %d) <-> (X %d, Y %d)",
-              reference_line.start.x,
-              reference_line.start.y,
-              reference_line.end.x,
-              reference_line.end.y);
-
     PositionLine new_reference = move_line(reference_line, dx, dy);
-
-    LOG_DEBUG("VEHICLE - TO (X %d, Y %d) <-> (X %d, Y %d)",
-              new_reference.start.x,
-              new_reference.start.y,
-              new_reference.end.x,
-              new_reference.end.y);
 
     Arena* temp_arena = scratch_arena_get();
 
-    VehicleMovementResult result =
-      move_check(vehicle->id, reference_line, new_reference, effective_facing, map, temp_arena);
+    VehicleMovementResult result = check_move_internal(
+      vehicle->id, reference_line, new_reference, effective_facing, map, temp_arena);
 
     arena_clear(temp_arena);
 
     return result;
 }
 
-void vehicle_advance(Vehicle* vehicle, Map* map, MovementDirection movement_dir) {
-    assert(vehicle_advance_check(vehicle, map, movement_dir) == VEHICLE_MOVEMENT_RESULT_SUCCESS);
+void vehicle_advance(Vehicle* vehicle, Map* map, DriveDirection drive_dir) {
+    assert(vehicle_advance_check(vehicle, map, drive_dir).kind == VEHICLE_MOVEMENT_RESULT_SUCCESS);
 
     int16_t dx, dy;
     PositionLine old_rear;
-    if (movement_dir == MOVEMENT_REVERSE) {
+    if (drive_dir == DRIVE_REVERSE) {
         dir_to_delta(opposite_cardinal_direction(vehicle->facing), &dx, &dy);
         old_rear = vehicle->front;
     } else {
@@ -328,7 +350,6 @@ void vehicle_advance(Vehicle* vehicle, Map* map, MovementDirection movement_dir)
     }
 
     vehicle->front = move_line(vehicle->front, dx, dy);
-    vehicle->movement_dir = movement_dir;
 
     Arena* temp_arena = scratch_arena_get();
 
@@ -346,7 +367,7 @@ void vehicle_advance(Vehicle* vehicle, Map* map, MovementDirection movement_dir)
     // Add occupancy to new line
     CellPtrArray new_line_cells;
     DYNAMIC_ARRAY_INIT(new_line_cells);
-    if (movement_dir == MOVEMENT_REVERSE) {
+    if (drive_dir == DRIVE_REVERSE) {
         collect_cells_from_line(
           vehicle_get_rear_line(vehicle->facing, vehicle->front), map, temp_arena, &new_line_cells);
     } else {
@@ -364,7 +385,7 @@ void vehicle_advance(Vehicle* vehicle, Map* map, MovementDirection movement_dir)
 
 void vehicle_turn_position(const PositionLine* vehicle_front,
                            const CardinalDirection* vehicle_facing,
-                           TurnDirection direction,
+                           SteeringDirection direction,
                            PositionLine* new_front,
                            CardinalDirection* new_facing) {
     *new_front = *vehicle_front;
@@ -374,76 +395,84 @@ void vehicle_turn_position(const PositionLine* vehicle_front,
         case CARDINAL_DIRECTION_NORTH:
             new_vehicle_size = VEHICLE_SIZE.horizontal_size;
             switch (direction) {
-                case TURN_RIGHT:
+                case STEER_RIGHT:
                     new_front->end.y++;
                     new_front->start.y = new_front->end.y;
                     new_front->end.x = new_front->start.x + new_vehicle_size.height - 1;
                     // Start x doesn't change
                     *new_facing = CARDINAL_DIRECTION_EAST;
                     break;
-                case TURN_LEFT:
+                case STEER_LEFT:
                     new_front->start.y--;
                     new_front->end.y = new_front->start.y;
                     new_front->start.x = new_front->end.x + new_vehicle_size.height - 1;
                     // End y doesn't change
                     *new_facing = CARDINAL_DIRECTION_WEST;
                     break;
+                case STEER_STRAIGHT:
+                    break;
             }
             break;
         case CARDINAL_DIRECTION_SOUTH:
             new_vehicle_size = VEHICLE_SIZE.horizontal_size;
             switch (direction) {
-                case TURN_RIGHT:
+                case STEER_RIGHT:
                     new_front->end.y--;
                     new_front->start.y = new_front->end.y;
                     new_front->end.x = new_front->end.x - new_vehicle_size.height + 1;
                     // Start x doesn't change
                     *new_facing = CARDINAL_DIRECTION_WEST;
                     break;
-                case TURN_LEFT:
+                case STEER_LEFT:
                     new_front->start.y++;
                     new_front->end.y = new_front->start.y;
                     new_front->start.x = new_front->start.x - new_vehicle_size.height + 1;
                     // End x doesn't change
                     *new_facing = CARDINAL_DIRECTION_EAST;
                     break;
+                case STEER_STRAIGHT:
+                    break;
             }
             break;
         case CARDINAL_DIRECTION_EAST:
             new_vehicle_size = VEHICLE_SIZE.vertical_size;
             switch (direction) {
-                case TURN_RIGHT:
+                case STEER_RIGHT:
                     new_front->end.x++;
                     new_front->start.x = new_front->end.x;
                     new_front->end.y = new_front->start.y - new_vehicle_size.width + 1;
                     // Start y doesn't change
                     *new_facing = CARDINAL_DIRECTION_SOUTH;
                     break;
-                case TURN_LEFT:
+                case STEER_LEFT:
                     new_front->start.x--;
                     new_front->end.x = new_front->start.x;
                     new_front->start.y = new_front->end.y - new_vehicle_size.width + 1;
                     // End y doesn't change
                     *new_facing = CARDINAL_DIRECTION_NORTH;
                     break;
+                case STEER_STRAIGHT:
+                    break;
             }
             break;
         case CARDINAL_DIRECTION_WEST:
             new_vehicle_size = VEHICLE_SIZE.vertical_size;
             switch (direction) {
-                case TURN_RIGHT:
+                case STEER_RIGHT:
                     new_front->end.x--;
                     new_front->start.x = new_front->end.x;
                     new_front->end.y = new_front->start.y + new_vehicle_size.width - 1;
                     // Start y doesn't change
                     *new_facing = CARDINAL_DIRECTION_NORTH;
                     break;
-                case TURN_LEFT:
+                case STEER_LEFT:
                     new_front->start.x++;
                     new_front->end.x = new_front->start.x;
                     new_front->start.y = new_front->end.y + new_vehicle_size.width - 1;
                     // End y doesn't change
                     *new_facing = CARDINAL_DIRECTION_SOUTH;
+                    break;
+                case STEER_STRAIGHT:
                     break;
             }
             break;
@@ -454,37 +483,56 @@ void vehicle_turn_position(const PositionLine* vehicle_front,
 
 static void apply_reverse_turn(PositionLine* front,
                                CardinalDirection* facing,
-                               TurnDirection direction) {
+                               SteeringDirection direction) {
     // When reversing, we need to turn 3 times to get back to the original position
-    const int REVERSE_TURN_COUNT = 3;
-    for (int i = 0; i < REVERSE_TURN_COUNT; i++) {
-        vehicle_turn_position(front, facing, opposite_turn_direction(direction), front, facing);
+    const int REVERSE_STEER_COUNT = 3;
+
+    SteeringDirection opposite_direction;
+    switch (direction) {
+        case STEER_RIGHT:
+            opposite_direction = STEER_LEFT;
+            break;
+        case STEER_LEFT:
+            opposite_direction = STEER_RIGHT;
+            break;
+        case STEER_STRAIGHT:
+            opposite_direction = STEER_STRAIGHT;
+            break;
+    }
+
+    for (int i = 0; i < REVERSE_STEER_COUNT; i++) {
+        vehicle_turn_position(front, facing, opposite_direction, front, facing);
     }
 }
 
 VehicleMovementResult vehicle_turn_check(const Vehicle* vehicle,
-                                         Map* map,
-                                         TurnDirection direction) {
+                                         const Map* map,
+                                         DriveDirection drive_dir,
+                                         SteeringDirection steer_dir) {
     PositionLine new_front = vehicle->front;
     CardinalDirection new_facing = vehicle->facing;
 
-    if (vehicle->movement_dir == MOVEMENT_REVERSE) {
-        apply_reverse_turn(&new_front, &new_facing, direction);
+    if (drive_dir == DRIVE_REVERSE) {
+        apply_reverse_turn(&new_front, &new_facing, steer_dir);
     } else {
         vehicle_turn_position(
-          &vehicle->front, &vehicle->facing, direction, &new_front, &new_facing);
+          &vehicle->front, &vehicle->facing, steer_dir, &new_front, &new_facing);
     }
 
     Arena* temp_arena = scratch_arena_get();
     VehicleMovementResult result =
-      move_check(vehicle->id, vehicle->front, new_front, new_facing, map, temp_arena);
+      check_move_internal(vehicle->id, vehicle->front, new_front, new_facing, map, temp_arena);
     arena_clear(temp_arena);
 
     return result;
 }
 
-void vehicle_turn(Vehicle* vehicle, Map* map, TurnDirection direction) {
-    assert(vehicle_turn_check(vehicle, map, direction) == VEHICLE_MOVEMENT_RESULT_SUCCESS);
+void vehicle_turn(Vehicle* vehicle,
+                  Map* map,
+                  DriveDirection drive_dir,
+                  SteeringDirection steer_dir) {
+    assert(vehicle_turn_check(vehicle, map, drive_dir, steer_dir).kind ==
+           VEHICLE_MOVEMENT_RESULT_SUCCESS);
 
     LOG_DEBUG("VEHICLE - TURNING | FROM - (X %d, Y %d) <-> (X %d, Y %d)",
               vehicle->front.start.x,
@@ -498,11 +546,11 @@ void vehicle_turn(Vehicle* vehicle, Map* map, TurnDirection direction) {
     PositionLine new_front = vehicle->front;
     CardinalDirection new_facing = vehicle->facing;
 
-    if (vehicle->movement_dir == MOVEMENT_REVERSE) {
-        apply_reverse_turn(&new_front, &new_facing, direction);
+    if (drive_dir == DRIVE_REVERSE) {
+        apply_reverse_turn(&new_front, &new_facing, steer_dir);
     } else {
         vehicle_turn_position(
-          &vehicle->front, &vehicle->facing, direction, &new_front, &new_facing);
+          &vehicle->front, &vehicle->facing, steer_dir, &new_front, &new_facing);
     }
 
     vehicle->front = new_front;
@@ -578,7 +626,7 @@ static void dir_to_delta(CardinalDirection dir, int16_t* dx, int16_t* dy) {
 static void collect_cells(const CardinalDirection facing,
                           const PositionLine* front,
                           const PositionLine* rear,
-                          Map* map,
+                          const Map* map,
                           Arena* arena,
                           CellPtrArray* cells) {
     assert(front != NULL);
@@ -626,7 +674,7 @@ static void collect_cells(const CardinalDirection facing,
 }
 
 static void collect_cells_from_line(PositionLine line,
-                                    Map* map,
+                                    const Map* map,
                                     Arena* arena,
                                     CellPtrArray* cells) {
     uint16_t min_x = MIN(line.start.x, line.end.x);
@@ -644,22 +692,18 @@ static void collect_cells_from_line(PositionLine line,
     }
 }
 
-static inline TurnDirection opposite_turn_direction(TurnDirection direction) {
-    return (direction == TURN_LEFT) ? TURN_RIGHT : TURN_LEFT;
-}
-
-static inline CardinalDirection opposite_cardinal_direction(CardinalDirection direction) {
-    switch (direction) {
-        case CARDINAL_DIRECTION_NORTH:
-            return CARDINAL_DIRECTION_SOUTH;
-        case CARDINAL_DIRECTION_SOUTH:
-            return CARDINAL_DIRECTION_NORTH;
-        case CARDINAL_DIRECTION_EAST:
-            return CARDINAL_DIRECTION_WEST;
-        case CARDINAL_DIRECTION_WEST:
-            return CARDINAL_DIRECTION_EAST;
-        default:
-            assert(false);
-            return CARDINAL_DIRECTION_NORTH;
+static bool are_cells_in_position_line_same(PositionLine line, const Map* map, Arena* arena) {
+    CellPtrArray cells;
+    DYNAMIC_ARRAY_INIT(cells);
+    collect_cells_from_line(line, map, arena, &cells);
+    assert(DYNAMIC_ARRAY_COUNT(cells) > 0);
+    if (DYNAMIC_ARRAY_COUNT(cells) == 0) {
+        return false;
     }
+    for (size_t i = 1; i < DYNAMIC_ARRAY_COUNT(cells); i++) {
+        if (!cell_equals(DYNAMIC_ARRAY_GET(cells, i), DYNAMIC_ARRAY_GET(cells, 0))) {
+            return false;
+        }
+    }
+    return true;
 }

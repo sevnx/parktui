@@ -38,6 +38,18 @@
 
 #define DYNAMIC_ARRAY_GET(array, index) ((array).items[index])
 
+#define DYNAMIC_ARRAY_CONTAINS(array, item, comparator)                                            \
+    ({                                                                                             \
+        bool found = false;                                                                        \
+        for (size_t _i = 0; _i < (array).size; _i++) {                                             \
+            if ((comparator)((array).items[_i], (item))) {                                         \
+                found = true;                                                                      \
+                break;                                                                             \
+            }                                                                                      \
+        }                                                                                          \
+        found;                                                                                     \
+    })
+
 #define DYNAMIC_ARRAY_COUNT(array) ((array).size)
 
 /* Reset size to 0, memory stays allocated in arena */
