@@ -13,21 +13,23 @@ typedef enum {
     FSM_LOOP_CONTINUE,
 } FSMLoopStatus;
 
+typedef struct FSM FSM;
+
 /** Represents a state in the FSM */
 typedef struct {
     /** Data specific to the state */
     void* state_data;
     /** Called when the state is entered */
-    void (*on_enter)(void* fsm);
+    void (*on_enter)(FSM* fsm);
     /** Called when the state is exited */
-    void (*on_exit)(void* fsm);
+    void (*on_exit)(FSM* fsm);
     /** Called every frame */
-    void (*on_frame)(void* fsm, Action* action);
+    void (*on_frame)(FSM* fsm, Action* action);
     /** Called when an input event is received */
-    void (*on_input)(void* fsm, Action* action, int ch);
+    void (*on_input)(FSM* fsm, Action* action, int ch);
 } State;
 
-typedef struct {
+struct FSM {
     // --- GAME ELEMENTS --- //
     GameArenas* arenas;
     UIHandler* ui;
@@ -41,7 +43,7 @@ typedef struct {
     DialogContext dialog_context;
     SessionConfig session_config;
     Session* current_session;
-} FSM;
+};
 
 /** Initializes the FSM */
 void fsm_init(FSM* fsm, GameArenas* arenas, UIHandler* ui_handler, StateKind initial_state);

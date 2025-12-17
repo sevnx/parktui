@@ -6,7 +6,7 @@
 #include "core/ui/views/welcome.h"
 #include <stdlib.h>
 
-void fsm_state_configuring_on_enter(void* fsm) {
+void fsm_state_configuring_on_enter(FSM* fsm) {
     FSM* fsm_ptr = (FSM*)fsm;
 
     if (fsm_ptr->current_session != NULL) {
@@ -34,21 +34,20 @@ void fsm_state_configuring_on_enter(void* fsm) {
     ui_set_base(fsm_ptr->ui, welcome_view, SCREEN_WELCOME, fsm_ptr->ui->term_size);
 }
 
-void fsm_state_configuring_on_exit(void* fsm) {
-    FSM* fsm_ptr = (FSM*)fsm;
-    ConfiguringState* configuring_state = fsm_ptr->states[STATE_CONFIGURING].state_data;
+void fsm_state_configuring_on_exit(FSM* fsm) {
+    ConfiguringState* configuring_state = fsm->states[STATE_CONFIGURING].state_data;
 
-    session_config_init_from_level(&fsm_ptr->session_config, configuring_state->level);
+    session_config_init_from_level(&fsm->session_config, configuring_state->level);
 
-    ui_reset_base(fsm_ptr->ui);
+    ui_reset_base(fsm->ui);
 }
 
-void fsm_state_configuring_on_frame(void* fsm, Action* action) {
+void fsm_state_configuring_on_frame(FSM* fsm, Action* action) {
     (void)fsm;
     (void)action;
 }
 
-void fsm_state_configuring_on_input(void* fsm, Action* action, int ch) {
+void fsm_state_configuring_on_input(FSM* fsm, Action* action, int ch) {
     (void)fsm;
     (void)action;
     (void)ch;
