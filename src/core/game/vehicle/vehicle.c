@@ -278,7 +278,7 @@ static VehicleMovementResult check_move_internal(int16_t vehicle_id,
         if (from_cell->type == ROAD) {
             if (!can_move_between_roads(from_cell->data.road.direction,
                                         to_cell->data.road.direction)) {
-                LOG_WARN("VEHICLE - MOVE CHECK | INVALID ROAD DIRECTION");
+                LOG_WARN("VEHICLE - MOVE CHECK | CANNOT MOVE BETWEEN ROADS");
                 return (VehicleMovementResult){ .kind = VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE };
             }
         }
@@ -311,25 +311,30 @@ static VehicleMovementResult check_move_internal(int16_t vehicle_id,
 VehicleMovementResult vehicle_advance_check(const Vehicle* vehicle,
                                             const Map* map,
                                             DriveDirection drive_dir) {
-    PositionLine reference_line;
-    CardinalDirection effective_facing;
-    if (drive_dir == DRIVE_REVERSE) {
-        reference_line = vehicle_get_rear_line(vehicle->facing, vehicle->front);
-        effective_facing = opposite_cardinal_direction(vehicle->facing);
-    } else {
-        reference_line = vehicle->front;
-        effective_facing = vehicle->facing;
-    }
+    PositionLine old_front = vehicle->front;
 
     int16_t dx, dy;
-    dir_to_delta(effective_facing, &dx, &dy);
+    dir_to_delta(vehicle->facing, &dx, &dy);
+    if (drive_dir == DRIVE_REVERSE) {
+        dx = -dx;
+        dy = -dy;
+    }
 
-    PositionLine new_reference = move_line(reference_line, dx, dy);
+    PositionLine new_front = move_line(vehicle->front, dx, dy);
 
     Arena* temp_arena = scratch_arena_get();
 
-    VehicleMovementResult result = check_move_internal(
-      vehicle->id, reference_line, new_reference, effective_facing, map, temp_arena);
+    VehicleMovementResult result =
+      check_move_internal(vehicle->id, old_front, new_front, vehicle->facing, map, temp_arena);
+
+    if (drive_dir == DRIVE_REVERSE) {
+        if (result.kind == VEHICLE_MOVEMENT_RESULT_SUCCESS) {
+            PositionLine old_rear = vehicle_get_rear_line(vehicle->facing, old_front);
+            PositionLine new_rear = move_line(old_rear, dx, dy);
+            result = check_move_internal(
+              vehicle->id, old_rear, new_rear, vehicle->facing, map, temp_arena);
+        }
+    }
 
     arena_clear(temp_arena);
 
