@@ -348,7 +348,7 @@ static void vehicle_determine_searched_parking_slot(Vehicle* vehicle, Parking* p
     DYNAMIC_ARRAY_INIT(vehicle->state.data.searching.random_turned_lines);
 }
 
-static void vehicle_random_move(Vehicle* vehicle,
+static bool vehicle_random_move(Vehicle* vehicle,
                                 Parking* parking,
                                 Arena* arena,
                                 MoveWithResult moves[STEER_DIRECTION_COUNT]) {
@@ -378,13 +378,13 @@ static void vehicle_random_move(Vehicle* vehicle,
 
     // No valid moves available
     if (valid_move_count == 0) {
-        return;
+        return false;
     }
 
     // Only one possibility => choose that one
     if (valid_move_count == 1) {
         vehicle_move(vehicle, &parking->map, valid_moves[0].move);
-        return;
+        return true;
     }
 
     // More than one possibility => check forward move probability first
@@ -395,7 +395,7 @@ static void vehicle_random_move(Vehicle* vehicle,
             vehicle_move(vehicle,
                          &parking->map,
                          (Move){ .drive_dir = DRIVE_FORWARD, .steer_dir = STEER_STRAIGHT });
-            return;
+            return true;
         }
     }
 
@@ -447,10 +447,10 @@ static void vehicle_random_move(Vehicle* vehicle,
 
     // Track the chosen move if we're tracking and there are multiple valid moves
     if (random_turned_lines != NULL && valid_move_count > 1) {
-        DYNAMIC_ARRAY_PUSH(arena,
-                           *random_turned_lines,
-                           chosen_move.result.data.success.new_front);
+        DYNAMIC_ARRAY_PUSH(arena, *random_turned_lines, chosen_move.result.data.success.new_front);
     }
+
+    return true;
 }
 
 static void vehicle_parking_spot_pathfinding(Vehicle* vehicle, Parking* parking, Arena* arena) {
@@ -519,7 +519,15 @@ static void vehicle_parking_spot_pathfinding(Vehicle* vehicle, Parking* parking,
         }
     }
 
-    vehicle_random_move(vehicle, parking, arena, move_results);
+    if (!vehicle_random_move(vehicle, parking, arena, move_results)) {
+        if (move_results[STEER_STRAIGHT].result.kind == VEHICLE_MOVEMENT_RESULT_BLOCKED) {
+            Move reverse_move = (Move){ .drive_dir = DRIVE_REVERSE, .steer_dir = STEER_STRAIGHT };
+            if (vehicle_check_move(vehicle, &parking->map, reverse_move).kind ==
+                VEHICLE_MOVEMENT_RESULT_SUCCESS) {
+                vehicle_move(vehicle, &parking->map, reverse_move);
+            }
+        }
+    }
 }
 
 static void vehicle_exit_pathfinding(Vehicle* vehicle, Parking* parking, Arena* arena) {
@@ -557,7 +565,15 @@ static void vehicle_exit_pathfinding(Vehicle* vehicle, Parking* parking, Arena* 
         }
     }
 
-    vehicle_random_move(vehicle, parking, arena, move_results);
+    if (!vehicle_random_move(vehicle, parking, arena, move_results)) {
+        if (move_results[STEER_STRAIGHT].result.kind == VEHICLE_MOVEMENT_RESULT_BLOCKED) {
+            Move reverse_move = (Move){ .drive_dir = DRIVE_REVERSE, .steer_dir = STEER_STRAIGHT };
+            if (vehicle_check_move(vehicle, &parking->map, reverse_move).kind ==
+                VEHICLE_MOVEMENT_RESULT_SUCCESS) {
+                vehicle_move(vehicle, &parking->map, reverse_move);
+            }
+        }
+    }
 }
 
 static void vehicle_tick_move(Vehicle* vehicle, Parking* parking, Arena* arena) {
