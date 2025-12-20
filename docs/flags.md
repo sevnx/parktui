@@ -6,5 +6,6 @@
 
 ## Runtime flags
 
-- `LOG_FILE`: Path to the log file.
-- `LOG_LEVEL`: Minimum log level to log.
+- `LOG_FILE`: Path to the log file. Default is `/tmp/parktui.log`.
+- `LOG_LEVEL`: Minimum log level to log (one of `TRACE`, `DEBUG`, `INFO`, `WARN`, `ERROR`).
+- `PARKTUI_MAP`: Path to the map file to load. Default is `resources/maps/default_map.txt`.

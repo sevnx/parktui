@@ -28,3 +28,5 @@ Each cell of the map use one of the following symbol:
 - ↗ = road going both up and right
 - ↘ = road going both down and right
 - ↙ = road going both down and left
+- F = decoration (flower)
+- `SPACE` = decoration (empty space)

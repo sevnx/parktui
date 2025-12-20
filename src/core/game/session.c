@@ -6,6 +6,7 @@
 #include <assert.h>
 #include <stdlib.h>
 
+// TODO : This should be defined in the configuration
 static const char* DEFAULT_MAP_PATH = "resources/maps/default_map.txt";
 static const char* MAP_PATH_ENV_VAR = "PARKTUI_MAP";
 
