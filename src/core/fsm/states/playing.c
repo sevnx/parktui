@@ -25,7 +25,7 @@ void fsm_state_playing_on_enter(FSM* fsm) {
 
     HUDData* hud_data = arena_alloc(fsm->arenas->ui, sizeof(HUDData));
     SessionState* session_state = &fsm->current_session->session_state;
-    hud_data->occupied_places = &fsm->current_session->parking.parking_slot_occupied_count;
+    hud_data->occupied_places = &fsm->current_session->parking.parked_vehicle_count;
     hud_data->total_places = &fsm->current_session->parking.parking_slot_count;
     hud_data->satisfaction = &session_state->satisfaction;
     hud_data->balance = &session_state->balance;
@@ -44,7 +44,10 @@ void fsm_state_playing_on_enter(FSM* fsm) {
             exit(EXIT_FAILURE);
         }
 
-        session_view_init_data(game_view, hud_data, &fsm->current_session->parking.map);
+        session_view_init_data(game_view,
+                               &fsm->current_session->vehicle_manager,
+                               hud_data,
+                               &fsm->current_session->parking.map);
         ui_set_base(fsm->ui, game_view, SCREEN_GAME, fsm->ui->term_size);
     }
 }
@@ -60,12 +63,10 @@ void fsm_state_playing_on_frame(FSM* fsm, Action* action) {
     fsm->ui->needs_refresh = true;
 
     VehicleManagerIterator iterator;
-    vehicle_manager_iterator_init(&iterator, &fsm_ptr->current_session->vehicle_manager);
+    vehicle_manager_iterator_init(&iterator, &fsm->current_session->vehicle_manager);
     while (vehicle_manager_iterator_has_next(&iterator)) {
-        VehicleStateKind vehicle_state =
-          vehicle_manager_tick_vehicle(&fsm_ptr->current_session->vehicle_manager,
-                                       &iterator,
-                                       &fsm_ptr->current_session->parking);
+        VehicleStateKind vehicle_state = vehicle_manager_tick_vehicle(
+          &fsm->current_session->vehicle_manager, &iterator, &fsm->current_session->parking);
 
         if (vehicle_state == VEHICLE_STATE_EXITED) {
             session_state->balance += 1.0;
@@ -74,7 +75,7 @@ void fsm_state_playing_on_frame(FSM* fsm, Action* action) {
         }
     }
 
-    Event* event = session_try_trigger_event(fsm_ptr->current_session);
+    Event* event = session_try_trigger_event(fsm->current_session);
     if (event != NULL) {
         action->tag = ACTION_TRIGGER_EVENT;
         action->data.trigger_event.event = event;
@@ -82,7 +83,7 @@ void fsm_state_playing_on_frame(FSM* fsm, Action* action) {
 }
 
 void fsm_state_playing_on_input(FSM* fsm, Action* action, int ch) {
-    (void)fsm;
+    Session* session = fsm->current_session;
     switch (ch) {
         case TERM_ESC_KEY:
             action->tag = ACTION_TRANSITION_TO;
