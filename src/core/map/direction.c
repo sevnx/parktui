@@ -1,4 +1,5 @@
 #include "direction.h"
+#include "lib/error/exit.h"
 #include <assert.h>
 
 CardinalDirection opposite_cardinal_direction(CardinalDirection direction) {
@@ -12,6 +13,6 @@ CardinalDirection opposite_cardinal_direction(CardinalDirection direction) {
         case CARDINAL_DIRECTION_WEST:
             return CARDINAL_DIRECTION_EAST;
         default:
-            assert(false);
+            EXIT_WITH_MESSAGE("Invalid cardinal direction %d", direction);
     }
 }

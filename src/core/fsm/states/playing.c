@@ -110,6 +110,7 @@ void fsm_state_playing_on_input(FSM* fsm, Action* action, int ch) {
             break;
         case 'r':
             vehicle_manager_toggle_reverse(&session->vehicle_manager);
+            break;
         case KEY_LEFT:
             vehicle_manager_manual_move(&session->vehicle_manager,
                                         &session->parking.map,

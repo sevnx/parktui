@@ -304,8 +304,11 @@ static VehicleMovementResult check_move_internal(int16_t vehicle_id,
     }
 
     return (VehicleMovementResult){ .kind = VEHICLE_MOVEMENT_RESULT_SUCCESS,
-                                    .data = { .success = { .new_front = new_front,
-                                                           .new_facing = facing } } };
+                                    .data = { .success = {
+                                                .new_front = new_front,
+                                                .new_facing = facing,
+                                                .new_front_cell_type = to_cell->type,
+                                              } } };
 }
 
 VehicleMovementResult vehicle_advance_check(const Vehicle* vehicle,
@@ -316,8 +319,8 @@ VehicleMovementResult vehicle_advance_check(const Vehicle* vehicle,
     int16_t dx, dy;
     dir_to_delta(vehicle->facing, &dx, &dy);
     if (drive_dir == DRIVE_REVERSE) {
-        dx = -dx;
-        dy = -dy;
+        dx = (int16_t)-dx;
+        dy = (int16_t)-dy;
     }
 
     PositionLine new_front = move_line(vehicle->front, dx, dy);

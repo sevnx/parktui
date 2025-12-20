@@ -45,6 +45,7 @@ typedef union VehicleMovementResultData {
     struct {
         PositionLine new_front;
         CardinalDirection new_facing;
+        CellType new_front_cell_type;
     } success;
     struct {
         int16_t blocked_by;
