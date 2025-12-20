@@ -623,43 +623,73 @@ static void vehicle_tick_move(Vehicle* vehicle, Parking* parking, Arena* arena) 
         case VEHICLE_STATE_SEARCHING:;
             if (vehicle->state.data.searching.parking_slot == NULL) {
                 vehicle_determine_searched_parking_slot(vehicle, parking);
+            } else if (vehicle->state.data.searching.parking_slot->slot.occupied_by !=
+                         SLOT_UNOCCUPIED &&
+                       vehicle->state.data.searching.parking_slot->slot.occupied_by !=
+                         vehicle->id) {
+                // The parking slot is occupied by another vehicle, we need to find a new one
+                vehicle_determine_searched_parking_slot(vehicle, parking);
             }
 
             vehicle_parking_spot_pathfinding(vehicle, parking, arena);
             break;
         case VEHICLE_STATE_PARKED:
-            if (!vehicle->state.data.parked.leaving_parking_slot) {
-                uint16_t random_leave = random_0_to_n(50);
-                if (random_leave == 0) {
-                    vehicle->state.data.parked.leaving_parking_slot = true;
-                }
-            } else {
-                // Go back then turn when we cannot advance anymore
-                if (vehicle_check_move(
+            switch (vehicle->state.data.parked.parked_status) {
+                case VEHICLE_PARKED_IDLING:
+                    uint16_t random_leave = random_0_to_n(100);
+                    if (random_leave == 0) {
+                        LOG_DEBUG("VEHICLE - PARKED | %d | LEAVING SLOT", vehicle->id);
+                        vehicle->state.data.parked.parked_status = VEHICLE_PARKED_REVERSING;
+                    }
+                    break;
+                case VEHICLE_PARKED_REVERSING:
+                    VehicleMovementResult reverse_move_result = vehicle_check_move(
                       vehicle,
                       &parking->map,
-                      (Move){ .drive_dir = DRIVE_REVERSE, .steer_dir = STEER_STRAIGHT })
-                      .kind == VEHICLE_MOVEMENT_RESULT_SUCCESS) {
-                    vehicle_move(vehicle,
-                                 &parking->map,
-                                 (Move){ .drive_dir = DRIVE_REVERSE, .steer_dir = STEER_STRAIGHT });
-                } else if (vehicle_check_move(
-                             vehicle,
-                             &parking->map,
-                             (Move){ .drive_dir = DRIVE_REVERSE, .steer_dir = STEER_LEFT })
-                             .kind == VEHICLE_MOVEMENT_RESULT_SUCCESS) {
-                    vehicle_move(vehicle,
-                                 &parking->map,
-                                 (Move){ .drive_dir = DRIVE_REVERSE, .steer_dir = STEER_LEFT });
-                } else if (vehicle_check_move(
-                             vehicle,
-                             &parking->map,
-                             (Move){ .drive_dir = DRIVE_REVERSE, .steer_dir = STEER_RIGHT })
-                             .kind == VEHICLE_MOVEMENT_RESULT_SUCCESS) {
-                    vehicle_move(vehicle,
-                                 &parking->map,
-                                 (Move){ .drive_dir = DRIVE_REVERSE, .steer_dir = STEER_RIGHT });
-                }
+                      (Move){ .drive_dir = DRIVE_REVERSE, .steer_dir = STEER_STRAIGHT });
+                    LOG_DEBUG("VEHICLE - PARKED | %d | TRYING TO REVERSE", vehicle->id);
+                    if (reverse_move_result.kind == VEHICLE_MOVEMENT_RESULT_SUCCESS) {
+                        vehicle_move(
+                          vehicle,
+                          &parking->map,
+                          (Move){ .drive_dir = DRIVE_REVERSE, .steer_dir = STEER_STRAIGHT });
+                    } else if (reverse_move_result.kind == VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE) {
+                        LOG_DEBUG("VEHICLE - PARKED | %d | CANNOT MOVE, TURNING INTO ROAD",
+                                  vehicle->id);
+                        vehicle->state.data.parked.parked_status = VEHICLE_PARKED_TURNING_INTO_ROAD;
+                    }
+                    break;
+                case VEHICLE_PARKED_TURNING_INTO_ROAD:
+                    Move parked_turn_move =
+                      (Move){ .drive_dir = DRIVE_REVERSE,
+                              .steer_dir = vehicle->state.data.parked.parking_steer_direction };
+                    VehicleMovementResult turn_move_result =
+                      vehicle_check_move(vehicle, &parking->map, parked_turn_move);
+                    if (turn_move_result.kind == VEHICLE_MOVEMENT_RESULT_SUCCESS) {
+                        LOG_DEBUG(
+                          "VEHICLE - PARKED | %d | TURNING INTO ROAD SUCCESS, MOVING FORWARD",
+                          vehicle->id);
+                        vehicle_move(vehicle, &parking->map, parked_turn_move);
+                    } else {
+                        LOG_DEBUG(
+                          "VEHICLE - PARKED | %d | TURNING INTO ROAD BLOCKED, GOING BACK IN",
+                          vehicle->id);
+                        vehicle->state.data.parked.parked_status = VEHICLE_PARKED_GOING_BACK_IN;
+                    }
+                    break;
+                case VEHICLE_PARKED_GOING_BACK_IN:
+                    PositionLine parking_slot_enter_line =
+                      parking_get_parking_slot_front(vehicle->state.data.parked.parking_slot);
+                    if (is_position_line_equal(vehicle->front, parking_slot_enter_line)) {
+                        LOG_DEBUG("VEHICLE | %d | REACHED PARKING SLOT ENTER LINE, REVERSING",
+                                  vehicle->id);
+                        vehicle->state.data.parked.parked_status = VEHICLE_PARKED_REVERSING;
+                    } else {
+                        Move into_slot_move =
+                          (Move){ .drive_dir = DRIVE_FORWARD, .steer_dir = STEER_STRAIGHT };
+                        vehicle_move(vehicle, &parking->map, into_slot_move);
+                    }
+                    break;
             }
             break;
         case VEHICLE_STATE_LEAVING:
@@ -712,11 +742,17 @@ static VehicleStateKind vehicle_manager_tick_vehicle_check_transition(VehicleMan
             break;
         case VEHICLE_STATE_SEARCHING:
             int16_t parking_spot_index = get_vehicle_in_parking_spot(vehicle, parking);
+            SteeringDirection parking_steer_direction =
+              vehicle->state.data.searching.parking_slot_enter_steer_direction == STEER_LEFT
+                ? STEER_RIGHT
+                : STEER_LEFT;
             if (parking_spot_index != -1) {
                 vehicle->state.kind = VEHICLE_STATE_PARKED;
                 vehicle->state.data.parked.parking_slot =
                   &parking->parking_slots[parking_spot_index];
                 vehicle->state.data.parked.parking_slot->slot.occupied_by = vehicle->id;
+                vehicle->state.data.parked.parking_steer_direction = parking_steer_direction;
+                vehicle->state.data.parked.parked_status = VEHICLE_PARKED_IDLING;
             } else {
                 int16_t exit_index = get_vehicle_in_exit(vehicle, parking);
                 if (exit_index != -1) {

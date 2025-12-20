@@ -63,6 +63,13 @@ typedef struct VehicleMovementResult {
 } VehicleMovementResult;
 
 typedef enum {
+    VEHICLE_PARKED_IDLING,
+    VEHICLE_PARKED_REVERSING,
+    VEHICLE_PARKED_TURNING_INTO_ROAD,
+    VEHICLE_PARKED_GOING_BACK_IN,
+} VehicleParkedStatus;
+
+typedef enum {
     STEER_LEFT,
     STEER_RIGHT,
     STEER_STRAIGHT,
@@ -100,7 +107,8 @@ typedef union VehicleStateData {
     } searching;
     struct {
         ParkingSlot* parking_slot;
-        bool leaving_parking_slot;
+        VehicleParkedStatus parked_status;
+        SteeringDirection parking_steer_direction;
     } parked;
     struct {
         EntryExitSlot* moving_to_exit;
