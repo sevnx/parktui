@@ -466,5 +466,5 @@ void vehicle_manager_manual_turn(VehicleManager* manager, Map* map, TurnDirectio
 void vehicle_manager_cleanup(VehicleManager* manager) {
     manager->active_head = NULL;
     manager->active_tail = NULL;
-    manager->free_head = manager->active_head;
+    manager->free_head = NULL;
 }

@@ -64,6 +64,9 @@ void* arena_realloc(Arena* arena, void* ptr, size_t old_size, size_t new_size) {
     // If the pointer is the last allocation, we can resize in place.
     if (ptr == arena->data + arena->size - old_size) {
         arena->size += new_size - old_size;
+        if (arena->size > arena->capacity) {
+            return NULL;
+        }
         return ptr;
     }
 

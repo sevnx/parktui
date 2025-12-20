@@ -166,6 +166,9 @@ static bool are_cells_in_position_line_same(PositionLine line, Map* map, Arena* 
     DYNAMIC_ARRAY_INIT(cells);
     collect_cells_from_line(line, map, arena, &cells);
     assert(DYNAMIC_ARRAY_COUNT(cells) > 0);
+    if (DYNAMIC_ARRAY_COUNT(cells) == 0) {
+        return false;
+    }
     for (size_t i = 1; i < DYNAMIC_ARRAY_COUNT(cells); i++) {
         if (!cell_equals(DYNAMIC_ARRAY_GET(cells, i), DYNAMIC_ARRAY_GET(cells, 0))) {
             return false;
@@ -543,15 +546,18 @@ static void dir_to_delta(CardinalDirection dir, int16_t* dx, int16_t* dy) {
             *dx = 0;
             *dy = -1;
             break;
+        default:
+            EXIT_WITH_MESSAGE("VEHICLE - DIR TO DELTA | INVALID CARDINAL DIRECTION");
+            break;
     }
 }
 
-void collect_cells(const CardinalDirection facing,
-                   const PositionLine* front,
-                   const PositionLine* rear,
-                   Map* map,
-                   Arena* arena,
-                   CellPtrArray* cells) {
+static void collect_cells(const CardinalDirection facing,
+                          const PositionLine* front,
+                          const PositionLine* rear,
+                          Map* map,
+                          Arena* arena,
+                          CellPtrArray* cells) {
     assert(front != NULL);
     assert(rear != NULL);
     assert(arena != NULL);

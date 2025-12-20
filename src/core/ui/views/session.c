@@ -266,7 +266,7 @@ void game_view_draw_map(const SessionView* view) {
                         default:
                             assert(false);
                     }
-
+                    break;
                 case EXIT:
                     ch = L'⁙';
                     switch (view->mode) {
@@ -389,7 +389,7 @@ void game_view_draw_vehicle(ParkTuiInnerWindow* window, Vehicle* vehicle, TermCo
         }
     }
 
-    UNWRAP_RESULT(wattroff(win, COLOR_PAIR(vehicle->color)));
+    UNWRAP_RESULT(wattroff(win, COLOR_PAIR(color)));
 }
 
 void game_view_refresh_vehicles(SessionView* view) {
