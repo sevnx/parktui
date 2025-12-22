@@ -1,0 +1,87 @@
+#include "slot.h"
+#include "core/map/direction.h"
+#include "lib/error/exit.h"
+#include <stdint.h>
+
+static void get_position_x_bounds(Position* positions,
+                                  uint16_t position_count,
+                                  uint16_t* min_x,
+                                  uint16_t* max_x) {
+    *min_x = UINT16_MAX;
+    *max_x = 0;
+    for (int index = 0; index < position_count; index++) {
+        Position pos = positions[index];
+        if (pos.x < *min_x) {
+            *min_x = pos.x;
+        }
+        if (pos.x > *max_x) {
+            *max_x = pos.x;
+        }
+    }
+}
+
+static void get_position_y_bounds(Position* positions,
+                                  uint16_t position_count,
+                                  uint16_t* min_y,
+                                  uint16_t* max_y) {
+    *min_y = UINT16_MAX;
+    *max_y = 0;
+    for (int index = 0; index < position_count; index++) {
+        Position pos = positions[index];
+        if (pos.y < *min_y) {
+            *min_y = pos.y;
+        }
+        if (pos.y > *max_y) {
+            *max_y = pos.y;
+        }
+    }
+}
+
+static PositionLine get_slot_front(Slot* slot,
+                                   Position* adjacent_separators,
+                                   CardinalDirection orientation) {
+    switch (orientation) {
+        case CARDINAL_DIRECTION_NORTH: {
+            uint16_t min_y, max_y;
+            get_position_y_bounds(slot->positions, slot->position_count, &min_y, &max_y);
+            return (
+              PositionLine){ .start = (Position){ .x = adjacent_separators[0].x + 1, .y = min_y },
+                             .end = (Position){ .x = adjacent_separators[0].x + 1, .y = max_y } };
+        }
+        case CARDINAL_DIRECTION_SOUTH: {
+            uint16_t min_y, max_y;
+            get_position_y_bounds(slot->positions, slot->position_count, &min_y, &max_y);
+            return (
+              PositionLine){ .start = (Position){ .x = adjacent_separators[0].x - 1, .y = max_y },
+                             .end = (Position){ .x = adjacent_separators[0].x - 1, .y = min_y } };
+        }
+        case CARDINAL_DIRECTION_EAST: {
+            uint16_t min_x, max_x;
+            get_position_x_bounds(slot->positions, slot->position_count, &min_x, &max_x);
+            return (
+              PositionLine){ .start = (Position){ .x = max_x, .y = adjacent_separators[0].y - 1 },
+                             .end = (Position){ .x = min_x, .y = adjacent_separators[0].y - 1 } };
+        }
+        case CARDINAL_DIRECTION_WEST: {
+            uint16_t min_x, max_x;
+            get_position_x_bounds(slot->positions, slot->position_count, &min_x, &max_x);
+            return (
+              PositionLine){ .start = (Position){ .x = max_x, .y = adjacent_separators[0].y + 1 },
+                             .end = (Position){ .x = min_x, .y = adjacent_separators[0].y + 1 } };
+        }
+        default:
+            EXIT_WITH_MESSAGE("Invalid orientation");
+    }
+}
+
+PositionLine parking_get_parking_slot_front(ParkingSlot* slot) {
+    return get_slot_front(&slot->slot, slot->indicator_positions, slot->orientation);
+}
+
+PositionLine parking_get_entry_slot_front(EntryExitSlot* slot) {
+    return get_slot_front(&slot->slot, slot->barrier_positions, slot->orientation);
+}
+
+PositionLine parking_get_exit_slot_front(EntryExitSlot* slot) {
+    return get_slot_front(&slot->slot, slot->barrier_positions, slot->orientation);
+}

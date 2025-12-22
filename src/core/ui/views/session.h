@@ -1,9 +1,24 @@
 #pragma once
 
 #include "core/fsm/action.h"
+#include "core/game/vehicle/manager.h"
 #include "core/map/map.h"
 #include "lib/alloc/arena.h"
+#include "lib/ncurses/ncurses_portable.h"
 #include "lib/ui/window.h"
+
+typedef enum {
+    SESSION_VIEW_MODE_VEHICLES = 0,
+#ifdef DEBUG
+    SESSION_VIEW_MODE_OCCUPANCY = 1
+#endif
+} SessionViewMode;
+
+#ifdef DEBUG
+#define NEXT_VIEW_MODE(mode)                                                                       \
+    ((mode == SESSION_VIEW_MODE_OCCUPANCY) ? SESSION_VIEW_MODE_VEHICLES                            \
+                                           : SESSION_VIEW_MODE_OCCUPANCY)
+#endif
 
 /** Data displayed in the HUD. */
 typedef struct {
@@ -22,10 +37,15 @@ typedef struct {
     ParkTuiWindow hud;
     ParkTuiWindow middle;
     ParkTuiWindow status_bar;
+    VehicleManager* vehicle_manager;
     Map* map;
+    SessionViewMode mode;
 } SessionView;
 
-void session_view_init_data(SessionView* view, HUDData* hud_data, Map* map);
+void session_view_init_data(SessionView* view,
+                            VehicleManager* vehicle_manager,
+                            HUDData* hud_data,
+                            Map* map);
 
 void session_view_init_windows(void* view_ptr, Arena* arena, Size screen_size);
 

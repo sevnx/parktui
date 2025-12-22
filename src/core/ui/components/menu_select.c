@@ -1,6 +1,5 @@
 #include "menu_select.h"
 #include "lib/error/unwrap.h"
-#include "lib/logger/logger.h"
 #include "lib/ui/text.h"
 #include "lib/utils/math.h"
 #include <string.h>
@@ -22,11 +21,6 @@ void menu_select_init_data(MenuSelect* menu_select,
 }
 
 void menu_select_init_windows(MenuSelect* menu_select, Arena* arena, Size size, Position position) {
-    LOG_INFO("Menu select size: W = %d, H = %d, position: X = %d, Y = %d",
-             size.width,
-             size.height,
-             position.x,
-             position.y);
     // Window initialization
     uint16_t max_option_length = 0;
     for (int8_t option = 0; option < menu_select->max_options; option++) {
