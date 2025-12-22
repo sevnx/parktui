@@ -63,36 +63,36 @@ Event* event_manager_try_trigger_random(EventManager* manager) {
     }
 
     // Which event to trigger
-    uint16_t random_multiplier = random_0_to_n(manager->total_random_event_multiplier);
+    uint16_t random_multiplier = random_0_to_n(manager->total_random_event_multiplier - 1) + 1;
     for (size_t i = 0; i < manager->random_event_count; i++) {
         Event* random_event = &manager->random_events[i];
 
         if (random_event->description->occurrence_kind == EVENT_OCCURRENCE_UNIQUE) {
             if (random_event->triggered) {
                 continue;
-            } else {
-                manager->total_random_event_multiplier -=
-                  random_event->description->occurrence.unique.multiplier;
             }
         }
-        random_event->triggered = true;
 
+        uint8_t event_multiplier = 0;
         switch (random_event->description->occurrence_kind) {
             case EVENT_OCCURRENCE_UNIQUE:
-                random_multiplier -= random_event->description->occurrence.unique.multiplier;
-                if (random_multiplier <= 0) {
-                    return random_event;
-                }
+                event_multiplier = random_event->description->occurrence.unique.multiplier;
                 break;
             case EVENT_OCCURRENCE_REPEATABLE:
-                random_multiplier -= random_event->description->occurrence.repeatable.multiplier;
-                if (random_multiplier <= 0) {
-                    return random_event;
-                }
+                event_multiplier = random_event->description->occurrence.repeatable.multiplier;
                 break;
             case EVENT_OCCURRENCE_CONDITONAL:
             default:
                 assert(false);
+        }
+
+        random_multiplier -= event_multiplier;
+        if (random_multiplier <= 0) {
+            random_event->triggered = true;
+            if (random_event->description->occurrence_kind == EVENT_OCCURRENCE_UNIQUE) {
+                manager->total_random_event_multiplier -= event_multiplier;
+            }
+            return random_event;
         }
     }
 
