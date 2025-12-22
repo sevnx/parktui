@@ -20,7 +20,10 @@ void fsm_state_playing_on_enter(FSM* fsm) {
             fprintf(stderr, "Failed to allocate session\n");
             exit(EXIT_FAILURE);
         }
-        session_init(fsm->current_session, fsm->arenas->session, fsm->session_config);
+        session_init(fsm->current_session,
+                     fsm->arenas->session,
+                     fsm->session_config,
+                     fsm->game_config.default_map_path);
     }
 
     HUDData* hud_data = arena_alloc(fsm->arenas->ui, sizeof(HUDData));

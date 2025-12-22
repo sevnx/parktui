@@ -6,27 +6,19 @@
 #include <assert.h>
 #include <stdlib.h>
 
-// TODO : This should be defined in the configuration
-static const char* DEFAULT_MAP_PATH = "resources/maps/default_map.txt";
-static const char* MAP_PATH_ENV_VAR = "PARKTUI_MAP";
-
-static const char* session_get_map_path(void) {
-    const char* env_path = getenv(MAP_PATH_ENV_VAR);
-    if (env_path != NULL && env_path[0] != '\0') {
-        return env_path;
-    }
-    return DEFAULT_MAP_PATH;
-}
-
-void session_init(Session* session, Arena* arena, SessionConfig session_config) {
+void session_init(Session* session,
+                  Arena* arena,
+                  SessionConfig session_config,
+                  const char* map_path) {
     assert(session != NULL);
     assert(session_config.starting_balance >= 0);
     assert(session_config.starting_satisfaction >= 0.0 &&
            session_config.starting_satisfaction <= 1.0);
     assert(arena != NULL);
+    assert(map_path != NULL);
 
     session_state_init(&session->session_state, session_config);
-    parking_init(arena, &session->parking, session_get_map_path());
+    parking_init(arena, &session->parking, map_path);
     event_manager_init(&session->event_manager,
                        arena,
                        RANDOM_EVENTS,

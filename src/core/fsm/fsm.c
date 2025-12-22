@@ -11,7 +11,11 @@
 
 void fsm_execute_action(FSM* fsm, Action* action);
 
-void fsm_init(FSM* fsm, GameArenas* game_memory, UIHandler* ui_handler, StateKind initial_state) {
+void fsm_init(FSM* fsm,
+              GameArenas* game_memory,
+              UIHandler* ui_handler,
+              GameConfig game_config,
+              StateKind initial_state) {
     static State states[] = {
         [STATE_CONFIGURING] = {
             .state_data = NULL,
@@ -42,6 +46,7 @@ void fsm_init(FSM* fsm, GameArenas* game_memory, UIHandler* ui_handler, StateKin
     fsm->status = FSM_LOOP_QUIT;
     fsm->current_state = STATE_NONE;
     fsm->current_session = NULL;
+    fsm->game_config = game_config;
     dialog_init_empty(&fsm->dialog_context);
     fsm_transition_to(fsm, initial_state);
 }
