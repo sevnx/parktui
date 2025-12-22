@@ -94,22 +94,19 @@ typedef union VehicleStateData {
         uint8_t frames_to_open_barrier;
     } entering;
     struct {
-        ParkingSlot* parking_slot;
-        // The line from where the vehicle can enter the parking slot
-        PositionLine parking_slot_enter_line;
-        SteeringDirection parking_slot_enter_steer_direction;
-
-        // Has the vehicle reached the line from where it can enter the parking slot
-        bool parking_slot_enter_line_reached;
-        // Has the vehicle reached the same line from where it can enter the parking slot
-        bool parking_slot_enter_line_same_line;
+        // Is in parking slot
+        bool in_parking_slot;
         // List of position lines that we made decisions
         PositionLineArray random_turned_lines;
+
+        // These attributes are set once we are in the parking slot
+        ParkingSlot* parking_slot;
+        SteeringDirection steer_into_slot;
     } searching;
     struct {
         ParkingSlot* parking_slot;
         VehicleParkedStatus parked_status;
-        SteeringDirection parking_steer_direction;
+        SteeringDirection steer_out_of_slot;
     } parked;
     struct {
         EntryExitSlot* moving_to_exit;

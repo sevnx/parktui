@@ -38,7 +38,8 @@ static void collect_cells_from_line(PositionLine line,
 static VehicleMovementResult check_move_internal(int16_t vehicle_id,
                                                  PositionLine old_front,
                                                  PositionLine new_front,
-                                                 CardinalDirection facing,
+                                                 CardinalDirection old_facing,
+                                                 CardinalDirection new_facing,
                                                  const Map* map,
                                                  Arena* arena);
 
@@ -244,7 +245,8 @@ void vehicle_move(Vehicle* vehicle, Map* map, Move move) {
 static VehicleMovementResult check_move_internal(int16_t vehicle_id,
                                                  PositionLine old_front,
                                                  PositionLine new_front,
-                                                 CardinalDirection facing,
+                                                 CardinalDirection old_facing,
+                                                 CardinalDirection new_facing,
                                                  const Map* map,
                                                  Arena* arena) {
     assert(arena != NULL);
@@ -260,8 +262,8 @@ static VehicleMovementResult check_move_internal(int16_t vehicle_id,
         return (VehicleMovementResult){ .kind = VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE };
     }
 
-    PositionLine rear = vehicle_get_rear_line(facing, new_front);
-    if (!are_cells_in_position_line_same(rear, map, arena)) {
+    PositionLine new_rear = vehicle_get_rear_line(new_facing, new_front);
+    if (!are_cells_in_position_line_same(new_rear, map, arena)) {
         LOG_WARN("VEHICLE - MOVE CHECK | REAR CELLS HAVE DIFFERENT TYPES");
         return (VehicleMovementResult){ .kind = VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE };
     }
@@ -283,15 +285,32 @@ static VehicleMovementResult check_move_internal(int16_t vehicle_id,
             }
         }
 
-        if (!can_move_from_cardinal_to_direction(facing, to_cell->data.road.direction)) {
+        if (!can_move_from_cardinal_to_direction(new_facing, to_cell->data.road.direction)) {
             LOG_WARN("VEHICLE - MOVE CHECK | INVALID ROAD DIRECTION");
+            return (VehicleMovementResult){ .kind = VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE };
+        }
+    }
+
+    PositionLine old_rear = vehicle_get_rear_line(old_facing, old_front);
+    Cell* from_rear_cell = &map->cells[old_rear.start.x][old_rear.start.y];
+    Cell* to_rear_cell = &map->cells[new_rear.start.x][new_rear.start.y];
+
+    if (!cell_type_can_move_from_to(from_rear_cell->type, to_rear_cell->type)) {
+        LOG_WARN("VEHICLE - MOVE CHECK | CANNOT MOVE FROM OLD REAR CELL TO NEW REAR CELL");
+        return (VehicleMovementResult){ .kind = VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE };
+    }
+
+    if (to_rear_cell->type == ROAD && from_rear_cell->type == ROAD) {
+        if (!can_move_between_roads(from_rear_cell->data.road.direction,
+                                    to_rear_cell->data.road.direction)) {
+            LOG_WARN("VEHICLE - MOVE CHECK | CANNOT MOVE BETWEEN ROADS");
             return (VehicleMovementResult){ .kind = VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE };
         }
     }
 
     CellPtrArray cells;
     DYNAMIC_ARRAY_INIT(cells);
-    collect_cells(facing, &new_front, &rear, map, arena, &cells);
+    collect_cells(new_facing, &new_front, &new_rear, map, arena, &cells);
     for (size_t i = 0; i < DYNAMIC_ARRAY_COUNT(cells); i++) {
         Cell* cell = DYNAMIC_ARRAY_GET(cells, i);
         if (!cell_can_move_into(cell, vehicle_id)) {
@@ -306,7 +325,7 @@ static VehicleMovementResult check_move_internal(int16_t vehicle_id,
     return (VehicleMovementResult){ .kind = VEHICLE_MOVEMENT_RESULT_SUCCESS,
                                     .data = { .success = {
                                                 .new_front = new_front,
-                                                .new_facing = facing,
+                                                .new_facing = new_facing,
                                                 .new_front_cell_type = to_cell->type,
                                               } } };
 }
@@ -327,9 +346,10 @@ VehicleMovementResult vehicle_advance_check(const Vehicle* vehicle,
 
     Arena* temp_arena = scratch_arena_get();
 
-    VehicleMovementResult result =
-      check_move_internal(vehicle->id, old_front, new_front, vehicle->facing, map, temp_arena);
+    VehicleMovementResult result = check_move_internal(
+      vehicle->id, old_front, new_front, vehicle->facing, vehicle->facing, map, temp_arena);
 
+#if 0
     if (drive_dir == DRIVE_REVERSE) {
         if (result.kind == VEHICLE_MOVEMENT_RESULT_SUCCESS) {
             PositionLine old_rear = vehicle_get_rear_line(vehicle->facing, old_front);
@@ -338,6 +358,7 @@ VehicleMovementResult vehicle_advance_check(const Vehicle* vehicle,
               vehicle->id, old_rear, new_rear, vehicle->facing, map, temp_arena);
         }
     }
+#endif
 
     arena_clear(temp_arena);
 
@@ -528,8 +549,8 @@ VehicleMovementResult vehicle_turn_check(const Vehicle* vehicle,
     }
 
     Arena* temp_arena = scratch_arena_get();
-    VehicleMovementResult result =
-      check_move_internal(vehicle->id, vehicle->front, new_front, new_facing, map, temp_arena);
+    VehicleMovementResult result = check_move_internal(
+      vehicle->id, vehicle->front, new_front, vehicle->facing, new_facing, map, temp_arena);
     arena_clear(temp_arena);
 
     return result;

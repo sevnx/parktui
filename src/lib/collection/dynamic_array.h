@@ -40,11 +40,11 @@
 #define DYNAMIC_ARRAY_GET(array, index) ((array).items[index])
 
 // This is a GNU C only extension, which is fine for this project
-#define DYNAMIC_ARRAY_CONTAINS(array, item, comparator)                                            \
+#define DYNAMIC_ARRAY_CONTAINS(array, item, equals_function)                                       \
     ({                                                                                             \
         bool found = false;                                                                        \
         for (size_t _i = 0; _i < (array).size; _i++) {                                             \
-            if ((comparator)((array).items[_i], (item))) {                                         \
+            if ((equals_function)((array).items[_i], (item))) {                                    \
                 found = true;                                                                      \
                 break;                                                                             \
             }                                                                                      \
