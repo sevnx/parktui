@@ -102,7 +102,7 @@ GameConfig game_config_load() {
 }
 
 int32_t find_first_whitespace(const char* str, size_t length) {
-    for (int16_t i = 0; i < (int16_t)length; i++) {
+    for (int32_t i = 0; i < (int32_t)length; i++) {
         char c = str[i];
         if (c == ' ' || c == '\t' || c == '\n' || c == '\r') {
             return i;
