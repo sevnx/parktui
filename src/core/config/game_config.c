@@ -20,7 +20,7 @@ static const char COMMENT_PREFIX = '#';
 static const char* FRAMES_PER_SECOND_PREFIX = "frames_per_second=";
 static const char* DEFAULT_MAP_PATH_PREFIX = "default_map_path=";
 
-static const char* GAME_CONFIG_DEFAULT_FILE_PATH = "resources/config/config.cfg";
+static const char* GAME_CONFIG_DEFAULT_FILE_PATH = "resources/config/default.cfg";
 static const char* GAME_CONFIG_ENV_VAR_NAME = "PARKTUI_GAME_CONFIG";
 
 GameConfig game_config_load() {
