@@ -1,4 +1,5 @@
 #include "map.h"
+#include "lib/error/exit.h"
 
 #include <assert.h>
 #include <stdio.h>
@@ -8,15 +9,13 @@ void map_load(Map* map, const char* file_path, Arena* arena) {
     FILE* file = fopen(file_path, "r");
 
     if (!file) {
-        return;
-        // TODO : handle file failed to open
+        EXIT_WITH_MESSAGE("Failed to open map file: %s", file_path);
     }
 
     uint16_t width, height;
     if (fscanf(file, "%hu %hu", &width, &height) != 2) {
         fclose(file);
-        return;
-        // TODO : handle dimension not at the beginning of the file
+        EXIT_WITH_MESSAGE("Failed to parse map dimensions: %s", file_path);
     }
 
     map->size.width = width;
