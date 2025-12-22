@@ -21,6 +21,8 @@ static const char COMMENT_PREFIX = '#';
 static const char* GAME_CONFIG_DEFAULT_FILE_PATH = "resources/config/default.cfg";
 static const char* GAME_CONFIG_ENV_VAR_NAME = "PARKTUI_GAME_CONFIG";
 
+int32_t find_first_whitespace(const char* str, size_t length);
+
 GameConfig game_config_load() {
     const char* file_path = getenv(GAME_CONFIG_ENV_VAR_NAME);
     if (file_path == NULL) {
@@ -74,9 +76,12 @@ GameConfig game_config_load() {
             size_t path_len = strlen(path);
             if (line[strlen(map_key)] == '=' && path_len > 0 &&
                 path_len < GAME_CONFIG_MAX_PATH_LEN) {
-                // Remove the trailing newline
-                strncpy(config.default_map_path, path, path_len - 1);
-                config.default_map_path[path_len - 1] = '\0';
+                int32_t whitespace_index = find_first_whitespace(path, path_len);
+                if (whitespace_index == -1) {
+                    whitespace_index = (int32_t)path_len;
+                }
+                strncpy(config.default_map_path, path, (size_t)(whitespace_index));
+                config.default_map_path[whitespace_index] = '\0';
                 parsed_keys[CONFIG_DEFAULT_MAP_PATH] = true;
             } else {
                 fclose(file);
@@ -94,4 +99,14 @@ GameConfig game_config_load() {
     }
 
     return config;
+}
+
+int32_t find_first_whitespace(const char* str, size_t length) {
+    for (int16_t i = 0; i < (int16_t)length; i++) {
+        char c = str[i];
+        if (c == ' ' || c == '\t' || c == '\n' || c == '\r') {
+            return i;
+        }
+    }
+    return -1;
 }
