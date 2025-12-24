@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/config/game_config.h"
 #include "core/config/session_config.h"
 #include "core/fsm/action.h"
 #include "core/fsm/dialog.h"
@@ -41,12 +42,17 @@ struct FSM {
 
     // --- STATE ELEMENTS --- //
     DialogContext dialog_context;
+    GameConfig game_config;
     SessionConfig session_config;
     Session* current_session;
 };
 
 /** Initializes the FSM */
-void fsm_init(FSM* fsm, GameArenas* arenas, UIHandler* ui_handler, StateKind initial_state);
+void fsm_init(FSM* fsm,
+              GameArenas* arenas,
+              UIHandler* ui_handler,
+              GameConfig game_config,
+              StateKind initial_state);
 
 /** Runs the FSM in an infinite loop */
 void fsm_infinite_loop(FSM* fsm);

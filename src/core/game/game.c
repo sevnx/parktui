@@ -46,9 +46,10 @@ void game_run() {
     FSM fsm;
 
     game_arenas_init(&memory);
-    ui_init(&ui_handler, memory.ui, memory.frame, DEFAULT_GAME_CONFIG.frames_per_second);
+    GameConfig game_config = game_config_load();
+    ui_init(&ui_handler, memory.ui, memory.frame, game_config.frames_per_second);
 
-    fsm_init(&fsm, &memory, &ui_handler, STATE_CONFIGURING);
+    fsm_init(&fsm, &memory, &ui_handler, game_config, STATE_CONFIGURING);
     fsm_infinite_loop(&fsm);
 
     ui_cleanup(&ui_handler);
