@@ -44,6 +44,9 @@ bool cell_can_move_into(Cell* cell, int16_t vehicle_id) {
             occupied_by_target = cell->data.exit.exit->slot.occupied_by;
             break;
         case BARRIER:
+            if (cell->data.barrier.barrier->barrier_state != BARRIER_STATE_OPEN) {
+                return false;
+            }
             occupied_by_target = cell->data.barrier.barrier->slot.occupied_by;
             break;
         case PARKING_SLOT:

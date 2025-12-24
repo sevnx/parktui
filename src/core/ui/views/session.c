@@ -285,9 +285,15 @@ void game_view_draw_map(const SessionView* view) {
                             break;
                     }
                     break;
-
                 case BARRIER:
-                    ch = L'╽';
+                    switch (cell->data.barrier.barrier->barrier_state) {
+                        case BARRIER_STATE_CLOSED:
+                            ch = L'╽';
+                            break;
+                        case BARRIER_STATE_OPEN:
+                            ch = L' ';
+                            break;
+                    }
                     color = TERM_COLOR_YELLOW;
                     break;
 

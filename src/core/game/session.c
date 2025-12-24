@@ -26,7 +26,7 @@ void session_init(Session* session,
                        CONDITIONAL_EVENTS,
                        CONDITIONAL_EVENT_COUNT,
                        session_config.random_event_occurrence_probability);
-    vehicle_manager_init(&session->vehicle_manager, arena);
+    vehicle_manager_init(&session->vehicle_manager, arena, &session->session_state);
     vehicle_manager_load_models(&session->vehicle_manager);
     session->arena = arena;
 }
