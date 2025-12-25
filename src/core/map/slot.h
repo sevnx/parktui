@@ -19,11 +19,17 @@ typedef struct ParkingSlot {
     uint8_t indicator_position_count;
 } ParkingSlot;
 
+typedef enum BarrierState {
+    BARRIER_STATE_CLOSED,
+    BARRIER_STATE_OPEN,
+} BarrierState;
+
 typedef struct EntryExitSlot {
     Slot slot;
     CardinalDirection orientation;
     Position* barrier_positions;
     uint8_t barrier_position_count;
+    BarrierState barrier_state;
 } EntryExitSlot;
 
 PositionLine parking_get_parking_slot_front(ParkingSlot* slot);

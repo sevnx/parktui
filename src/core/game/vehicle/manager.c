@@ -56,7 +56,7 @@ void vehicle_model_list_load(VehicleModelList* list, Arena* arena, const char* d
     closedir(dir);
 }
 
-void vehicle_manager_init(VehicleManager* manager, Arena* arena) {
+void vehicle_manager_init(VehicleManager* manager, Arena* arena, SessionState* state) {
     manager->free_head = NULL;
     manager->active_head = NULL;
     manager->active_tail = NULL;
@@ -66,6 +66,7 @@ void vehicle_manager_init(VehicleManager* manager, Arena* arena) {
     manager->manual_vehicle = NULL;
 #endif
     manager->next_vehicle_id = 0;
+    manager->state = state;
 }
 
 DYNAMIC_ARRAY_DEFINE(uint16_t);
@@ -137,6 +138,7 @@ void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking) {
     vehicle->facing = entry->orientation;
     vehicle->front = parking_get_entry_slot_front(entry);
     vehicle->movement_dir = MOVEMENT_FORWARD;
+    vehicle->state.data.entering.frames_to_open_barrier = manager->state->frames_to_open_barrier;
     vehicle->next = NULL;
 
     LOG_INFO("VEHICLE - SPAWNED AT (START - (X %d, Y %d), END - (X %d, Y %d))",
@@ -240,11 +242,20 @@ static void vehicle_tick_move(Vehicle* vehicle, Parking* parking) {
     }
 }
 
-static VehicleStateKind vehicle_tick_state_check_transition(Vehicle* vehicle, Parking* parking) {
+static VehicleStateKind vehicle_manager_tick_vehicle_check_transition(VehicleManager* manager,
+                                                                      Vehicle* vehicle,
+                                                                      Parking* parking) {
     switch (vehicle->state.kind) {
         case VEHICLE_STATE_ENTERING:
+            if (vehicle->state.data.entering.frames_to_open_barrier > 0) {
+                vehicle->state.data.entering.frames_to_open_barrier--;
+            } else {
+                vehicle->state.data.entering.entry->barrier_state = BARRIER_STATE_OPEN;
+            }
+
             // Check if out of entrance
             if (is_vehicle_out_of_entrance(vehicle, vehicle->state.data.entering.entry)) {
+                vehicle->state.data.entering.entry->barrier_state = BARRIER_STATE_CLOSED;
                 vehicle->state.data.entering.entry->slot.occupied_by = SLOT_UNOCCUPIED;
                 vehicle->state.kind = VEHICLE_STATE_SEARCHING;
             }
@@ -283,8 +294,21 @@ static VehicleStateKind vehicle_tick_state_check_transition(Vehicle* vehicle, Pa
         case VEHICLE_STATE_EXITING:
             if (vehicle_advance_check(vehicle, &parking->map, MOVEMENT_FORWARD) !=
                 VEHICLE_MOVEMENT_RESULT_SUCCESS) {
-                vehicle->state.data.exiting.exit->slot.occupied_by = SLOT_UNOCCUPIED;
-                vehicle->state.kind = VEHICLE_STATE_EXITED;
+                if (vehicle->state.data.exiting.exit->barrier_state == BARRIER_STATE_OPEN) {
+                    vehicle->state.data.exiting.exit->barrier_state = BARRIER_STATE_CLOSED;
+                    vehicle->state.data.exiting.exit->slot.occupied_by = SLOT_UNOCCUPIED;
+                    vehicle->state.kind = VEHICLE_STATE_EXITED;
+                } else if (vehicle->state.data.exiting.is_in_front_of_barrier) {
+                    if (vehicle->state.data.exiting.frames_to_open_barrier > 0) {
+                        vehicle->state.data.exiting.frames_to_open_barrier--;
+                    } else {
+                        vehicle->state.data.exiting.exit->barrier_state = BARRIER_STATE_OPEN;
+                    }
+                } else {
+                    vehicle->state.data.exiting.is_in_front_of_barrier = true;
+                    vehicle->state.data.exiting.frames_to_open_barrier =
+                      manager->state->frames_to_open_barrier;
+                }
             }
             break;
         case VEHICLE_STATE_EXITED:
@@ -312,7 +336,8 @@ VehicleStateKind vehicle_manager_tick_vehicle(VehicleManager* manager,
     }
 #endif
     VehicleStateKind current_state = current->state.kind;
-    VehicleStateKind new_state = vehicle_tick_state_check_transition(current, parking);
+    VehicleStateKind new_state =
+      vehicle_manager_tick_vehicle_check_transition(manager, current, parking);
     if (new_state != current_state) {
         switch (new_state) {
             case VEHICLE_STATE_PARKED:

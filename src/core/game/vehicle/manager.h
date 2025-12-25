@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/fsm/dialog.h"
 #include "core/game/parking.h"
 #include "core/game/vehicle/vehicle.h"
 #include "lib/alloc/arena.h"
@@ -27,6 +28,9 @@ typedef struct VehicleManager {
     /** Next vehicle ID */
     int16_t next_vehicle_id;
 
+    /** Session state */
+    SessionState* state;
+
 #ifdef DEBUG
     /** Manual vehicle control */
     bool manual_vehicle_control;
@@ -40,7 +44,7 @@ typedef struct VehicleManagerIterator {
     Vehicle* prev;
 } VehicleManagerIterator;
 
-void vehicle_manager_init(VehicleManager* manager, Arena* arena);
+void vehicle_manager_init(VehicleManager* manager, Arena* arena, SessionState* state);
 
 void vehicle_manager_load_models(VehicleManager* manager);
 

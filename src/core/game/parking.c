@@ -102,6 +102,7 @@ void parking_init(Arena* arena, Parking* parking, const char* file_path) {
                     for (int i = 0; i < entry_exit_slot->barrier_position_count; i++) {
                         entry_exit_slot->barrier_positions[i] = position_dequeue(&special_queue);
                     }
+                    entry_exit_slot->barrier_state = BARRIER_STATE_CLOSED;
                     entry_exit_slot_enqueue(arena, &entries, *entry_exit_slot);
                     break;
                 case EXIT:
@@ -113,6 +114,7 @@ void parking_init(Arena* arena, Parking* parking, const char* file_path) {
                     for (int i = 0; i < entry_exit_slot->barrier_position_count; i++) {
                         entry_exit_slot->barrier_positions[i] = position_dequeue(&special_queue);
                     }
+                    entry_exit_slot->barrier_state = BARRIER_STATE_CLOSED;
                     entry_exit_slot_enqueue(arena, &exits, *entry_exit_slot);
                     break;
                 case BARRIER:
