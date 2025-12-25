@@ -51,7 +51,7 @@ typedef enum {
 typedef union VehicleStateData {
     struct {
         EntryExitSlot* entry;
-        uint8_t frame_to_open;
+        uint8_t frames_to_open_barrier;
     } entering;
     struct {
         ParkingSlot* parking_slot;
@@ -67,7 +67,7 @@ typedef union VehicleStateData {
     struct {
         EntryExitSlot* exit;
         bool is_in_front_of_barrier;
-        uint8_t frame_to_open_barrier;
+        uint8_t frames_to_open_barrier;
     } exiting;
     struct {
         char unused;

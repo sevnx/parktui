@@ -138,7 +138,7 @@ void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking) {
     vehicle->facing = entry->orientation;
     vehicle->front = parking_get_entry_slot_front(entry);
     vehicle->movement_dir = MOVEMENT_FORWARD;
-    vehicle->state.data.entering.frame_to_open = manager->state->barrier_frame_to_open;
+    vehicle->state.data.entering.frames_to_open_barrier = manager->state->frames_to_open_barrier;
     vehicle->next = NULL;
 
     LOG_INFO("VEHICLE - SPAWNED AT (START - (X %d, Y %d), END - (X %d, Y %d))",
@@ -247,8 +247,8 @@ static VehicleStateKind vehicle_manager_tick_vehicle_check_transition(VehicleMan
                                                                       Parking* parking) {
     switch (vehicle->state.kind) {
         case VEHICLE_STATE_ENTERING:
-            if (vehicle->state.data.entering.frame_to_open > 0) {
-                vehicle->state.data.entering.frame_to_open--;
+            if (vehicle->state.data.entering.frames_to_open_barrier > 0) {
+                vehicle->state.data.entering.frames_to_open_barrier--;
             } else {
                 vehicle->state.data.entering.entry->barrier_state = BARRIER_STATE_OPEN;
             }
@@ -299,15 +299,15 @@ static VehicleStateKind vehicle_manager_tick_vehicle_check_transition(VehicleMan
                     vehicle->state.data.exiting.exit->slot.occupied_by = SLOT_UNOCCUPIED;
                     vehicle->state.kind = VEHICLE_STATE_EXITED;
                 } else if (vehicle->state.data.exiting.is_in_front_of_barrier) {
-                    if (vehicle->state.data.exiting.frame_to_open_barrier > 0) {
-                        vehicle->state.data.exiting.frame_to_open_barrier--;
+                    if (vehicle->state.data.exiting.frames_to_open_barrier > 0) {
+                        vehicle->state.data.exiting.frames_to_open_barrier--;
                     } else {
                         vehicle->state.data.exiting.exit->barrier_state = BARRIER_STATE_OPEN;
                     }
                 } else {
                     vehicle->state.data.exiting.is_in_front_of_barrier = true;
-                    vehicle->state.data.exiting.frame_to_open_barrier =
-                      manager->state->barrier_frame_to_open;
+                    vehicle->state.data.exiting.frames_to_open_barrier =
+                      manager->state->frames_to_open_barrier;
                 }
             }
             break;

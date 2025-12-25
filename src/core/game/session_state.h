@@ -1,7 +1,7 @@
 #include "core/config/session_config.h"
 
 typedef struct {
-    uint8_t barrier_frame_to_open;
+    uint8_t frames_to_open_barrier;
     double satisfaction;
     double balance;
     int time;
