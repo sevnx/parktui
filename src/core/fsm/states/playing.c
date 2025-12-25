@@ -20,10 +20,7 @@ void fsm_state_playing_on_enter(FSM* fsm) {
             fprintf(stderr, "Failed to allocate session\n");
             exit(EXIT_FAILURE);
         }
-        session_init(fsm->current_session,
-                     fsm->arenas->session,
-                     fsm->session_config,
-                     fsm->game_config.default_map_path);
+        session_init(fsm->current_session, fsm->arenas->session, fsm->session_config);
     }
 
     HUDData* hud_data = arena_alloc(fsm->arenas->ui, sizeof(HUDData));
@@ -50,7 +47,7 @@ void fsm_state_playing_on_enter(FSM* fsm) {
         session_view_init_data(game_view,
                                &fsm->current_session->vehicle_manager,
                                hud_data,
-                               &fsm->current_session->parking.map);
+                               fsm->current_session->parking.map);
         ui_set_base(fsm->ui, game_view, SCREEN_GAME, fsm->ui->term_size);
     }
 }
@@ -104,20 +101,19 @@ void fsm_state_playing_on_input(FSM* fsm, Action* action, int ch) {
             vehicle_manager_manual_next(&session->vehicle_manager);
             break;
         case KEY_LEFT:
-            vehicle_manager_manual_turn(
-              &session->vehicle_manager, &session->parking.map, TURN_LEFT);
+            vehicle_manager_manual_turn(&session->vehicle_manager, session->parking.map, TURN_LEFT);
             break;
         case KEY_RIGHT:
             vehicle_manager_manual_turn(
-              &session->vehicle_manager, &session->parking.map, TURN_RIGHT);
+              &session->vehicle_manager, session->parking.map, TURN_RIGHT);
             break;
         case KEY_UP:
             vehicle_manager_manual_advance(
-              &session->vehicle_manager, &session->parking.map, MOVEMENT_FORWARD);
+              &session->vehicle_manager, session->parking.map, MOVEMENT_FORWARD);
             break;
         case KEY_DOWN:
             vehicle_manager_manual_advance(
-              &session->vehicle_manager, &session->parking.map, MOVEMENT_REVERSE);
+              &session->vehicle_manager, session->parking.map, MOVEMENT_REVERSE);
             break;
 #endif
         default:

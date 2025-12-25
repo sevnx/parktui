@@ -7,6 +7,7 @@
 #include "core/fsm/states.h"
 #include "core/game/game.h"
 #include "core/game/session.h"
+#include "core/map/map.h"
 #include "core/ui/ui_handler.h"
 
 typedef enum {
@@ -45,6 +46,7 @@ struct FSM {
     GameConfig game_config;
     SessionConfig session_config;
     Session* current_session;
+    MapArray maps;
 };
 
 /** Initializes the FSM */

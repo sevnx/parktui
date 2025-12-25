@@ -2,6 +2,7 @@
 #include "core/ui/view_list.h"
 #include "core/ui/views/dialog.h"
 #include "core/ui/views/error.h"
+#include "core/ui/views/map_select.h"
 #include "core/ui/views/pause.h"
 #include "core/ui/views/session.h"
 #include "core/ui/views/welcome.h"
@@ -33,6 +34,13 @@ static const ViewCallbacks view_callbacks[] = {
         .view_draw = welcome_view_draw,
         .view_refresh = welcome_view_refresh,
         .view_handle_input = welcome_view_handle_input,
+    },
+    [SCREEN_MAP_SELECT] = {
+        .view_cleanup_windows = map_select_view_cleanup_windows,
+        .view_init_windows = map_select_view_init_windows,
+        .view_draw = map_select_view_draw,
+        .view_refresh = map_select_view_refresh,
+        .view_handle_input = map_select_view_handle_input,
     },
     [SCREEN_DIALOG] = {
         .view_cleanup_windows = dialog_view_cleanup_windows,

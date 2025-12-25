@@ -3,7 +3,7 @@
 #include "core/map/slot.h"
 
 typedef struct Parking {
-    Map map;
+    Map* map;
 
     ParkingSlot* parking_slots;
     uint8_t parking_slot_count;
@@ -16,4 +16,4 @@ typedef struct Parking {
     uint8_t exit_count;
 } Parking;
 
-void parking_init(Arena* arena, Parking* parking, const char* file_path);
+void parking_init(Arena* arena, Parking* parking, Map* map);

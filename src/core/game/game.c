@@ -11,6 +11,11 @@
 #include "lib/time/instant.h"
 
 void game_arenas_init(GameArenas* memory) {
+    memory->game = arena_new(GAME_ARENA_CAPACITY);
+    if (memory->game == NULL) {
+        fprintf(stderr, "Failed to allocate game arena\n");
+        exit(EXIT_FAILURE);
+    }
     memory->session = arena_new(SESSION_ARENA_CAPACITY);
     if (memory->session == NULL) {
         fprintf(stderr, "Failed to allocate session arena\n");
@@ -34,6 +39,7 @@ void game_arenas_init(GameArenas* memory) {
 }
 
 void game_arenas_cleanup(GameArenas* memory) {
+    arena_free(memory->game);
     arena_free(memory->session);
     arena_free(memory->ui);
     arena_free(memory->frame);

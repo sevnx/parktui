@@ -1,19 +1,20 @@
 #include "game_config.h"
 #include "lib/error/exit.h"
+#include <dirent.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 typedef enum {
     CONFIG_FRAMES_PER_SECOND,
-    CONFIG_DEFAULT_MAP_PATH,
+    CONFIG_MAP_DIRECTORY,
 } ConfigKey;
 
 #define CONFIG_KEY_COUNT 2
 
 static const char* CONFIG_KEY_NAMES[CONFIG_KEY_COUNT] = {
     [CONFIG_FRAMES_PER_SECOND] = "frames_per_second",
-    [CONFIG_DEFAULT_MAP_PATH] = "default_map_path",
+    [CONFIG_MAP_DIRECTORY] = "map_directory",
 };
 
 static const char COMMENT_PREFIX = '#';
@@ -38,7 +39,7 @@ GameConfig game_config_load() {
 
     bool parsed_keys[CONFIG_KEY_COUNT] = {
         [CONFIG_FRAMES_PER_SECOND] = false,
-        [CONFIG_DEFAULT_MAP_PATH] = false,
+        [CONFIG_MAP_DIRECTORY] = false,
     };
 
     char line[512];
@@ -68,21 +69,29 @@ GameConfig game_config_load() {
                 EXIT_WITH_MESSAGE("Failed to parse frames per second");
             }
         } else if (strncmp(line,
-                           CONFIG_KEY_NAMES[CONFIG_DEFAULT_MAP_PATH],
-                           strlen(CONFIG_KEY_NAMES[CONFIG_DEFAULT_MAP_PATH])) == 0) {
-            const char* map_key = CONFIG_KEY_NAMES[CONFIG_DEFAULT_MAP_PATH];
+                           CONFIG_KEY_NAMES[CONFIG_MAP_DIRECTORY],
+                           strlen(CONFIG_KEY_NAMES[CONFIG_MAP_DIRECTORY])) == 0) {
+            const char* map_key = CONFIG_KEY_NAMES[CONFIG_MAP_DIRECTORY];
 
             char* path = line + strlen(map_key) + 1;
             size_t path_len = strlen(path);
-            if (line[strlen(map_key)] == '=' && path_len > 0 &&
-                path_len < GAME_CONFIG_MAX_PATH_LEN) {
+            if (line[strlen(map_key)] == '=' && path_len > 0 && path_len < PATH_MAX) {
                 int32_t whitespace_index = find_first_whitespace(path, path_len);
                 if (whitespace_index == -1) {
                     whitespace_index = (int32_t)path_len;
                 }
-                strncpy(config.default_map_path, path, (size_t)(whitespace_index));
-                config.default_map_path[whitespace_index] = '\0';
-                parsed_keys[CONFIG_DEFAULT_MAP_PATH] = true;
+                strncpy(config.map_directory, path, (size_t)(whitespace_index));
+                config.map_directory[whitespace_index] = '\0';
+
+                DIR* dir = opendir(config.map_directory);
+                if (dir == NULL) {
+                    fclose(file);
+                    EXIT_WITH_MESSAGE("Map directory does not exist or is not accessible: %s",
+                                      path);
+                }
+                closedir(dir);
+
+                parsed_keys[CONFIG_MAP_DIRECTORY] = true;
             } else {
                 fclose(file);
                 EXIT_WITH_MESSAGE("Failed to parse default map path");

@@ -146,7 +146,7 @@ void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking) {
              vehicle->front.start.y,
              vehicle->front.end.x,
              vehicle->front.end.y);
-    vehicle_set_road_occupancy(vehicle, temp_arena, &parking->map, true);
+    vehicle_set_road_occupancy(vehicle, temp_arena, parking->map, true);
 
     arena_clear(temp_arena);
 }
@@ -173,18 +173,18 @@ static void vehicle_tick_move(Vehicle* vehicle, Parking* parking) {
     switch (vehicle->state.kind) {
         case VEHICLE_STATE_ENTERING:;
             // When entering, advance until we reach a road or we cannot advance anymore
-            switch (vehicle_advance_check(vehicle, &parking->map, MOVEMENT_FORWARD)) {
+            switch (vehicle_advance_check(vehicle, parking->map, MOVEMENT_FORWARD)) {
                 case VEHICLE_MOVEMENT_RESULT_SUCCESS:
-                    vehicle_advance(vehicle, &parking->map, MOVEMENT_FORWARD);
+                    vehicle_advance(vehicle, parking->map, MOVEMENT_FORWARD);
                     break;
                 case VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE:
                     // Try to turn
-                    if (vehicle_turn_check(vehicle, &parking->map, TURN_LEFT) ==
+                    if (vehicle_turn_check(vehicle, parking->map, TURN_LEFT) ==
                         VEHICLE_MOVEMENT_RESULT_SUCCESS) {
-                        vehicle_turn(vehicle, &parking->map, TURN_LEFT);
-                    } else if (vehicle_turn_check(vehicle, &parking->map, TURN_RIGHT) ==
+                        vehicle_turn(vehicle, parking->map, TURN_LEFT);
+                    } else if (vehicle_turn_check(vehicle, parking->map, TURN_RIGHT) ==
                                VEHICLE_MOVEMENT_RESULT_SUCCESS) {
-                        vehicle_turn(vehicle, &parking->map, TURN_RIGHT);
+                        vehicle_turn(vehicle, parking->map, TURN_RIGHT);
                     } else {
                         LOG_WARN("VEHICLE | IN ENTRANCE | BLOCKED");
                         break;
@@ -204,19 +204,19 @@ static void vehicle_tick_move(Vehicle* vehicle, Parking* parking) {
 
             int random_move = random_0_to_n(10) - 1;
             if (random_move < 6) {
-                if (vehicle_advance_check(vehicle, &parking->map, MOVEMENT_FORWARD) ==
+                if (vehicle_advance_check(vehicle, parking->map, MOVEMENT_FORWARD) ==
                     VEHICLE_MOVEMENT_RESULT_SUCCESS) {
-                    vehicle_advance(vehicle, &parking->map, MOVEMENT_FORWARD);
+                    vehicle_advance(vehicle, parking->map, MOVEMENT_FORWARD);
                 }
             } else if (random_move < 8) {
-                if (vehicle_turn_check(vehicle, &parking->map, TURN_LEFT) ==
+                if (vehicle_turn_check(vehicle, parking->map, TURN_LEFT) ==
                     VEHICLE_MOVEMENT_RESULT_SUCCESS) {
-                    vehicle_turn(vehicle, &parking->map, TURN_LEFT);
+                    vehicle_turn(vehicle, parking->map, TURN_LEFT);
                 }
             } else {
-                if (vehicle_turn_check(vehicle, &parking->map, TURN_RIGHT) ==
+                if (vehicle_turn_check(vehicle, parking->map, TURN_RIGHT) ==
                     VEHICLE_MOVEMENT_RESULT_SUCCESS) {
-                    vehicle_turn(vehicle, &parking->map, TURN_RIGHT);
+                    vehicle_turn(vehicle, parking->map, TURN_RIGHT);
                 }
             }
             break;
@@ -228,9 +228,9 @@ static void vehicle_tick_move(Vehicle* vehicle, Parking* parking) {
             break;
         case VEHICLE_STATE_EXITING:
             // If it cannot advance, we just remove it, probably means that it is out of the parking
-            if (vehicle_advance_check(vehicle, &parking->map, MOVEMENT_FORWARD) ==
+            if (vehicle_advance_check(vehicle, parking->map, MOVEMENT_FORWARD) ==
                 VEHICLE_MOVEMENT_RESULT_SUCCESS) {
-                vehicle_advance(vehicle, &parking->map, MOVEMENT_FORWARD);
+                vehicle_advance(vehicle, parking->map, MOVEMENT_FORWARD);
             }
             break;
         case VEHICLE_STATE_EXITED:
@@ -292,7 +292,7 @@ static VehicleStateKind vehicle_manager_tick_vehicle_check_transition(VehicleMan
             }
             break;
         case VEHICLE_STATE_EXITING:
-            if (vehicle_advance_check(vehicle, &parking->map, MOVEMENT_FORWARD) !=
+            if (vehicle_advance_check(vehicle, parking->map, MOVEMENT_FORWARD) !=
                 VEHICLE_MOVEMENT_RESULT_SUCCESS) {
                 if (vehicle->state.data.exiting.exit->barrier_state == BARRIER_STATE_OPEN) {
                     vehicle->state.data.exiting.exit->barrier_state = BARRIER_STATE_CLOSED;

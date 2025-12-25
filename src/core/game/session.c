@@ -6,19 +6,15 @@
 #include <assert.h>
 #include <stdlib.h>
 
-void session_init(Session* session,
-                  Arena* arena,
-                  SessionConfig session_config,
-                  const char* map_path) {
+void session_init(Session* session, Arena* arena, SessionConfig session_config) {
     assert(session != NULL);
     assert(session_config.starting_balance >= 0);
     assert(session_config.starting_satisfaction >= 0.0 &&
            session_config.starting_satisfaction <= 1.0);
     assert(arena != NULL);
-    assert(map_path != NULL);
 
     session_state_init(&session->session_state, session_config);
-    parking_init(arena, &session->parking, map_path);
+    parking_init(arena, &session->parking, session_config.selected_map);
     event_manager_init(&session->event_manager,
                        arena,
                        RANDOM_EVENTS,
