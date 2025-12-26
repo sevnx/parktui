@@ -5,10 +5,7 @@
 #include <stdint.h>
 
 typedef struct {
-    uint8_t frames_to_open_barrier;
-    int16_t starting_balance;
-    double starting_satisfaction;
-    double random_event_occurrence_probability;
+    Level level;
     Map* selected_map;
 } SessionConfig;
 

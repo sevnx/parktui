@@ -287,9 +287,24 @@ void game_view_draw_map(const SessionView* view) {
                     }
                     break;
                 case BARRIER:
+                    wchar_t barrier_ch;
+                    switch (cell->data.barrier.barrier->orientation) {
+                        case CARDINAL_DIRECTION_NORTH:
+                        case CARDINAL_DIRECTION_SOUTH:
+                            barrier_ch = L'═';
+                            break;
+                        case CARDINAL_DIRECTION_WEST:
+                        case CARDINAL_DIRECTION_EAST:
+                            barrier_ch = L'╿';
+                            break;
+                        default:
+                            assert(false);
+                            break;
+                    }
+
                     switch (cell->data.barrier.barrier->barrier_state) {
                         case BARRIER_STATE_CLOSED:
-                            ch = L'╽';
+                            ch = barrier_ch;
                             break;
                         case BARRIER_STATE_OPEN:
                             ch = L' ';
@@ -466,7 +481,12 @@ wchar_t* get_hud_window_value(Arena* arena,
             swprintf(value, max_length, L"%.0f%%", *hud_data->satisfaction * 100);
             break;
         case HUD_WINDOW_TIME:
-            swprintf(value, max_length, L"Time : %d s", *hud_data->time);
+            swprintf(value,
+                     max_length,
+                     L"Day %d | %02d:%02d",
+                     hud_data->time->days + 1,
+                     hud_data->time->hours,
+                     hud_data->time->minutes);
             break;
     }
     return value;

@@ -1,4 +1,5 @@
 #include "manager.h"
+#include "core/game/session_time.h"
 #include "core/game/vehicle/vehicle.h"
 #include "core/map/cell.h"
 #include "core/map/direction.h"
@@ -13,7 +14,11 @@
 #include <assert.h>
 #include <dirent.h>
 #include <limits.h>
+#include <stdint.h>
 #include <string.h>
+
+#define PARKING_LOT_CHECK_INTERVAL 15
+#define PARKING_LOT_CHECKS_PER_HOUR (SESSION_TIME_MINUTES_PER_HOUR / PARKING_LOT_CHECK_INTERVAL)
 
 typedef struct {
     Move move;
@@ -41,6 +46,10 @@ static bool is_vehicle_out_of_parking_slot(Vehicle* vehicle, Parking* parking, P
 static void vehicle_collect_moves(Vehicle* vehicle,
                                   Parking* parking,
                                   MoveWithResult moves[STEER_DIRECTION_COUNT]);
+
+static VehicleProfile roll_vehicle_profile(SessionState* state);
+
+static bool vehicle_should_leave_parking_lot(Vehicle* vehicle);
 
 void vehicle_model_list_load(VehicleModelList* list, Arena* arena, const char* directory) {
     LOG_TRACE("VEHICLE - LOAD MODEL LIST | DIRECTORY %s", directory);
@@ -86,7 +95,7 @@ void vehicle_manager_init(VehicleManager* manager, Arena* arena, SessionState* s
 
 DYNAMIC_ARRAY_DEFINE(uint16_t);
 
-void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking, uint32_t timestamp) {
+void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking) {
     LOG_TRACE("VEHICLE - SPAWN");
 
     Arena* temp_arena = scratch_arena_get();
@@ -117,6 +126,7 @@ void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking, ui
     EntryExitSlot* entry = &parking->entries[DYNAMIC_ARRAY_GET(entries, entry_index)];
     entry->slot.occupied_by = vehicle_id;
 
+    manager->state->statistics.total_cars_entered++;
     Vehicle* vehicle = manager->free_head;
     if (vehicle == NULL) {
         vehicle = arena_alloc(manager->arena, sizeof(Vehicle));
@@ -148,18 +158,16 @@ void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking, ui
     vehicle->speed = 1;
     vehicle->id = vehicle_id;
     vehicle->color = (VehicleColor)random_0_to_n((uint16_t)VEHICLE_COLOR_COUNT - 1);
-    vehicle->spawn_time = timestamp;
+    session_time_init(&vehicle->since_spawn);
     vehicle->state.data.entering.entry = entry;
     vehicle->facing = entry->orientation;
     vehicle->front = parking_get_entry_slot_front(entry);
-    vehicle->state.data.entering.frames_to_open_barrier = manager->state->frames_to_open_barrier;
+    vehicle->state.data.entering.frames_to_open_barrier =
+      manager->state->modifiers.frames_to_open_barrier;
     vehicle->next = NULL;
+    vehicle->profile = roll_vehicle_profile(manager->state);
 
-    LOG_INFO("VEHICLE - SPAWNED AT (START - (X %d, Y %d), END - (X %d, Y %d))",
-             vehicle->front.start.x,
-             vehicle->front.start.y,
-             vehicle->front.end.x,
-             vehicle->front.end.y);
+    LOG_INFO("VEHICLE - SPAWNED | ID %d | PROFILE %d", vehicle->id, vehicle->profile);
     vehicle_set_road_occupancy(vehicle, temp_arena, parking->map, true);
 
     arena_clear(temp_arena);
@@ -311,7 +319,6 @@ static void vehicle_parking_spot_pathfinding(Vehicle* vehicle, Parking* parking,
         EntryExitSlot* exit = &parking->exits[i];
         PositionLine exit_line = parking_get_exit_slot_enter_line(exit);
         MoveWithResult move = move_results[STEER_STRAIGHT];
-        LOG_INFO("VEHICLE - PATHFINDING | EXIT %d | MOVE %d", i, move.result.kind);
         if (move.result.kind == VEHICLE_MOVEMENT_RESULT_SUCCESS &&
             is_position_line_equal(move.result.data.success.new_front, exit_line)) {
             LOG_DEBUG("VEHICLE - PATHFINDING | DETECTED EXIT ON SAME AXIS, SHOULD TAKE NEXT TURN");
@@ -358,7 +365,9 @@ static void vehicle_exit_pathfinding(Vehicle* vehicle, Parking* parking, Arena* 
 
     for (int i = 0; i < STEER_DIRECTION_COUNT; i++) {
         MoveWithResult move = move_results[i];
-        if (move.result.kind == VEHICLE_MOVEMENT_RESULT_SUCCESS) {
+        CellType front_cell_type = move.result.data.success.new_front_cell_type;
+        if (move.result.kind == VEHICLE_MOVEMENT_RESULT_SUCCESS &&
+            (front_cell_type == ROAD || front_cell_type == EXIT)) {
             if (is_position_line_on_same_axis(move.result.data.success.new_front,
                                               vehicle->state.data.leaving.exit_line,
                                               move.result.data.success.new_facing)) {
@@ -382,42 +391,28 @@ static void vehicle_exit_pathfinding(Vehicle* vehicle, Parking* parking, Arena* 
 }
 
 static void vehicle_tick_move(Vehicle* vehicle, Parking* parking, Arena* arena) {
-
     switch (vehicle->state.kind) {
-        case VEHICLE_STATE_ENTERING:;
+        case VEHICLE_STATE_ENTERING:
             // When entering, advance until we reach a road or we cannot advance anymore
-            switch (
-              vehicle_check_move(vehicle,
-                                 parking->map,
-                                 (Move){ .drive_dir = DRIVE_FORWARD, .steer_dir = STEER_STRAIGHT })
-                .kind) {
+            Move move = (Move){ .drive_dir = DRIVE_FORWARD, .steer_dir = STEER_STRAIGHT };
+            switch (vehicle_check_move(vehicle, parking->map, move).kind) {
                 case VEHICLE_MOVEMENT_RESULT_SUCCESS:
-                    vehicle_move(vehicle,
-                                 parking->map,
-                                 (Move){ .drive_dir = DRIVE_FORWARD, .steer_dir = STEER_STRAIGHT });
+                    vehicle_move(vehicle, parking->map, move);
                     break;
                 case VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE:
                     // Try to turn
-                    if (vehicle_check_move(
-                          vehicle,
-                          parking->map,
-                          (Move){ .drive_dir = DRIVE_FORWARD, .steer_dir = STEER_LEFT })
-                          .kind == VEHICLE_MOVEMENT_RESULT_SUCCESS) {
-                        vehicle_move(vehicle,
-                                     parking->map,
-                                     (Move){ .drive_dir = DRIVE_FORWARD, .steer_dir = STEER_LEFT });
-                    } else if (vehicle_check_move(
-                                 vehicle,
-                                 parking->map,
-                                 (Move){ .drive_dir = DRIVE_FORWARD, .steer_dir = STEER_RIGHT })
-                                 .kind == VEHICLE_MOVEMENT_RESULT_SUCCESS) {
-                        vehicle_move(
-                          vehicle,
-                          parking->map,
-                          (Move){ .drive_dir = DRIVE_FORWARD, .steer_dir = STEER_RIGHT });
+                    move = (Move){ .drive_dir = DRIVE_FORWARD, .steer_dir = STEER_LEFT };
+                    if (vehicle_check_move(vehicle, parking->map, move).kind ==
+                        VEHICLE_MOVEMENT_RESULT_SUCCESS) {
+                        vehicle_move(vehicle, parking->map, move);
                     } else {
-                        LOG_WARN("VEHICLE | IN ENTRANCE | BLOCKED");
-                        break;
+                        move = (Move){ .drive_dir = DRIVE_FORWARD, .steer_dir = STEER_RIGHT };
+                        if (vehicle_check_move(vehicle, parking->map, move).kind ==
+                            VEHICLE_MOVEMENT_RESULT_SUCCESS) {
+                            vehicle_move(vehicle, parking->map, move);
+                        } else {
+                            LOG_WARN("VEHICLE | IN ENTRANCE | BLOCKED");
+                        }
                     }
                     break;
                 case VEHICLE_MOVEMENT_RESULT_INVALID_POSITION:
@@ -425,15 +420,13 @@ static void vehicle_tick_move(Vehicle* vehicle, Parking* parking, Arena* arena) 
                     break;
             }
             break;
-        case VEHICLE_STATE_SEARCHING:;
+        case VEHICLE_STATE_SEARCHING:
             vehicle_parking_spot_pathfinding(vehicle, parking, arena);
             break;
         case VEHICLE_STATE_PARKED:
             switch (vehicle->state.data.parked.parked_status) {
                 case VEHICLE_PARKED_IDLING:
-                    uint16_t random_leave = random_0_to_n(100);
-                    if (random_leave == 0) {
-                        LOG_DEBUG("VEHICLE - PARKED | %d | LEAVING SLOT", vehicle->id);
+                    if (vehicle_should_leave_parking_lot(vehicle)) {
                         vehicle->state.data.parked.parked_status = VEHICLE_PARKED_REVERSING;
                     }
                     break;
@@ -448,7 +441,7 @@ static void vehicle_tick_move(Vehicle* vehicle, Parking* parking, Arena* arena) 
                           vehicle,
                           parking->map,
                           (Move){ .drive_dir = DRIVE_REVERSE, .steer_dir = STEER_STRAIGHT });
-                    } else if (reverse_move_result.kind == VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE) {
+                    } else {
                         LOG_DEBUG("VEHICLE - PARKED | %d | CANNOT MOVE, TURNING INTO ROAD",
                                   vehicle->id);
                         vehicle->state.data.parked.parked_status = VEHICLE_PARKED_TURNING_INTO_ROAD;
@@ -599,7 +592,7 @@ static VehicleStateKind vehicle_manager_tick_vehicle_check_transition(VehicleMan
                 } else {
                     vehicle->state.data.exiting.is_in_front_of_barrier = true;
                     vehicle->state.data.exiting.frames_to_open_barrier =
-                      manager->state->frames_to_open_barrier;
+                      manager->state->modifiers.frames_to_open_barrier;
                 }
             }
             break;
@@ -620,6 +613,8 @@ VehicleStateKind vehicle_manager_tick_vehicle(VehicleManager* manager,
     Vehicle* current = iterator->current;
     Vehicle* prev = iterator->prev;
 
+    session_time_tick(&current->since_spawn);
+
 #ifdef DEBUG
     if (!manager->manual_vehicle_control) {
 #endif
@@ -634,21 +629,21 @@ VehicleStateKind vehicle_manager_tick_vehicle(VehicleManager* manager,
     if (new_state != current_state) {
         switch (new_state) {
             case VEHICLE_STATE_PARKED:
-                LOG_INFO("VEHICLE - PARKED | COUNT %d", parking->parked_vehicle_count);
+                LOG_INFO("VEHICLE %d - NOW PARKED", current->id);
                 parking->parked_vehicle_count++;
                 break;
             case VEHICLE_STATE_LEAVING:
-                LOG_INFO("VEHICLE - LEAVING | COUNT %d", parking->parked_vehicle_count);
+                LOG_INFO("VEHICLE %d - NOW LEAVING", current->id);
                 parking->parked_vehicle_count--;
                 break;
             case VEHICLE_STATE_ENTERING:
-                LOG_INFO("VEHICLE - ENTERING | COUNT %d", parking->parked_vehicle_count);
+                LOG_INFO("VEHICLE %d - NOW ENTERING", current->id);
                 break;
             case VEHICLE_STATE_SEARCHING:
-                LOG_INFO("VEHICLE - SEARCHING | COUNT %d", parking->parked_vehicle_count);
+                LOG_INFO("VEHICLE %d - NOW SEARCHING", current->id);
                 break;
             case VEHICLE_STATE_EXITING:
-                LOG_INFO("VEHICLE - EXITING | COUNT %d", parking->parked_vehicle_count);
+                LOG_INFO("VEHICLE %d - NOW EXITING", current->id);
                 break;
             case VEHICLE_STATE_EXITED:
 #ifdef DEBUG
@@ -703,9 +698,11 @@ static bool is_vehicle_out_of_entrance(Vehicle* vehicle, EntryExitSlot* entrance
     Position entrance_barrier = entrance->barrier_positions[0];
     switch (entrance->orientation) {
         case CARDINAL_DIRECTION_NORTH:
+            return rear.start.x < entrance_barrier.x;
         case CARDINAL_DIRECTION_SOUTH:
             return rear.start.x > entrance_barrier.x;
         case CARDINAL_DIRECTION_EAST:
+            return rear.start.y > entrance_barrier.y;
         case CARDINAL_DIRECTION_WEST:
             return rear.start.y < entrance_barrier.y;
         default:
@@ -801,9 +798,130 @@ void vehicle_manager_cleanup(VehicleManager* manager) {
     manager->free_head = NULL;
 }
 
+static VehicleProfile roll_vehicle_profile(SessionState* state) {
+    // Base probabilities for each profile
+    double profile_weights[VEHICLE_PROFILE_COUNT] = {
+        [VEHICLE_PROFILE_SHORT_STAY] = 0,
+        [VEHICLE_PROFILE_MEDIUM_STAY] = 0,
+        [VEHICLE_PROFILE_LONG_STAY] = 0,
+        [VEHICLE_PROFILE_ABANDONED] = 0.001,
+    };
+
+    uint8_t prestige_level = (uint8_t)(state->modifiers.prestige * 10);
+    switch (prestige_level) {
+        case 10:
+        case 9:
+        case 8:
+            profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.2;
+            profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0.8;
+            break;
+        case 7:
+        case 6:
+            profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0.5;
+            profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.5;
+            break;
+        case 5:
+        case 4:
+            profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0.05;
+            profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.9;
+            profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0.1;
+            break;
+        case 3:
+            profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0.3;
+            profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.7;
+            break;
+        case 2:
+            profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0.7;
+            profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.3;
+            break;
+        case 1:
+        default:
+            profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 1;
+            break;
+    }
+
+    // Normalize weights
+    double total_weight = 0;
+    for (uint8_t i = 0; i < VEHICLE_PROFILE_COUNT; i++) {
+        total_weight += profile_weights[i];
+    }
+    for (uint8_t i = 0; i < VEHICLE_PROFILE_COUNT; i++) {
+        profile_weights[i] /= total_weight;
+    }
+
+    double random_value = random_0_to_1();
+    for (uint8_t i = 0; i < VEHICLE_PROFILE_COUNT; i++) {
+        if (random_value < profile_weights[i]) {
+            return (VehicleProfile)i;
+        }
+        random_value -= profile_weights[i];
+    }
+    return VEHICLE_PROFILE_SHORT_STAY;
+}
+
+static bool vehicle_should_leave_parking_lot(Vehicle* vehicle) {
+    if (vehicle->since_spawn.minutes % PARKING_LOT_CHECK_INTERVAL != 0) {
+        return false;
+    }
+
+    const uint16_t fifteen_minutes_ticks =
+      vehicle->since_spawn.hours * SESSION_TIME_MINUTES_PER_HOUR / PARKING_LOT_CHECK_INTERVAL +
+      vehicle->since_spawn.minutes / PARKING_LOT_CHECK_INTERVAL;
+
+    double leave_rate;
+    switch (vehicle->profile) {
+        // (0H - 4H)
+        case VEHICLE_PROFILE_SHORT_STAY:
+            const uint16_t SHORT_STAY_MAX_HOURS = 4;
+            if (vehicle->since_spawn.hours >= SHORT_STAY_MAX_HOURS) {
+                return true;
+            } else {
+                const uint16_t FIFTEEN_MINUTES_RATE = 3;
+                leave_rate = FIFTEEN_MINUTES_RATE * fifteen_minutes_ticks / 100.0;
+            }
+            break;
+        // (4H - 8H)
+        case VEHICLE_PROFILE_MEDIUM_STAY:
+            const uint16_t MEDIUM_STAY_MIN_HOUR = 4;
+            const uint16_t MEDIUM_STAY_MAX_HOURS = 8;
+            if (vehicle->since_spawn.hours <= MEDIUM_STAY_MIN_HOUR) {
+                return false;
+            } else if (vehicle->since_spawn.hours >= MEDIUM_STAY_MAX_HOURS) {
+                return true;
+            } else {
+                const uint16_t FIFTEEN_MINUTES_RATE = 2;
+                uint16_t ticks_since_min_stay =
+                  fifteen_minutes_ticks - (MEDIUM_STAY_MIN_HOUR * PARKING_LOT_CHECKS_PER_HOUR);
+                leave_rate = FIFTEEN_MINUTES_RATE * ticks_since_min_stay / 100.0;
+            }
+            break;
+        // (10H - 20H)
+        case VEHICLE_PROFILE_LONG_STAY:
+            const uint16_t LONG_STAY_MIN_HOUR = 10;
+            const uint16_t LONG_STAY_MAX_HOURS = 20;
+            if (vehicle->since_spawn.hours <= LONG_STAY_MIN_HOUR) {
+                return false;
+            } else if (vehicle->since_spawn.hours >= LONG_STAY_MAX_HOURS) {
+                return true;
+            } else {
+                const uint16_t FIFTEEN_MINUTES_RATE = 1;
+                uint16_t ticks_since_min_stay =
+                  fifteen_minutes_ticks - (LONG_STAY_MIN_HOUR * PARKING_LOT_CHECKS_PER_HOUR);
+                leave_rate = FIFTEEN_MINUTES_RATE * ticks_since_min_stay / 100.0;
+            }
+            break;
+        case VEHICLE_PROFILE_ABANDONED:
+            // Constant 0.1% chance that abandoned vehicle leaves
+            leave_rate = 0.001;
+            break;
+    }
+    return random_0_to_1() <= leave_rate;
+}
+
 static bool is_position_line_on_same_axis(PositionLine line1,
                                           PositionLine line2,
                                           CardinalDirection facing) {
+    // Check that either x or y is the same for both lines
     switch (facing) {
         case CARDINAL_DIRECTION_NORTH:
         case CARDINAL_DIRECTION_SOUTH:

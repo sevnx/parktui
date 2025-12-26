@@ -8,12 +8,9 @@
 
 void session_init(Session* session, Arena* arena, SessionConfig session_config) {
     assert(session != NULL);
-    assert(session_config.starting_balance >= 0);
-    assert(session_config.starting_satisfaction >= 0.0 &&
-           session_config.starting_satisfaction <= 1.0);
     assert(arena != NULL);
 
-    session_state_init(&session->session_state, session_config);
+    session_state_init(&session->session_state, &session_config);
     parking_init(arena, &session->parking, session_config.selected_map);
     event_manager_init(&session->event_manager,
                        arena,
@@ -21,7 +18,7 @@ void session_init(Session* session, Arena* arena, SessionConfig session_config) 
                        RANDOM_EVENT_COUNT,
                        CONDITIONAL_EVENTS,
                        CONDITIONAL_EVENT_COUNT,
-                       session_config.random_event_occurrence_probability);
+                       session_config.level);
     vehicle_manager_init(&session->vehicle_manager, arena, &session->session_state);
     vehicle_manager_load_models(&session->vehicle_manager);
     session->arena = arena;
@@ -38,7 +35,8 @@ Event* session_try_trigger_event(Session* session) {
         return conditional_event;
     }
 
-    Event* random_event = event_manager_try_trigger_random(event_manager);
+    Event* random_event = event_manager_try_trigger_random(
+      event_manager, session->session_state.modifiers.random_event_occurrence_probability);
     if (random_event != NULL) {
         return random_event;
     }

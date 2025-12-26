@@ -56,6 +56,7 @@ SOURCES := \
 	core/game/session.c \
 	core/game/parking.c \
 	core/game/session_state.c \
+	core/game/session_time.c \
 	core/game/vehicle/vehicle.c \
 	core/game/vehicle/manager.c \
 	core/fsm/fsm.c \
@@ -67,7 +68,6 @@ SOURCES := \
 	core/event/list.c \
 	core/event/manager.c \
 	core/config/level.c \
-	core/config/session_config.c \
 	core/config/game_config.c \
 	core/ui/view.c \
 	core/ui/view_stack.c \

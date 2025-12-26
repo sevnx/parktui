@@ -50,7 +50,7 @@ void vehicle_manager_init(VehicleManager* manager, Arena* arena, SessionState* s
 
 void vehicle_manager_load_models(VehicleManager* manager);
 
-void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking, uint32_t timestamp);
+void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking);
 
 void vehicle_manager_iterator_init(VehicleManagerIterator* iterator, VehicleManager* manager);
 

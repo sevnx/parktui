@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/game/session_time.h"
 #include "core/map/direction.h"
 #include "core/map/map.h"
 #include "core/map/slot.h"
@@ -148,8 +149,21 @@ typedef struct {
  */
 int vehicle_model_load(VehicleModel* model, Arena* arena, const char* file_path);
 
+typedef enum {
+    // Short stays
+    VEHICLE_PROFILE_SHORT_STAY,
+    // Longer stays
+    VEHICLE_PROFILE_MEDIUM_STAY,
+    // Longest stays
+    VEHICLE_PROFILE_LONG_STAY,
+    // Abandons the car on the parking lot
+    VEHICLE_PROFILE_ABANDONED,
+} VehicleProfile;
+
+#define VEHICLE_PROFILE_COUNT 4
+
 typedef struct Vehicle {
-    uint32_t spawn_time;
+    SessionTime since_spawn;
     int16_t id;
     PositionLine front;
     CardinalDirection facing;
@@ -157,6 +171,7 @@ typedef struct Vehicle {
     VehicleModel* model;
     VehicleColor color;
     VehicleState state;
+    VehicleProfile profile;
     struct Vehicle* next;
 } Vehicle;
 

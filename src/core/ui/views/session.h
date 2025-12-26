@@ -29,7 +29,7 @@ typedef struct {
     /** Balance state in dollars */
     double* balance;
     /** Time since start in seconds */
-    uint32_t* time;
+    SessionTime* time;
 } HUDData;
 
 typedef struct {

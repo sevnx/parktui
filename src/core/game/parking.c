@@ -7,6 +7,7 @@
 #include "lib/collection/queue.h"
 #include "lib/coords/position.h"
 #include "lib/error/exit.h"
+#include "lib/logger/logger.h"
 
 #include <assert.h>
 #include <stdint.h>

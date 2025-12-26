@@ -1,7 +1,5 @@
 #include "core/fsm/states/configuring.h"
 #include "core/config/level.h"
-#include "core/config/session_config.h"
-#include "core/fsm/action.h"
 #include "core/fsm/fsm.h"
 #include "core/ui/ui_handler.h"
 #include "core/ui/view_list.h"
@@ -66,8 +64,9 @@ void fsm_state_configuring_on_enter(FSM* fsm) {
 void fsm_state_configuring_on_exit(FSM* fsm) {
     ConfiguringState* configuring_state = fsm->states[STATE_CONFIGURING].state_data;
 
-    Map* selected_map = &DYNAMIC_ARRAY_GET(fsm->maps, configuring_state->selected_map_index);
-    session_config_init_from_level(&fsm->session_config, configuring_state->level, selected_map);
+    fsm->session_config.level = configuring_state->level;
+    fsm->session_config.selected_map =
+      &DYNAMIC_ARRAY_GET(fsm->maps, configuring_state->selected_map_index);
 
     ui_reset_base(fsm->ui);
 }
