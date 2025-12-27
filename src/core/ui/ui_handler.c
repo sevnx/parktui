@@ -88,7 +88,7 @@ static void ui_update_width(UIHandler* handler) {
 void ui_init(UIHandler* handler,
              Arena* ui_arena,
              Arena* frame_arena,
-             uint8_t default_frames_per_second) {
+             uint16_t default_frames_per_second) {
     assert(handler != NULL);
     assert(ui_arena != NULL);
     assert(frame_arena != NULL);

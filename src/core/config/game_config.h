@@ -4,7 +4,7 @@
 #include <stdint.h>
 
 typedef struct {
-    uint8_t frames_per_second;
+    uint16_t frames_per_second;
     char map_directory[PATH_MAX];
 } GameConfig;
 
