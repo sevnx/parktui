@@ -65,11 +65,12 @@ void fsm_state_playing_on_frame(FSM* fsm, Action* action) {
     VehicleManagerIterator iterator;
     vehicle_manager_iterator_init(&iterator, &fsm->current_session->vehicle_manager);
     while (vehicle_manager_iterator_has_next(&iterator)) {
+        Vehicle* vehicle = iterator.current;
         VehicleStateKind vehicle_state = vehicle_manager_tick_vehicle(
           &fsm->current_session->vehicle_manager, &iterator, &fsm->current_session->parking);
 
         if (vehicle_state == VEHICLE_STATE_EXITED) {
-            session_state->balance += 1.0;
+            session_state->balance += (double)(session_state->time - vehicle->spawn_time);
         } else {
             vehicle_manager_iterator_advance(&iterator);
         }
@@ -84,13 +85,20 @@ void fsm_state_playing_on_frame(FSM* fsm, Action* action) {
 
 void fsm_state_playing_on_input(FSM* fsm, Action* action, int ch) {
     Session* session = fsm->current_session;
+
+#ifdef DEBUG
+    DriveDirection drive_dir =
+      session->vehicle_manager.reverse_manual_vehicle_control ? DRIVE_REVERSE : DRIVE_FORWARD;
+#endif
     switch (ch) {
         case TERM_ESC_KEY:
             action->tag = ACTION_TRANSITION_TO;
             action->data.transition_to.state = STATE_PAUSE;
             break;
         case 'c':
-            vehicle_manager_spawn_vehicle(&session->vehicle_manager, &session->parking);
+            vehicle_manager_spawn_vehicle(&session->vehicle_manager,
+                                          &session->parking,
+                                          fsm->current_session->session_state.time);
             break;
 #ifdef DEBUG
         // Manual vehicle control (DEBUG only)
@@ -100,20 +108,24 @@ void fsm_state_playing_on_input(FSM* fsm, Action* action, int ch) {
         case 'n':
             vehicle_manager_manual_next(&session->vehicle_manager);
             break;
+        case 'r':
+            vehicle_manager_toggle_reverse(&session->vehicle_manager);
+            break;
         case KEY_LEFT:
-            vehicle_manager_manual_turn(&session->vehicle_manager, session->parking.map, TURN_LEFT);
+            vehicle_manager_manual_move(&session->vehicle_manager,
+                                        session->parking.map,
+                                        (Move){ .drive_dir = drive_dir, .steer_dir = STEER_LEFT });
             break;
         case KEY_RIGHT:
-            vehicle_manager_manual_turn(
-              &session->vehicle_manager, session->parking.map, TURN_RIGHT);
+            vehicle_manager_manual_move(&session->vehicle_manager,
+                                        session->parking.map,
+                                        (Move){ .drive_dir = drive_dir, .steer_dir = STEER_RIGHT });
             break;
         case KEY_UP:
-            vehicle_manager_manual_advance(
-              &session->vehicle_manager, session->parking.map, MOVEMENT_FORWARD);
-            break;
-        case KEY_DOWN:
-            vehicle_manager_manual_advance(
-              &session->vehicle_manager, session->parking.map, MOVEMENT_REVERSE);
+            vehicle_manager_manual_move(
+              &session->vehicle_manager,
+              session->parking.map,
+              (Move){ .drive_dir = drive_dir, .steer_dir = STEER_STRAIGHT });
             break;
 #endif
         default:

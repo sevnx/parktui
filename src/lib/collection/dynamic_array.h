@@ -2,6 +2,7 @@
 #define DYNAMIC_ARRAY_H
 
 #include "lib/alloc/arena.h"
+#include <stdbool.h>
 #include <stddef.h>
 
 #define DYNAMIC_ARRAY_GROWTH_FACTOR 2
@@ -37,6 +38,19 @@
     } while (0)
 
 #define DYNAMIC_ARRAY_GET(array, index) ((array).items[index])
+
+// This is a GNU C only extension, which is fine for this project
+#define DYNAMIC_ARRAY_CONTAINS(array, item, equals_function)                                       \
+    ({                                                                                             \
+        bool found = false;                                                                        \
+        for (size_t _i = 0; _i < (array).size; _i++) {                                             \
+            if ((equals_function)((array).items[_i], (item))) {                                    \
+                found = true;                                                                      \
+                break;                                                                             \
+            }                                                                                      \
+        }                                                                                          \
+        found;                                                                                     \
+    })
 
 #define DYNAMIC_ARRAY_COUNT(array) ((array).size)
 

@@ -82,6 +82,7 @@ SOURCES := \
 	core/ui/components/menu_select.c \
 	core/map/map.c \
 	core/map/cell.c \
+	core/map/direction.c \
 	core/map/slot.c \
 	core/utils/scratch_arena.c \
 

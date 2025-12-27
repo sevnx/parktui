@@ -327,14 +327,16 @@ void game_view_refresh_status_bar(Arena* frame, const SessionView* view) {
         text_draw(frame,
                   &view->status_bar,
                   &text_config,
-                  L"'s' - TOGGLE OFF MANUAL | 'n' - NEXT VEHICLE | 'c' - SPAWN VEHICLE | '↑ / ← / "
-                  L"→' - MOVE VEHICLE");
+                  L"'s' - TOGGLE MANUAL (OFF) | 'r' TOGGLE REVERSE | 'n' - NEXT | 'c' - SPAWN "
+                  L"| '↑ / ← / →' - MOVE");
     } else {
-        text_draw(
-          frame, &view->status_bar, &text_config, L"'s' - TOGGLE ON MANUAL | 'c' - SPAWN VEHICLE");
+        text_draw(frame,
+                  &view->status_bar,
+                  &text_config,
+                  L"'s' - TOGGLE MANUAL (ON) | 'c' - SPAWN VEHICLE");
     }
 #else
-    text_draw(frame, &view->status_bar, &text_config, L"");
+    text_draw(frame, &view->status_bar, &text_config, L"ESC - PAUSE MENU");
 #endif
 }
 
