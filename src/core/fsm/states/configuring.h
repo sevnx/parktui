@@ -7,6 +7,7 @@
 
 typedef struct {
     Level level;
+    int8_t selected_map_index;
 } ConfiguringState;
 
 void fsm_state_configuring_on_enter(FSM* fsm);

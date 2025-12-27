@@ -14,10 +14,7 @@ typedef struct {
     VehicleManager vehicle_manager;
 } Session;
 
-void session_init(Session* session,
-                  Arena* arena,
-                  SessionConfig session_config,
-                  const char* map_path);
+void session_init(Session* session, Arena* arena, SessionConfig session_config);
 
 Event* session_try_trigger_event(Session* session);
 

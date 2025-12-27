@@ -1,21 +1,88 @@
 #include "map.h"
+#include "lib/collection/dynamic_array.h"
 #include "lib/error/exit.h"
+#include "lib/logger/logger.h"
 
 #include <assert.h>
+#include <dirent.h>
+#include <linux/limits.h>
 #include <stdio.h>
-#include <stdlib.h>
+#include <string.h>
 
-void map_load(Map* map, const char* file_path, Arena* arena) {
+static const char* MAP_LOAD_RESULT_MESSAGES[] = {
+    [MAP_LOAD_RESULT_SUCCESS] = "SUCCESS",
+    [MAP_LOAD_RESULT_FAILED_TO_OPEN_FILE] = "FAILED TO OPEN FILE",
+    [MAP_LOAD_RESULT_FAILED_TO_PARSE_NAME] = "FAILED TO PARSE NAME",
+    [MAP_LOAD_RESULT_NAME_TOO_LONG] = "NAME TOO LONG",
+    [MAP_LOAD_RESULT_FAILED_TO_PARSE_DIMENSIONS] = "FAILED TO PARSE DIMENSIONS",
+    [MAP_LOAD_RESULT_FAILED_TO_LOAD_MAP] = "FAILED TO LOAD MAP",
+};
+
+#define MAP_NAME_MAX_LENGTH 32
+
+void map_load_list(MapArray* maps, const char* dir_path, Arena* arena) {
+    LOG_TRACE("MAP - LOAD LIST | DIRECTORY %s", dir_path);
+    DYNAMIC_ARRAY_INIT(*maps);
+
+    DIR* dir = opendir(dir_path);
+    if (dir == NULL) {
+        EXIT_WITH_MESSAGE("Failed to open map directory: %s", dir_path);
+    }
+
+    struct dirent* entry;
+    char filepath[PATH_MAX];
+    while ((entry = readdir(dir)) != NULL) {
+        if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0)
+            continue;
+
+        snprintf(filepath, sizeof(filepath), "%s/%s", dir_path, entry->d_name);
+        Map map;
+        MapLoadResult result = map_load(&map, filepath, arena);
+        if (result != MAP_LOAD_RESULT_SUCCESS) {
+            LOG_ERROR("MAP - LOAD LIST | FAILED TO LOAD MAP: %s (%s)",
+                      filepath,
+                      MAP_LOAD_RESULT_MESSAGES[result]);
+            continue;
+        }
+        DYNAMIC_ARRAY_PUSH(arena, *maps, map);
+    }
+
+    if (DYNAMIC_ARRAY_COUNT(*maps) == 0) {
+        EXIT_WITH_MESSAGE("No valid maps found in directory: %s", dir_path);
+    }
+
+    closedir(dir);
+}
+
+MapLoadResult map_load(Map* map, const char* file_path, Arena* arena) {
     FILE* file = fopen(file_path, "r");
 
     if (!file) {
-        EXIT_WITH_MESSAGE("Failed to open map file: %s", file_path);
+        return MAP_LOAD_RESULT_FAILED_TO_OPEN_FILE;
     }
+
+    const size_t BUFFER_SIZE = 256;
+    char name[BUFFER_SIZE];
+    if (fgets(name, BUFFER_SIZE, file) == NULL) {
+        fclose(file);
+        return MAP_LOAD_RESULT_FAILED_TO_PARSE_NAME;
+    }
+
+    size_t len = strlen(name);
+    if (len > 0 && name[len - 1] == '\n') {
+        name[len - 1] = '\0';
+    }
+    if (len > MAP_NAME_MAX_LENGTH) {
+        fclose(file);
+        return MAP_LOAD_RESULT_NAME_TOO_LONG;
+    }
+    map->name = arena_alloc(arena, sizeof(wchar_t) * (len + 1));
+    mbstowcs(map->name, name, strlen(name) + 1);
 
     uint16_t width, height;
     if (fscanf(file, "%hu %hu", &width, &height) != 2) {
         fclose(file);
-        EXIT_WITH_MESSAGE("Failed to parse map dimensions: %s", file_path);
+        return MAP_LOAD_RESULT_FAILED_TO_PARSE_DIMENSIONS;
     }
 
     map->size.width = width;
@@ -126,6 +193,20 @@ void map_load(Map* map, const char* file_path, Arena* arena) {
         y++;
     }
     fclose(file);
+    return MAP_LOAD_RESULT_SUCCESS;
+}
+
+void map_reset_occupancy(Map* map) {
+    for (uint16_t x = 0; x < map->size.height; x++) {
+        for (uint16_t y = 0; y < map->size.width; y++) {
+            // This only affects roads as everything else is linked to the parking
+            if (map->cells[x][y].type == ROAD) {
+                if (map->cells[x][y].data.road.occupied_by != SLOT_UNOCCUPIED) {
+                    map->cells[x][y].data.road.occupied_by = SLOT_UNOCCUPIED;
+                }
+            }
+        }
+    }
 }
 
 bool map_is_position_valid(Map* map, Position position) {

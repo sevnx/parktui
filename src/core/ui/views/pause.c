@@ -18,7 +18,8 @@ static const wchar_t* PAUSE_TITLE[] = {
 };
 static const unsigned short int PAUSE_TITLE_LINES = sizeof(PAUSE_TITLE) / sizeof(PAUSE_TITLE[0]);
 
-const wchar_t* get_pause_option_string(PauseOption option) {
+const wchar_t* get_pause_option_string(void* context, PauseOption option) {
+    (void)context;
     switch (option) {
         case PAUSE_OPTION_RESUME:
             return L"RESUME";
@@ -37,7 +38,8 @@ void pause_view_init_data(PauseView* view) {
                           &view->selected_option,
                           NB_PAUSE_OPTIONS,
                           TERM_COLOR_MAGENTA,
-                          get_pause_option_string);
+                          get_pause_option_string,
+                          NULL);
 }
 
 void pause_view_init_windows(void* view_ptr, Arena* arena, Size size) {

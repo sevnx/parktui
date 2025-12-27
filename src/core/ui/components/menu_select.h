@@ -10,7 +10,8 @@ typedef struct {
     int8_t* selected_option;
     int8_t previous_option;
     uint8_t max_options;
-    const wchar_t* (*get_option_string)(int8_t option);
+    const wchar_t* (*get_option_string)(void* context, int8_t option);
+    void* context;
 } MenuSelect;
 
 #define MENU_SELECT_NONE_OPTION -1
@@ -19,7 +20,8 @@ void menu_select_init_data(MenuSelect* menu_select,
                            int8_t* selected_option,
                            uint8_t max_options,
                            TermColor selected_color,
-                           const wchar_t* (*get_option_string)(int8_t option));
+                           const wchar_t* (*get_option_string)(void* context, int8_t option),
+                           void* context);
 
 void menu_select_init_windows(MenuSelect* menu_select, Arena* arena, Size size, Position position);
 

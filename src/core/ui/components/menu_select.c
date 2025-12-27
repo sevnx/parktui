@@ -12,12 +12,14 @@ void menu_select_init_data(MenuSelect* menu_select,
                            int8_t* selected_option,
                            uint8_t max_options,
                            TermColor selected_color,
-                           const wchar_t* (*get_option_string)(int8_t option)) {
+                           const wchar_t* (*get_option_string)(void* context, int8_t option),
+                           void* context) {
     menu_select->get_option_string = get_option_string;
     menu_select->selected_color = selected_color;
     menu_select->selected_option = selected_option;
     menu_select->max_options = max_options;
     menu_select->previous_option = MENU_SELECT_NONE_OPTION;
+    menu_select->context = context;
 }
 
 void menu_select_init_windows(MenuSelect* menu_select, Arena* arena, Size size, Position position) {
@@ -25,7 +27,8 @@ void menu_select_init_windows(MenuSelect* menu_select, Arena* arena, Size size, 
     uint16_t max_option_length = 0;
     for (int8_t option = 0; option < menu_select->max_options; option++) {
         max_option_length =
-          MAX(max_option_length, (uint16_t)wcslen(menu_select->get_option_string(option)));
+          MAX(max_option_length,
+              (uint16_t)wcslen(menu_select->get_option_string(menu_select->context, option)));
     }
     const uint16_t window_width =
       max_option_length + MENU_SELECT_FORMAT_LENGTH + WINDOW_BORDER_WIDTH * 2;
@@ -64,7 +67,7 @@ void menu_select_draw(MenuSelect* menu_select, Arena* frame) {
                   menu_select->window.childs[option],
                   &text_config,
                   L"%ls",
-                  menu_select->get_option_string(option));
+                  menu_select->get_option_string(menu_select->context, option));
     }
 }
 
@@ -80,7 +83,7 @@ void menu_select_refresh(MenuSelect* menu_select, Arena* frame) {
               menu_select->window.childs[*menu_select->selected_option],
               &text_config,
               MENU_SELECT_FORMAT,
-              menu_select->get_option_string(*menu_select->selected_option));
+              menu_select->get_option_string(menu_select->context, *menu_select->selected_option));
 
     // Draw previous option
     if (menu_select->previous_option != MENU_SELECT_NONE_OPTION) {
@@ -88,11 +91,12 @@ void menu_select_refresh(MenuSelect* menu_select, Arena* frame) {
                            (BorderConfig){ .color = TERM_COLOR_WHITE });
         UNWRAP_RESULT(
           werase(menu_select->window.childs[menu_select->previous_option]->content_win.win));
-        text_draw(frame,
-                  menu_select->window.childs[menu_select->previous_option],
-                  &text_config,
-                  L"%ls",
-                  menu_select->get_option_string(menu_select->previous_option));
+        text_draw(
+          frame,
+          menu_select->window.childs[menu_select->previous_option],
+          &text_config,
+          L"%ls",
+          menu_select->get_option_string(menu_select->context, menu_select->previous_option));
     }
 }
 

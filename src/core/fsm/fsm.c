@@ -4,6 +4,8 @@
 #include "core/fsm/states/configuring.h"
 #include "core/fsm/states/paused.h"
 #include "core/fsm/states/playing.h"
+#include "core/map/map.h"
+#include "lib/collection/dynamic_array.h"
 #include "lib/ncurses/ncurses_portable.h"
 #include "lib/time/constants.h"
 #include "lib/time/instant.h"
@@ -47,6 +49,8 @@ void fsm_init(FSM* fsm,
     fsm->current_state = STATE_NONE;
     fsm->current_session = NULL;
     fsm->game_config = game_config;
+    DYNAMIC_ARRAY_INIT(fsm->maps);
+    map_load_list(&fsm->maps, game_config.map_directory, fsm->arenas->game);
     dialog_init_empty(&fsm->dialog_context);
     fsm_transition_to(fsm, initial_state);
 }

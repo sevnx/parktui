@@ -78,6 +78,7 @@ SOURCES := \
 	core/ui/views/error.c \
 	core/ui/views/pause.c \
 	core/ui/views/dialog.c \
+	core/ui/views/map_select.c \
 	core/ui/components/menu_select.c \
 	core/map/map.c \
 	core/map/cell.c \

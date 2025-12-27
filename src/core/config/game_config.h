@@ -1,12 +1,11 @@
 #pragma once
 
+#include <linux/limits.h>
 #include <stdint.h>
-
-#define GAME_CONFIG_MAX_PATH_LEN 256
 
 typedef struct {
     uint8_t frames_per_second;
-    char default_map_path[GAME_CONFIG_MAX_PATH_LEN];
+    char map_directory[PATH_MAX];
 } GameConfig;
 
 extern const GameConfig DEFAULT_GAME_CONFIG;
