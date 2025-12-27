@@ -269,7 +269,7 @@ static bool vehicle_random_move(Vehicle* vehicle,
     vehicle_move(vehicle, parking->map, chosen_move.move);
 
     // Track the chosen move if we're tracking and there are multiple valid moves
-    if (random_turned_lines != NULL && valid_move_count > 1) {
+    if (random_turned_lines != NULL && move_count > 1) {
         DYNAMIC_ARRAY_PUSH(arena, *random_turned_lines, chosen_move.result.data.success.new_front);
     }
 
