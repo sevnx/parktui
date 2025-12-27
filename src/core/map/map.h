@@ -26,6 +26,8 @@ void map_load_list(MapArray* maps, const char* dir_path, Arena* arena);
 
 MapLoadResult map_load(Map* map, const char* file_path, Arena* arena);
 
+void map_reset_occupancy(Map* map);
+
 bool map_is_position_valid(Map* map, Position position);
 
 bool map_is_position_line_valid(Map* map, PositionLine position_line);
