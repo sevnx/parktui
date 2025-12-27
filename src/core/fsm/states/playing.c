@@ -113,18 +113,18 @@ void fsm_state_playing_on_input(FSM* fsm, Action* action, int ch) {
             break;
         case KEY_LEFT:
             vehicle_manager_manual_move(&session->vehicle_manager,
-                                        &session->parking.map,
+                                        session->parking.map,
                                         (Move){ .drive_dir = drive_dir, .steer_dir = STEER_LEFT });
             break;
         case KEY_RIGHT:
             vehicle_manager_manual_move(&session->vehicle_manager,
-                                        &session->parking.map,
+                                        session->parking.map,
                                         (Move){ .drive_dir = drive_dir, .steer_dir = STEER_RIGHT });
             break;
         case KEY_UP:
             vehicle_manager_manual_move(
               &session->vehicle_manager,
-              &session->parking.map,
+              session->parking.map,
               (Move){ .drive_dir = drive_dir, .steer_dir = STEER_STRAIGHT });
             break;
 #endif
