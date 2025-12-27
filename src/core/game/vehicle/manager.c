@@ -32,9 +32,9 @@ static int16_t get_vehicle_in_exit(Vehicle* vehicle, Parking* parking);
 
 static bool is_position_line_equal(PositionLine line1, PositionLine line2);
 
-static bool is_position_line_same_axis(PositionLine line1,
-                                       PositionLine line2,
-                                       CardinalDirection facing);
+static bool is_position_line_on_same_axis(PositionLine line1,
+                                          PositionLine line2,
+                                          CardinalDirection facing);
 
 static bool is_vehicle_out_of_parking_slot(Vehicle* vehicle, Parking* parking, ParkingSlot* slot);
 
@@ -359,9 +359,9 @@ static void vehicle_exit_pathfinding(Vehicle* vehicle, Parking* parking, Arena* 
     for (int i = 0; i < STEER_DIRECTION_COUNT; i++) {
         MoveWithResult move = move_results[i];
         if (move.result.kind == VEHICLE_MOVEMENT_RESULT_SUCCESS) {
-            if (is_position_line_same_axis(move.result.data.success.new_front,
-                                           vehicle->state.data.leaving.exit_line,
-                                           move.result.data.success.new_facing)) {
+            if (is_position_line_on_same_axis(move.result.data.success.new_front,
+                                              vehicle->state.data.leaving.exit_line,
+                                              move.result.data.success.new_facing)) {
                 LOG_DEBUG("VEHICLE - PATHFINDING | ADVANCING TO SAME AXIS");
                 vehicle_move(vehicle, parking->map, move.move);
                 vehicle->state.data.leaving.exit_line_same_line = true;
@@ -799,10 +799,9 @@ void vehicle_manager_cleanup(VehicleManager* manager) {
     manager->free_head = NULL;
 }
 
-static bool is_position_line_same_axis(PositionLine line1,
-                                       PositionLine line2,
-                                       CardinalDirection facing) {
-    // Check that either x or y is the same for both lines
+static bool is_position_line_on_same_axis(PositionLine line1,
+                                          PositionLine line2,
+                                          CardinalDirection facing) {
     switch (facing) {
         case CARDINAL_DIRECTION_NORTH:
         case CARDINAL_DIRECTION_SOUTH:
