@@ -11,16 +11,16 @@
 #include <stdlib.h>
 
 typedef enum {
-    CONFIGURING_PART_WELCOME,
-    CONFIGURING_PART_MAP_SELECT,
-} ConfiguringPart;
+    CONFIGURATION_STEP_WELCOME,
+    CONFIGURATION_STEP_MAP_SELECT,
+} ConfigurationStep;
 
-void configuring_state_update_ui(FSM* fsm, ConfiguringPart part) {
+void configuring_state_update_ui(FSM* fsm, ConfigurationStep step) {
     ui_reset_base(fsm->ui);
 
     ConfiguringState* configuring_state = fsm->states[STATE_CONFIGURING].state_data;
-    switch (part) {
-        case CONFIGURING_PART_WELCOME:
+    switch (step) {
+        case CONFIGURATION_STEP_WELCOME:
             WelcomeView* welcome_view = arena_alloc(fsm->arenas->ui, sizeof(WelcomeView));
             if (welcome_view == NULL) {
                 fprintf(stderr, "Failed to allocate welcome view\n");
@@ -29,7 +29,7 @@ void configuring_state_update_ui(FSM* fsm, ConfiguringPart part) {
             welcome_view_init_data(welcome_view, &configuring_state->level);
             ui_set_base(fsm->ui, welcome_view, SCREEN_WELCOME, fsm->ui->term_size);
             break;
-        case CONFIGURING_PART_MAP_SELECT:
+        case CONFIGURATION_STEP_MAP_SELECT:
             MapSelectView* map_select_view = arena_alloc(fsm->arenas->ui, sizeof(MapSelectView));
             if (map_select_view == NULL) {
                 fprintf(stderr, "Failed to allocate map select view\n");
@@ -60,7 +60,7 @@ void fsm_state_configuring_on_enter(FSM* fsm) {
     configuring_state->level = LEVEL_NORMAL;
     state->state_data = configuring_state;
 
-    configuring_state_update_ui(fsm_ptr, CONFIGURING_PART_WELCOME);
+    configuring_state_update_ui(fsm_ptr, CONFIGURATION_STEP_WELCOME);
 }
 
 void fsm_state_configuring_on_exit(FSM* fsm) {
@@ -83,13 +83,13 @@ void fsm_state_configuring_on_input(FSM* fsm, Action* action, int ch) {
     switch (ch) {
         case TERM_ESC_KEY:
             if (current_view == SCREEN_MAP_SELECT) {
-                configuring_state_update_ui(fsm, CONFIGURING_PART_WELCOME);
+                configuring_state_update_ui(fsm, CONFIGURATION_STEP_WELCOME);
                 action->tag = ACTION_RELOAD_CURRENT;
             }
             break;
         case '\n':
             if (current_view == SCREEN_WELCOME) {
-                configuring_state_update_ui(fsm, CONFIGURING_PART_MAP_SELECT);
+                configuring_state_update_ui(fsm, CONFIGURATION_STEP_MAP_SELECT);
                 action->tag = ACTION_RELOAD_CURRENT;
             } else if (current_view == SCREEN_MAP_SELECT) {
                 action->tag = ACTION_TRANSITION_TO;
@@ -102,8 +102,4 @@ void fsm_state_configuring_on_input(FSM* fsm, Action* action, int ch) {
         default:
             break;
     }
-
-    (void)fsm;
-    (void)action;
-    (void)ch;
 }
