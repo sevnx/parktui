@@ -31,13 +31,13 @@ void menu_select_init_windows(MenuSelect* menu_select, Arena* arena, Size size, 
               (uint16_t)wcslen(menu_select->get_option_string(menu_select->context, option)));
     }
     const uint16_t window_width =
-      max_option_length + MENU_SELECT_FORMAT_LENGTH + WINDOW_BORDER_WIDTH * 2;
+      (uint16_t)(max_option_length + MENU_SELECT_FORMAT_LENGTH + WINDOW_BORDER_WIDTH * 2);
 
     const uint16_t option_height = 1 + WINDOW_BORDER_WIDTH * 2;
     const uint16_t window_height = menu_select->max_options * option_height;
 
-    const uint16_t window_x_position = position.x + (size.width - window_width) / 2;
-    const uint16_t window_y_position = position.y + (size.height - window_height) / 2;
+    const uint16_t window_x_position = (uint16_t)(position.x + (size.width - window_width) / 2);
+    const uint16_t window_y_position = (uint16_t)(position.y + (size.height - window_height) / 2);
 
     Size window_size = (Size){ .width = window_width, .height = window_height };
     Position window_position = (Position){ .x = window_x_position, .y = window_y_position };

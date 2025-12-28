@@ -1,6 +1,5 @@
 #pragma once
 
-#include "core/fsm/action.h"
 #include "lib/alloc/arena.h"
 #include "lib/coords/size.h"
 #include "view.h"
@@ -23,27 +22,25 @@ typedef struct {
 
 void view_stack_init(ViewStack* stack, Arena* arena);
 
-void view_stack_set_base(
-  ViewStack* stack,
-  ViewKind screen_kind,
-  Size screen_size,
-  void* view_ptr,
-  void (*view_cleanup_windows)(void* view_ptr),
-  void (*view_init_windows)(void* view_ptr, Arena* arena, Size screen_size),
-  void (*view_draw)(void* view_ptr, Arena* frame),
-  void (*view_refresh)(void* view_ptr, Arena* frame),
-  void (*view_handle_input)(void* view_ptr, Action* action, bool* needs_redraw, int ch));
+void view_stack_set_base(ViewStack* stack,
+                         ViewKind screen_kind,
+                         Size screen_size,
+                         void* view_ptr,
+                         ViewCleanupWindowsCallback view_cleanup_windows,
+                         ViewInitWindowsCallback view_init_windows,
+                         ViewDrawCallback view_draw,
+                         ViewRefreshCallback view_refresh,
+                         ViewHandleInputCallback view_handle_input);
 
-void view_stack_push_overlay(
-  ViewStack* stack,
-  ViewKind screen_kind,
-  Size screen_size,
-  void* view_ptr,
-  void (*view_cleanup_windows)(void* view_ptr),
-  void (*view_init_windows)(void* view_ptr, Arena* arena, Size screen_size),
-  void (*view_draw)(void* view_ptr, Arena* frame),
-  void (*view_refresh)(void* view_ptr, Arena* frame),
-  void (*view_handle_input)(void* view_ptr, Action* action, bool* needs_redraw, int ch));
+void view_stack_push_overlay(ViewStack* stack,
+                             ViewKind screen_kind,
+                             Size screen_size,
+                             void* view_ptr,
+                             ViewCleanupWindowsCallback view_cleanup_windows,
+                             ViewInitWindowsCallback view_init_windows,
+                             ViewDrawCallback view_draw,
+                             ViewRefreshCallback view_refresh,
+                             ViewHandleInputCallback view_handle_input);
 
 void view_stack_pop_overlay(ViewStack* stack);
 

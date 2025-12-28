@@ -1,10 +1,8 @@
 #pragma once
-#include "lib/ui/window.h"
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Waggregate-return"
 
 #include "lib/coords/position.h"
 #include "lib/coords/size.h"
+#include "lib/ui/window.h"
 #include <stdbool.h>
 
 int get_centered_offset(int available, int required);

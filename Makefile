@@ -19,7 +19,6 @@ CFLAGS ?= -Wall \
 		 -Wstrict-prototypes \
 		 -Wstrict-overflow=5 \
 		 -Wwrite-strings \
-		 -Waggregate-return \
 		 -Wcast-qual \
 		 -Wswitch-enum \
 		 -Wconversion \

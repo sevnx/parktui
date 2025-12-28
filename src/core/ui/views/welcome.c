@@ -65,21 +65,23 @@ void welcome_view_init_windows(void* view_ptr, Arena* arena, Size size) {
                 arena,
                 (Size){ .width = SCREEN_SIZE.width, .height = 1 },
                 (Position){ .x = position.x,
-                            .y = view->title.outer_win.position.y +
-                                 view->title.outer_win.size.height + GAP_BETWEEN_TITLE_AND_PROMPT },
+                            .y = (uint16_t)(view->title.outer_win.position.y +
+                                            view->title.outer_win.size.height +
+                                            GAP_BETWEEN_TITLE_AND_PROMPT) },
                 L"",
                 0,
                 false);
 
     // COPYRIGHT SECTION | STICK TO BOTTOM
-    window_init(&view->copyright,
-                arena,
-                (Size){ .width = SCREEN_SIZE.width, .height = 1 + WINDOW_BORDER_WIDTH * 2 },
-                (Position){ .x = position.x,
-                            .y = position.y + SCREEN_SIZE.height - 1 - WINDOW_BORDER_WIDTH * 2 },
-                L"",
-                0,
-                true);
+    window_init(
+      &view->copyright,
+      arena,
+      (Size){ .width = SCREEN_SIZE.width, .height = 1 + WINDOW_BORDER_WIDTH * 2 },
+      (Position){ .x = position.x,
+                  .y = (uint16_t)(position.y + SCREEN_SIZE.height - 1 - WINDOW_BORDER_WIDTH * 2) },
+      L"",
+      0,
+      true);
 
     // LEVELS SECTION | REMAINING SPACE
     const uint16_t level_select_height =

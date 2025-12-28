@@ -42,22 +42,23 @@ void dialog_view_init_windows(void* view_ptr, Arena* arena, Size size) {
     const uint16_t INNER_WINDOWS_COUNT = 3;
 
     // Aspect ratios
-    const uint16_t DIALOG_WIDTH = SCREEN_SIZE.width * 3 / 4;
-    const uint16_t DIALOG_HEIGHT = SCREEN_SIZE.height * 2 / 3;
+    const uint16_t DIALOG_WIDTH = (uint16_t)((SCREEN_SIZE.width / 4) * 3);
+    const uint16_t DIALOG_HEIGHT = (uint16_t)((SCREEN_SIZE.height / 3) * 2);
 
-    window_init(&view->dialog,
-                arena,
-                (Size){ .width = DIALOG_WIDTH, .height = DIALOG_HEIGHT },
-                (Position){ .x = position.x + (SCREEN_SIZE.width - DIALOG_WIDTH) / 2,
-                            .y = position.y + (SCREEN_SIZE.height - DIALOG_HEIGHT) / 2 },
-                L"",
-                INNER_WINDOWS_COUNT,
-                true);
+    window_init(
+      &view->dialog,
+      arena,
+      (Size){ .width = DIALOG_WIDTH, .height = DIALOG_HEIGHT },
+      (Position){ .x = (uint16_t)(position.x + (SCREEN_SIZE.width - DIALOG_WIDTH) / 2),
+                  .y = (uint16_t)(position.y + (SCREEN_SIZE.height - DIALOG_HEIGHT) / 2) },
+      L"",
+      (uint8_t)INNER_WINDOWS_COUNT,
+      true);
 
     const uint16_t TITLE_HEIGHT = 3;
     const uint16_t OPTIONS_HEIGHT = 3;
     const uint16_t MESSAGE_HEIGHT =
-      view->dialog.content_win.size.height - TITLE_HEIGHT - OPTIONS_HEIGHT;
+      (uint16_t)(view->dialog.content_win.size.height - TITLE_HEIGHT - OPTIONS_HEIGHT);
 
     const uint16_t INNER_WINDOWS_WIDTH = view->dialog.content_win.size.width;
 
@@ -92,7 +93,7 @@ void dialog_view_init_windows(void* view_ptr, Arena* arena, Size size) {
     uint16_t option_remainder = INNER_WINDOWS_WIDTH % view->dialog_context->option_count;
     uint16_t total_x_offset = 0;
     for (uint16_t i = 0; i < view->dialog_context->option_count; i++) {
-        uint16_t option_i_width = OPTION_WIDTH + (option_remainder > 0 ? 1 : 0);
+        uint16_t option_i_width = (uint16_t)(OPTION_WIDTH + (option_remainder > 0 ? 1 : 0));
         if (option_remainder > 0) {
             option_remainder--;
         }
