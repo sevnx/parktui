@@ -1,4 +1,5 @@
 #include "list.h"
+#include "core/game/session_state.h"
 #include <assert.h>
 
 EventDescription RANDOM_EVENTS[] = {
@@ -68,26 +69,15 @@ bool check_condition_bankrupt(const SessionState* session_state) {
     return session_state->modifiers.balance < -1000.0;
 }
 
+bool check_condition_enough_days(const SessionState* session_state) {
+    return session_state->time.days >= 60;
+}
+
+bool check_condition_rich_enough(const SessionState* session_state) {
+    return session_state->modifiers.balance >= 100000.0;
+}
+
 EventDescription CONDITIONAL_EVENTS[] = {
-    {
-        .title = L"Business is thriving !",
-        .description = L"Your parking lot is profitable! A local business wants to advertise. +$1200 and 10\% attractiveness.",
-        .occurrence = {
-            .conditonal = {
-                .check_condition = check_condition_profitable_business,
-            },
-        },
-        .occurrence_kind = EVENT_OCCURRENCE_CONDITONAL,
-        .outcome = {
-            .direct = {
-                .modifier = {
-                    .balance = 1200.0,
-                    .attractiveness = 0.1,
-                },
-            },
-        },
-        .outcome_kind = EVENT_OUTCOME_DIRECT,
-    },
     {
         .title = L"Bankruptcy !",
         .description = L"Your parking lot is bankrupt! You lose the game.",
@@ -101,6 +91,40 @@ EventDescription CONDITIONAL_EVENTS[] = {
             .direct = {
                 .modifier = {
                     .status = SESSION_STATUS_LOST,
+                },
+            },
+        },
+    },
+    {
+        .title = L"You are rich !",
+        .description = L"You have accumulated enough wealth to sell off your buisness",
+        .occurrence = {
+            .conditonal = {
+                .check_condition = check_condition_rich_enough,
+            },
+        },
+        .occurrence_kind = EVENT_OCCURRENCE_CONDITONAL,
+        .outcome = {
+            .direct = {
+                .modifier = {
+                    .status = SESSION_STATUS_WON,
+                },
+            },
+        },
+    },
+        {
+        .title = L"Congratulations !",
+        .description = L"After 30 days, you have successfully managed your parking lot. You win the game.",
+        .occurrence = {
+            .conditonal = {
+                .check_condition = check_condition_enough_days,
+            },
+        },
+        .occurrence_kind = EVENT_OCCURRENCE_CONDITONAL,
+        .outcome = {
+            .direct = {
+                .modifier = {
+                    .status = SESSION_STATUS_WON,
                 },
             },
         },
