@@ -100,7 +100,7 @@ EventDescription CONDITIONAL_EVENTS[] = {
         .outcome = {
             .direct = {
                 .modifier = {
-                    .is_running = false,
+                    .status = SESSION_STATUS_LOST,
                 },
             },
         },

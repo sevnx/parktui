@@ -74,7 +74,7 @@ void session_state_init(SessionState* session_state, SessionConfig* config) {
     assert(config != NULL);
 
     session_state->modifiers = SESSION_MODIFIERS_BY_LEVEL[config->level];
-    session_state->modifiers.is_running = true;
+    session_state->modifiers.status = SESSION_STATUS_RUNNING;
     session_time_init(&session_state->time);
 }
 

@@ -1,3 +1,5 @@
+#pragma once
+
 #include "core/config/session_config.h"
 #include "core/game/session_time.h"
 
@@ -6,9 +8,15 @@ typedef struct {
     double total_money_earned;
 } SessionStatistics;
 
+typedef enum {
+    SESSION_STATUS_RUNNING,
+    SESSION_STATUS_WON,
+    SESSION_STATUS_LOST,
+    SESSION_STATUS_ABANDONED,
+} SessionStatus;
+
 typedef struct {
-    // Is the parking running (this allows us to end the game)
-    bool is_running;
+    SessionStatus status;
     // Number of frames to open the barrier
     uint8_t frames_to_open_barrier;
     // Base spawn rate for cars
