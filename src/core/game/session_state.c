@@ -1,7 +1,6 @@
 #include "session_state.h"
 #include "core/config/level.h"
 #include "core/config/session_config.h"
-#include "lib/logger/logger.h"
 #include "lib/random/random.h"
 #include <assert.h>
 
@@ -39,7 +38,7 @@ const SessionModifiers SESSION_MODIFIERS_BY_LEVEL[LEVEL_COUNT] = {
         .satisfaction = 0.5,
         .satisfaction_daily_change = -0.04,
         .balance = 100.0,
-        .daily_expenses = 1000.0,
+        .daily_expenses = 5000.0,
         .random_event_occurrence_probability = 0.0,
     },
 };
@@ -51,22 +50,6 @@ double apply_or_wrap_at_bounds(double value, double min, double max) {
         return max;
     }
     return value;
-}
-
-void session_state_log_modifiers(const SessionState* session_state) {
-    LOG_INFO("--------------------------------");
-    LOG_INFO("| SESSION MODIFIERS |");
-    LOG_INFO("| PRESTIGE - %f |", session_state->modifiers.prestige);
-    LOG_INFO("| HOURLY RATE - %f |", session_state->modifiers.hourly_rate);
-    LOG_INFO("| SATISFACTION - %f |", session_state->modifiers.satisfaction);
-    LOG_INFO("| SATISFACTION DAILY CHANGE - %f |",
-             session_state->modifiers.satisfaction_daily_change);
-    LOG_INFO("| BALANCE - %f |", session_state->modifiers.balance);
-    LOG_INFO("| DAILY EXPENSES - %f |", session_state->modifiers.daily_expenses);
-    LOG_INFO("| FRAMES TO OPEN BARRIER - %d |", session_state->modifiers.frames_to_open_barrier);
-    LOG_INFO("| RANDOM EVENT OCCURRENCE PROBABILITY - %f |",
-             session_state->modifiers.random_event_occurrence_probability);
-    LOG_INFO("--------------------------------");
 }
 
 void session_state_init(SessionState* session_state, SessionConfig* config) {
@@ -82,7 +65,7 @@ void session_state_apply_modifiers(SessionState* session_state, const SessionMod
     assert(session_state != NULL);
     assert(modifiers != NULL);
 
-    session_state_log_modifiers(session_state);
+    session_state->modifiers.status = modifiers->status;
 
     session_state->modifiers.prestige =
       apply_or_wrap_at_bounds(session_state->modifiers.prestige + modifiers->prestige, 0.0, 1.0);
@@ -111,8 +94,6 @@ void session_state_apply_modifiers(SessionState* session_state, const SessionMod
         session_state->modifiers.frames_to_open_barrier =
           session_state->modifiers.frames_to_open_barrier - modifiers->frames_to_open_barrier;
     }
-
-    session_state_log_modifiers(session_state);
 }
 
 bool session_state_should_spawn_vehicle(SessionState* session_state) {

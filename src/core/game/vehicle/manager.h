@@ -1,7 +1,7 @@
 #pragma once
 
-#include "core/fsm/dialog.h"
 #include "core/game/parking.h"
+#include "core/game/session_state.h"
 #include "core/game/vehicle/vehicle.h"
 #include "lib/alloc/arena.h"
 #include "lib/collection/dynamic_array.h"

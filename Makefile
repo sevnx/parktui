@@ -64,6 +64,7 @@ SOURCES := \
 	core/fsm/states/configuring.c \
 	core/fsm/states/playing.c \
 	core/fsm/states/paused.c \
+	core/fsm/states/finished.c \
 	core/event/event.c \
 	core/event/list.c \
 	core/event/manager.c \
@@ -78,7 +79,9 @@ SOURCES := \
 	core/ui/views/pause.c \
 	core/ui/views/dialog.c \
 	core/ui/views/map_select.c \
+	core/ui/views/game_over.c \
 	core/ui/components/menu_select.c \
+	core/ui/components/stat_card.c \
 	core/map/map.c \
 	core/map/cell.c \
 	core/map/direction.c \

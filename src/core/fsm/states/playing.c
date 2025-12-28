@@ -1,6 +1,5 @@
 #include "playing.h"
 #include "core/fsm/action.h"
-#include "core/fsm/dialog.h"
 #include "core/fsm/fsm.h"
 #include "core/fsm/states.h"
 #include "core/game/session.h"
@@ -36,8 +35,7 @@ void fsm_state_playing_on_enter(FSM* fsm) {
 
     if (ui->view_stack.base.view.view_ptr != NULL &&
         ui->view_stack.base.view.screen_kind == SCREEN_GAME) {
-        LOG_WARN("Game view already set, skipping");
-        return;
+        // This happens when we transition back to playing from an overlay
     } else {
         SessionView* game_view = arena_alloc(fsm->arenas->ui, sizeof(SessionView));
         if (game_view == NULL) {
@@ -96,6 +94,11 @@ void fsm_state_playing_on_frame(FSM* fsm, Action* action) {
     if (event != NULL) {
         action->tag = ACTION_TRIGGER_EVENT;
         action->data.trigger_event.event = event;
+    }
+
+    if (session_state->modifiers.status != SESSION_STATUS_RUNNING) {
+        action->tag = ACTION_TRANSITION_TO;
+        action->data.transition_to.state = STATE_FINISHED;
     }
 
     fsm->ui->needs_refresh = true;
