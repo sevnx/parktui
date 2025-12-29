@@ -46,7 +46,7 @@ void fsm_state_playing_on_enter(FSM* fsm) {
         session_view_init_data(game_view,
                                &fsm->current_session->vehicle_manager,
                                hud_data,
-                               fsm->current_session->parking.map);
+                               &fsm->current_session->parking);
         ui_set_base(fsm->ui, game_view, SCREEN_GAME, fsm->ui->term_size);
     }
 }
@@ -132,18 +132,18 @@ void fsm_state_playing_on_input(FSM* fsm, Action* action, int ch) {
             break;
         case KEY_LEFT:
             vehicle_manager_manual_move(&session->vehicle_manager,
-                                        session->parking.map,
+                                        &session->parking,
                                         (Move){ .drive_dir = drive_dir, .steer_dir = STEER_LEFT });
             break;
         case KEY_RIGHT:
             vehicle_manager_manual_move(&session->vehicle_manager,
-                                        session->parking.map,
+                                        &session->parking,
                                         (Move){ .drive_dir = drive_dir, .steer_dir = STEER_RIGHT });
             break;
         case KEY_UP:
             vehicle_manager_manual_move(
               &session->vehicle_manager,
-              session->parking.map,
+              &session->parking,
               (Move){ .drive_dir = drive_dir, .steer_dir = STEER_STRAIGHT });
             break;
 #endif

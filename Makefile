@@ -84,9 +84,11 @@ SOURCES := \
 	core/ui/components/menu_select.c \
 	core/ui/components/stat_card.c \
 	core/map/map.c \
+	core/map/list.c \
 	core/map/cell.c \
 	core/map/direction.c \
 	core/map/slot.c \
+	core/map/dirty_tracker.c \
 	core/utils/scratch_arena.c \
 
 SOURCES := $(addprefix ${SRC_DIR}/,${SOURCES})

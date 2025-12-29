@@ -1,58 +1,14 @@
 #include "map.h"
-#include "lib/collection/dynamic_array.h"
 #include "lib/error/exit.h"
-#include "lib/logger/logger.h"
-
+#include "lib/utils/math.h"
 #include <assert.h>
 #include <dirent.h>
 #include <linux/limits.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
-static const char* MAP_LOAD_RESULT_MESSAGES[] = {
-    [MAP_LOAD_RESULT_SUCCESS] = "SUCCESS",
-    [MAP_LOAD_RESULT_FAILED_TO_OPEN_FILE] = "FAILED TO OPEN FILE",
-    [MAP_LOAD_RESULT_FAILED_TO_PARSE_NAME] = "FAILED TO PARSE NAME",
-    [MAP_LOAD_RESULT_NAME_TOO_LONG] = "NAME TOO LONG",
-    [MAP_LOAD_RESULT_FAILED_TO_PARSE_DIMENSIONS] = "FAILED TO PARSE DIMENSIONS",
-    [MAP_LOAD_RESULT_FAILED_TO_LOAD_MAP] = "FAILED TO LOAD MAP",
-};
-
 #define MAP_NAME_MAX_LENGTH 32
-
-void map_load_list(MapArray* maps, const char* dir_path, Arena* arena) {
-    LOG_TRACE("MAP - LOAD LIST | DIRECTORY %s", dir_path);
-    DYNAMIC_ARRAY_INIT(*maps);
-
-    DIR* dir = opendir(dir_path);
-    if (dir == NULL) {
-        EXIT_WITH_MESSAGE("Failed to open map directory: %s", dir_path);
-    }
-
-    struct dirent* entry;
-    char filepath[PATH_MAX];
-    while ((entry = readdir(dir)) != NULL) {
-        if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0)
-            continue;
-
-        snprintf(filepath, sizeof(filepath), "%s/%s", dir_path, entry->d_name);
-        Map map;
-        MapLoadResult result = map_load(&map, filepath, arena);
-        if (result != MAP_LOAD_RESULT_SUCCESS) {
-            LOG_ERROR("MAP - LOAD LIST | FAILED TO LOAD MAP: %s (%s)",
-                      filepath,
-                      MAP_LOAD_RESULT_MESSAGES[result]);
-            continue;
-        }
-        DYNAMIC_ARRAY_PUSH(arena, *maps, map);
-    }
-
-    if (DYNAMIC_ARRAY_COUNT(*maps) == 0) {
-        EXIT_WITH_MESSAGE("No valid maps found in directory: %s", dir_path);
-    }
-
-    closedir(dir);
-}
 
 MapLoadResult map_load(Map* map, const char* file_path, Arena* arena) {
     FILE* file = fopen(file_path, "r");
@@ -216,4 +172,88 @@ bool map_is_position_valid(const Map* map, Position position) {
 bool map_is_position_line_valid(const Map* map, PositionLine position_line) {
     return map_is_position_valid(map, position_line.start) &&
            map_is_position_valid(map, position_line.end);
+}
+
+void map_collect_positions(
+  const Map* map, Arena* arena, Position min, Position max, PositionArray* positions) {
+    assert(map != NULL);
+    assert(arena != NULL);
+    assert(positions != NULL);
+
+    for (uint16_t x = min.x; x <= max.x; x++) {
+        for (uint16_t y = min.y; y <= max.y; y++) {
+            Position position = (Position){ .x = x, .y = y };
+            if (!map_is_position_valid(map, position)) {
+                EXIT_WITH_MESSAGE("MAP - COLLECT POSITIONS | INVALID POSITION (X %d, Y %d)", x, y);
+            }
+            DYNAMIC_ARRAY_PUSH(arena, *positions, position);
+        }
+    }
+}
+
+void map_collect_cells(
+  const Map* map, Arena* arena, Position min, Position max, CellPtrArray* cells) {
+    assert(map != NULL);
+    assert(arena != NULL);
+    assert(cells != NULL);
+
+    for (uint16_t x = min.x; x <= max.x; x++) {
+        for (uint16_t y = min.y; y <= max.y; y++) {
+            Cell* cell = &map->cells[x][y];
+            if (!map_is_position_valid(map, (Position){ .x = x, .y = y })) {
+                EXIT_WITH_MESSAGE("MAP - COLLECT CELLS | INVALID POSITION (X %d, Y %d)", x, y);
+            }
+            DYNAMIC_ARRAY_PUSH(arena, *cells, cell);
+        }
+    }
+}
+
+void map_collect_cells_from_line(const Map* map,
+                                 Arena* arena,
+                                 PositionLine line,
+                                 CellPtrArray* cells) {
+    assert(map != NULL);
+    assert(arena != NULL);
+    assert(cells != NULL);
+
+    uint16_t min_x = MIN(line.start.x, line.end.x);
+    uint16_t max_x = MAX(line.start.x, line.end.x);
+    uint16_t min_y = MIN(line.start.y, line.end.y);
+    uint16_t max_y = MAX(line.start.y, line.end.y);
+
+    for (uint16_t x = min_x; x <= max_x; x++) {
+        for (uint16_t y = min_y; y <= max_y; y++) {
+            if (!map_is_position_valid(map, (Position){ .x = x, .y = y })) {
+                EXIT_WITH_MESSAGE(
+                  "MAP - COLLECT CELLS FROM LINE | INVALID POSITION (X %d, Y %d)", x, y);
+            }
+            Cell* cell = &map->cells[x][y];
+            DYNAMIC_ARRAY_PUSH(arena, *cells, cell);
+        }
+    }
+}
+
+void map_collect_positions_from_line(const Map* map,
+                                     Arena* arena,
+                                     PositionLine line,
+                                     PositionArray* positions) {
+    assert(map != NULL);
+    assert(arena != NULL);
+    assert(positions != NULL);
+
+    uint16_t min_x = MIN(line.start.x, line.end.x);
+    uint16_t max_x = MAX(line.start.x, line.end.x);
+    uint16_t min_y = MIN(line.start.y, line.end.y);
+    uint16_t max_y = MAX(line.start.y, line.end.y);
+
+    for (uint16_t x = min_x; x <= max_x; x++) {
+        for (uint16_t y = min_y; y <= max_y; y++) {
+            Position position = (Position){ .x = x, .y = y };
+            if (!map_is_position_valid(map, position)) {
+                EXIT_WITH_MESSAGE(
+                  "MAP - COLLECT POSITIONS FROM LINE | INVALID POSITION (X %d, Y %d)", x, y);
+            }
+            DYNAMIC_ARRAY_PUSH(arena, *positions, position);
+        }
+    }
 }

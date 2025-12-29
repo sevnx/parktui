@@ -67,7 +67,7 @@ void vehicle_manager_toggle_manual_vehicle_control(VehicleManager* manager);
 
 void vehicle_manager_manual_next(VehicleManager* manager);
 
-void vehicle_manager_manual_move(VehicleManager* manager, Map* map, Move move);
+void vehicle_manager_manual_move(VehicleManager* manager, Parking* parking, Move move);
 
 void vehicle_manager_toggle_reverse(VehicleManager* manager);
 #endif

@@ -1,9 +1,11 @@
 #include "session.h"
 
 #include "core/map/direction.h"
+#include "core/map/dirty_tracker.h"
 #include "core/map/map.h"
 #include "core/ui/view.h"
 #include "lib/error/unwrap.h"
+#include "lib/logger/logger.h"
 #include "lib/ui/layout_utils.h"
 #include "lib/ui/terminal.h"
 #include "lib/ui/text.h"
@@ -49,6 +51,9 @@ void game_view_draw_hud_windows(const SessionView* view);
 void game_view_draw_map(const SessionView* view);
 void game_view_draw_status_bar(Arena* frame, const SessionView* view);
 
+// Helper function to draw a single cell at a position
+static void draw_cell_at_position(const SessionView* view, Position pos);
+
 // Update functions (Dynamic elements)
 void game_view_update_hud_content(Arena* frame, const SessionView* view);
 void game_view_refresh_vehicles(SessionView* view);
@@ -58,10 +63,11 @@ void game_view_refresh_status_bar(Arena* frame, const SessionView* view);
 void session_view_init_data(SessionView* view,
                             VehicleManager* vehicle_manager,
                             HUDData* hud_data,
-                            Map* map) {
+                            Parking* parking) {
     view->vehicle_manager = vehicle_manager;
     view->hud_data = hud_data;
-    view->map = map;
+    view->map = parking->map;
+    view->parking = parking;
     view->mode = SESSION_VIEW_MODE_VEHICLES;
 }
 
@@ -120,6 +126,7 @@ void session_view_draw(void* view_ptr, Arena* frame) {
     SessionView* view = (SessionView*)view_ptr;
 
     game_view_draw_hud_windows(view);
+    game_view_draw_map(view); // Draw full map on initial draw
     game_view_draw_status_bar(frame, view);
 }
 
@@ -127,7 +134,33 @@ void session_view_refresh(void* view_ptr, Arena* frame) {
     SessionView* view = (SessionView*)view_ptr;
 
     game_view_update_hud_content(frame, view);
-    game_view_draw_map(view);
+
+    DirtyTracker* tracker = &view->parking->dirty_tracker;
+    for (size_t i = 0; i < DYNAMIC_ARRAY_COUNT(tracker->dirty_cells); i++) {
+        Position pos = DYNAMIC_ARRAY_GET(tracker->dirty_cells, i);
+        draw_cell_at_position(view, pos);
+    }
+    for (size_t i = 0; i < DYNAMIC_ARRAY_COUNT(tracker->dirty_parking_slots); i++) {
+        ParkingSlot* slot = DYNAMIC_ARRAY_GET(tracker->dirty_parking_slots, i);
+        for (uint8_t j = 0; j < slot->slot.position_count; j++) {
+            draw_cell_at_position(view, slot->slot.positions[j]);
+        }
+        for (uint8_t j = 0; j < slot->indicator_position_count; j++) {
+            draw_cell_at_position(view, slot->indicator_positions[j]);
+        }
+    }
+    for (size_t i = 0; i < DYNAMIC_ARRAY_COUNT(tracker->dirty_entry_exit_slots); i++) {
+        EntryExitSlot* slot = DYNAMIC_ARRAY_GET(tracker->dirty_entry_exit_slots, i);
+        for (uint8_t j = 0; j < slot->slot.position_count; j++) {
+            draw_cell_at_position(view, slot->slot.positions[j]);
+        }
+        for (uint8_t j = 0; j < slot->barrier_position_count; j++) {
+            draw_cell_at_position(view, slot->barrier_positions[j]);
+        }
+    }
+
+    UNWRAP_RESULT(wnoutrefresh(view->middle.content_win.win));
+    dirty_tracker_clear(tracker);
     game_view_refresh_status_bar(frame, view);
     switch (view->mode) {
 #ifdef DEBUG
@@ -164,164 +197,167 @@ void game_view_draw_hud_windows(const SessionView* view) {
     }
 }
 
-void game_view_draw_map(const SessionView* view) {
-    for (uint16_t x = 0; x < view->map->size.height; x++) {
-        for (uint16_t y = 0; y < view->map->size.width; y++) {
-            Cell* cell = &view->map->cells[x][y];
-            wchar_t ch = L' ';
-            TermColor color = TERM_COLOR_WHITE;
+static void draw_cell_at_position(const SessionView* view, Position pos) {
+    Cell* cell = &view->map->cells[pos.x][pos.y];
+    wchar_t ch = L' ';
+    TermColor color = TERM_COLOR_WHITE;
 
-            switch (cell->type) {
-                case DECORATION:
-                    switch (cell->data.decoration.decoration) {
-                        case DECORATION_EMPTY:
-                            ch = L' ';
-                            break;
-                        case DECORATION_FLOWER:
-                            ch = L'⚛';
-                            break;
+    switch (cell->type) {
+        case DECORATION:
+            switch (cell->data.decoration.decoration) {
+                case DECORATION_EMPTY:
+                    ch = L' ';
+                    break;
+                case DECORATION_FLOWER:
+                    ch = L'⚛';
+                    break;
+            }
+            break;
+        case WALL:
+            ch = L'█';
+            break;
+
+        case ROAD:
+#ifdef DEBUG
+            if (view->mode == SESSION_VIEW_MODE_OCCUPANCY &&
+                cell->data.road.occupied_by != SLOT_UNOCCUPIED) {
+                ch = L'█';
+                color = TERM_COLOR_RED;
+                break;
+            }
+#endif
+            switch (cell->data.road.direction) {
+                case NORTH:
+                    ch = L'⇧';
+                    break;
+                case SOUTH:
+                    ch = L'⇩';
+                    break;
+                case WEST:
+                    ch = L'⇦';
+                    break;
+                case EAST:
+                    ch = L'⇨';
+                    break;
+                case NORTH_EAST:
+                case NORTH_WEST:
+                case SOUTH_EAST:
+                case SOUTH_WEST:
+                    ch = L'🯀';
+                    break;
+                default:
+                    assert(false);
+                    break;
+            }
+            break;
+
+        case PARKING_SLOT:
+            switch (view->mode) {
+                case SESSION_VIEW_MODE_VEHICLES:
+                    ch = L'⁞';
+                    break;
+#ifdef DEBUG
+                case SESSION_VIEW_MODE_OCCUPANCY:
+                    color = TERM_COLOR_RED;
+                    if (cell->data.parking_slot.parking_slot->slot.occupied_by != SLOT_UNOCCUPIED) {
+                        ch = L'█';
+                    } else {
+                        ch = L' ';
                     }
                     break;
-                case WALL:
-                    ch = L'█';
+#endif
+                default:
+                    assert(false);
                     break;
+            }
+            break;
 
-                case ROAD:
+        case PARKING_SLOT_INDICATOR:
+            ch = L'░';
+            if (cell->data.indicator.indicator->slot.occupied_by != SLOT_UNOCCUPIED) {
+                color = TERM_COLOR_RED;
+            } else {
+                color = TERM_COLOR_GREEN;
+            }
+            break;
+
+        case ENTRY:
+            ch = L'⁙';
+            switch (view->mode) {
 #ifdef DEBUG
-                    if (view->mode == SESSION_VIEW_MODE_OCCUPANCY &&
-                        cell->data.road.occupied_by != SLOT_UNOCCUPIED) {
+                case SESSION_VIEW_MODE_OCCUPANCY:
+                    if (cell->data.entry.entry->slot.occupied_by != SLOT_UNOCCUPIED) {
                         ch = L'█';
                         color = TERM_COLOR_RED;
-                        break;
-                    }
-#endif
-                    switch (cell->data.road.direction) {
-                        case NORTH:
-                            ch = L'⇧';
-                            break;
-                        case SOUTH:
-                            ch = L'⇩';
-                            break;
-                        case WEST:
-                            ch = L'⇦';
-                            break;
-                        case EAST:
-                            ch = L'⇨';
-                            break;
-                        case NORTH_EAST:
-                        case NORTH_WEST:
-                        case SOUTH_EAST:
-                        case SOUTH_WEST:
-                            ch = L'🯀';
-                            break;
-                        default:
-                            assert(false);
-                            break;
                     }
                     break;
-
-                case PARKING_SLOT:
-                    switch (view->mode) {
-                        case SESSION_VIEW_MODE_VEHICLES:
-                            ch = L'⁞';
-                            break;
+#endif
+                case SESSION_VIEW_MODE_VEHICLES:
+                    break;
+                default:
+                    assert(false);
+            }
+            break;
+        case EXIT:
+            ch = L'⁙';
+            switch (view->mode) {
 #ifdef DEBUG
-                        case SESSION_VIEW_MODE_OCCUPANCY:
-                            color = TERM_COLOR_RED;
-                            if (cell->data.parking_slot.parking_slot->slot.occupied_by !=
-                                SLOT_UNOCCUPIED) {
-                                ch = L'█';
-                            } else {
-                                ch = L' ';
-                            }
-                            break;
-#endif
-                        default:
-                            assert(false);
-                            break;
-                    }
-                    break;
-
-                case PARKING_SLOT_INDICATOR:
-                    ch = L'░';
-                    if (cell->data.indicator.indicator->slot.occupied_by != SLOT_UNOCCUPIED) {
+                case SESSION_VIEW_MODE_OCCUPANCY:
+                    if (cell->data.exit.exit->slot.occupied_by != SLOT_UNOCCUPIED) {
+                        ch = L'█';
                         color = TERM_COLOR_RED;
-                    } else {
-                        color = TERM_COLOR_GREEN;
                     }
                     break;
-
-                case ENTRY:
-                    ch = L'⁙';
-                    switch (view->mode) {
-#ifdef DEBUG
-                        case SESSION_VIEW_MODE_OCCUPANCY:
-                            if (cell->data.entry.entry->slot.occupied_by != SLOT_UNOCCUPIED) {
-                                ch = L'█';
-                                color = TERM_COLOR_RED;
-                            }
-                            break;
 #endif
-                        case SESSION_VIEW_MODE_VEHICLES:
-                            break;
-                        default:
-                            assert(false);
-                    }
+                case SESSION_VIEW_MODE_VEHICLES:
                     break;
-                case EXIT:
-                    ch = L'⁙';
-                    switch (view->mode) {
-#ifdef DEBUG
-                        case SESSION_VIEW_MODE_OCCUPANCY:
-                            if (cell->data.exit.exit->slot.occupied_by != SLOT_UNOCCUPIED) {
-                                ch = L'█';
-                                color = TERM_COLOR_RED;
-                            }
-                            break;
-#endif
-                        case SESSION_VIEW_MODE_VEHICLES:
-                            break;
-                        default:
-                            assert(false);
-                            break;
-                    }
+                default:
+                    assert(false);
                     break;
-                case BARRIER:
-                    wchar_t barrier_ch;
-                    switch (cell->data.barrier.barrier->orientation) {
-                        case CARDINAL_DIRECTION_NORTH:
-                        case CARDINAL_DIRECTION_SOUTH:
-                            barrier_ch = L'═';
-                            break;
-                        case CARDINAL_DIRECTION_WEST:
-                        case CARDINAL_DIRECTION_EAST:
-                            barrier_ch = L'╿';
-                            break;
-                        default:
-                            assert(false);
-                            break;
-                    }
-
-                    switch (cell->data.barrier.barrier->barrier_state) {
-                        case BARRIER_STATE_CLOSED:
-                            ch = barrier_ch;
-                            break;
-                        case BARRIER_STATE_OPEN:
-                            ch = L' ';
-                            break;
-                    }
-                    color = TERM_COLOR_YELLOW;
+            }
+            break;
+        case BARRIER:
+            wchar_t barrier_ch;
+            switch (cell->data.barrier.barrier->orientation) {
+                case CARDINAL_DIRECTION_NORTH:
+                case CARDINAL_DIRECTION_SOUTH:
+                    barrier_ch = L'═';
                     break;
-
-                case TICKET_MACHINE:
-                    ch = L'◙';
-                    color = TERM_COLOR_CYAN;
+                case CARDINAL_DIRECTION_WEST:
+                case CARDINAL_DIRECTION_EAST:
+                    barrier_ch = L'╿';
+                    break;
+                default:
+                    assert(false);
                     break;
             }
 
-            UNWRAP_RESULT(wattron(view->middle.content_win.win, COLOR_PAIR(color)));
-            UNWRAP_RESULT(mvwaddnwstr(view->middle.content_win.win, x, y, &ch, 1));
-            UNWRAP_RESULT(wattroff(view->middle.content_win.win, COLOR_PAIR(color)));
+            switch (cell->data.barrier.barrier->barrier_state) {
+                case BARRIER_STATE_CLOSED:
+                    ch = barrier_ch;
+                    break;
+                case BARRIER_STATE_OPEN:
+                    ch = L' ';
+                    break;
+            }
+            color = TERM_COLOR_YELLOW;
+            break;
+
+        case TICKET_MACHINE:
+            ch = L'◙';
+            color = TERM_COLOR_CYAN;
+            break;
+    }
+
+    UNWRAP_RESULT(wattron(view->middle.content_win.win, COLOR_PAIR(color)));
+    UNWRAP_RESULT(mvwaddnwstr(view->middle.content_win.win, pos.x, pos.y, &ch, 1));
+    UNWRAP_RESULT(wattroff(view->middle.content_win.win, COLOR_PAIR(color)));
+}
+
+void game_view_draw_map(const SessionView* view) {
+    for (uint16_t x = 0; x < view->map->size.height; x++) {
+        for (uint16_t y = 0; y < view->map->size.width; y++) {
+            draw_cell_at_position(view, (Position){ .x = x, .y = y });
         }
     }
     UNWRAP_RESULT(wnoutrefresh(view->middle.content_win.win));
@@ -423,8 +459,26 @@ void game_view_refresh_vehicles(SessionView* view) {
 
     Vehicle* vehicle = view->vehicle_manager->active_head;
     while (vehicle != NULL) {
+        if ((uintptr_t)vehicle < 0x1000) {
+            LOG_ERROR("VEHICLE - REFRESH | CORRUPTED VEHICLE POINTER: %p", (void*)vehicle);
+            break;
+        }
+
+        Vehicle* next = vehicle->next;
+
+        if (next != NULL && (uintptr_t)next < 0x1000) {
+            LOG_ERROR("VEHICLE - REFRESH | CORRUPTED NEXT POINTER: %p", (void*)next);
+            next = NULL;
+        }
+
+        if (vehicle->model == NULL) {
+            LOG_WARN("VEHICLE - REFRESH | VEHICLE %d HAS NULL MODEL", vehicle->id);
+            vehicle = next;
+            continue;
+        }
+
         game_view_draw_vehicle(&view->middle.content_win, vehicle, TERM_COLOR_TRANSPARENT);
-        vehicle = vehicle->next;
+        vehicle = next;
     }
 
 #ifdef DEBUG
