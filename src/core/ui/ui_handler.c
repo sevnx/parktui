@@ -7,6 +7,7 @@
 #include "core/ui/views/session.h"
 #include "core/ui/views/welcome.h"
 #include "lib/alloc/arena.h"
+#include "lib/error/exit.h"
 #include "lib/logger/logger.h"
 #include "lib/ui/layout_utils.h"
 #include <assert.h>
@@ -72,6 +73,18 @@ static const ViewCallbacks view_callbacks[] = {
     },
 };
 
+static void ui_update_width(UIHandler* handler) {
+    assert(handler != NULL);
+
+    int height, width;
+    getmaxyx(stdscr, height, width);
+    if (height < 0 || width < 0) {
+        EXIT_WITH_MESSAGE("UI | FAILED TO GET TERMINAL SIZE");
+    }
+    handler->term_size.width = (uint16_t)width;
+    handler->term_size.height = (uint16_t)height;
+}
+
 void ui_init(UIHandler* handler,
              Arena* ui_arena,
              Arena* frame_arena,
@@ -86,7 +99,7 @@ void ui_init(UIHandler* handler,
     handler->default_frames_per_second = default_frames_per_second;
     handler->needs_refresh = false;
     handler->term_size = (Size){ .width = 0, .height = 0 };
-    getmaxyx(stdscr, handler->term_size.height, handler->term_size.width);
+    ui_update_width(handler);
     view_stack_init(&handler->view_stack, handler->ui_arena);
 }
 
@@ -97,7 +110,7 @@ void ui_set_base(UIHandler* handler, void* view_ptr, ViewKind screen_kind, Size 
     assert(screen_size.width > 0 && screen_size.height > 0);
 
     if (handler->view_stack.base.view.view_ptr != NULL) {
-        view_cleanup(&handler->view_stack.base.view);
+        parktui_view_cleanup(&handler->view_stack.base.view);
         arena_clear(handler->ui_arena);
     }
 
@@ -119,7 +132,7 @@ void ui_reset_base(UIHandler* handler) {
     assert(handler != NULL);
 
     if (handler->view_stack.base.view.view_ptr != NULL) {
-        view_cleanup(&handler->view_stack.base.view);
+        parktui_view_cleanup(&handler->view_stack.base.view);
         arena_clear(handler->ui_arena);
     }
 
@@ -161,7 +174,7 @@ void ui_draw(UIHandler* handler) {
 
     LOG_DEBUG("UI - DRAW - %d", current->screen_kind);
 
-    view_draw(handler->frame_arena, view_stack_get_current_view(&handler->view_stack));
+    parktui_view_draw(handler->frame_arena, view_stack_get_current_view(&handler->view_stack));
     arena_clear(handler->frame_arena);
 }
 
@@ -173,7 +186,7 @@ void ui_try_refresh(UIHandler* handler) {
     assert(current->screen_kind != SCREEN_NONE);
 
     if (handler->needs_refresh) {
-        view_refresh(handler->frame_arena, current);
+        parktui_view_refresh(handler->frame_arena, current);
         arena_clear(handler->frame_arena);
 
         handler->needs_refresh = false;
@@ -183,7 +196,7 @@ void ui_try_refresh(UIHandler* handler) {
 void ui_handle_resize(UIHandler* handler) {
     assert(handler != NULL);
 
-    getmaxyx(stdscr, handler->term_size.height, handler->term_size.width);
+    ui_update_width(handler);
 
     ViewKind current_view = ui_get_current_kind(handler);
     if (current_view == SCREEN_ERROR) {

@@ -113,10 +113,11 @@ void window_init_content_window(ParkTuiWindow* window, bool has_border_padding) 
     window->content_win.position =
       (Position){ .x = (has_border_padding) ? WINDOW_BORDER_WIDTH : 0,
                   .y = (has_border_padding) ? WINDOW_BORDER_WIDTH : 0 };
-    window->content_win.size = (Size){
-        .width = window->outer_win.size.width - (has_border_padding ? 2 * WINDOW_BORDER_WIDTH : 0),
-        .height = window->outer_win.size.height - (has_border_padding ? 2 * WINDOW_BORDER_WIDTH : 0)
-    };
+    window->content_win.size =
+      (Size){ .width = (uint16_t)(window->outer_win.size.width -
+                                  (has_border_padding ? 2 * WINDOW_BORDER_WIDTH : 0)),
+              .height = (uint16_t)(window->outer_win.size.height -
+                                   (has_border_padding ? 2 * WINDOW_BORDER_WIDTH : 0)) };
 
     window->content_win.win = UNWRAP_PTR(derwin(window->outer_win.win,
                                                 window->content_win.size.height,

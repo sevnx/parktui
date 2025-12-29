@@ -61,7 +61,7 @@ MapLoadResult map_load(Map* map, const char* file_path, Arena* arena) {
         return MAP_LOAD_RESULT_FAILED_TO_OPEN_FILE;
     }
 
-    const size_t BUFFER_SIZE = 256;
+    const int BUFFER_SIZE = 256;
     char name[BUFFER_SIZE];
     if (fgets(name, BUFFER_SIZE, file) == NULL) {
         fclose(file);
@@ -210,8 +210,7 @@ void map_reset_occupancy(Map* map) {
 }
 
 bool map_is_position_valid(const Map* map, Position position) {
-    return position.x >= 0 && position.y >= 0 && position.y < map->size.width &&
-           position.x < map->size.height;
+    return position.y < map->size.width && position.x < map->size.height;
 }
 
 bool map_is_position_line_valid(const Map* map, PositionLine position_line) {

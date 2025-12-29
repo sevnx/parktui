@@ -708,6 +708,8 @@ static bool is_vehicle_out_of_entrance(Vehicle* vehicle, EntryExitSlot* entrance
         case CARDINAL_DIRECTION_EAST:
         case CARDINAL_DIRECTION_WEST:
             return rear.start.y < entrance_barrier.y;
+        default:
+            EXIT_WITH_MESSAGE("VEHICLE - OUT OF ENTRANCE | INVALID ORIENTATION");
     }
 }
 

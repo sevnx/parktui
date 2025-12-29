@@ -1,5 +1,4 @@
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Waggregate-return"
+#pragma once
 
 #include <stdint.h>
 #include <time.h>

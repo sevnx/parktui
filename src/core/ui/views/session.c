@@ -74,10 +74,10 @@ void session_view_init_windows(void* view_ptr, Arena* arena, Size size) {
     for (uint16_t i = 0; i < TOP_BAR_SECTION_COUNT; i++) {
         // Last section takes remaining width avilable
         uint16_t section_width =
-          (i == TOP_BAR_SECTION_COUNT - 1)
-            ? view->hud.content_win.size.width -
-                i * (view->hud.content_win.size.width / TOP_BAR_SECTION_COUNT)
-            : view->hud.content_win.size.width / TOP_BAR_SECTION_COUNT;
+          (uint16_t)((i == TOP_BAR_SECTION_COUNT - 1)
+                       ? view->hud.content_win.size.width -
+                           i * (view->hud.content_win.size.width / TOP_BAR_SECTION_COUNT)
+                       : view->hud.content_win.size.width / TOP_BAR_SECTION_COUNT);
         window_add_child(
           &view->hud,
           arena,
@@ -99,13 +99,14 @@ void session_view_init_windows(void* view_ptr, Arena* arena, Size size) {
                 false);
 
     // Bottom status bar
-    window_init(&view->status_bar,
-                arena,
-                (Size){ .width = SCREEN_SIZE.width, .height = STATUS_BAR_HEIGHT },
-                (Position){ .x = position.x, .y = position.y + TOP_BAR_HEIGHT + middle_height },
-                L"STATUS",
-                0,
-                true);
+    window_init(
+      &view->status_bar,
+      arena,
+      (Size){ .width = SCREEN_SIZE.width, .height = STATUS_BAR_HEIGHT },
+      (Position){ .x = position.x, .y = (uint16_t)(position.y + TOP_BAR_HEIGHT + middle_height) },
+      L"STATUS",
+      0,
+      true);
 }
 
 void session_view_cleanup_windows(void* view_ptr) {

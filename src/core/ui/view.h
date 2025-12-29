@@ -14,34 +14,34 @@
         .width = SCREEN_WIDTH, .height = SCREEN_HEIGHT                                             \
     }
 
+typedef void (*ViewCleanupWindowsCallback)(void* view_ptr);
+typedef void (*ViewInitWindowsCallback)(void* view_ptr, Arena* arena, Size screen_size);
+typedef void (*ViewDrawCallback)(void* view_ptr, Arena* frame);
+typedef void (*ViewRefreshCallback)(void* view_ptr, Arena* frame);
+typedef void (*ViewHandleInputCallback)(void* view_ptr, Action* action, bool* needs_redraw, int ch);
+
 typedef struct {
     ViewKind screen_kind;
     void* view_ptr;
 
-    /** Cleans up the windows */
-    void (*view_cleanup_windows)(void* view_ptr);
-    /** Initializes the windows */
-    void (*view_init_windows)(void* view_ptr, Arena* arena, Size screen_size);
-    /** Draws the view (static parts) */
-    void (*view_draw)(void* view_ptr, Arena* frame);
-    /** Refreshes the view (dynamic parts) */
-    void (*view_refresh)(void* view_ptr, Arena* frame);
-    /** Handles input events */
-    void (*view_handle_input)(void* view_ptr, Action* action, bool* needs_redraw, int ch);
+    ViewCleanupWindowsCallback view_cleanup_windows;
+    ViewInitWindowsCallback view_init_windows;
+    ViewDrawCallback view_draw;
+    ViewRefreshCallback view_refresh;
+    ViewHandleInputCallback view_handle_input;
 } ParkTuiView;
 
-void view_init(
-  ParkTuiView* view,
-  ViewKind screen_kind,
-  void* view_ptr,
-  void (*view_cleanup_windows)(void* view_ptr),
-  void (*view_init_windows)(void* view_ptr, Arena* arena, Size size),
-  void (*view_draw)(void* view_ptr, Arena* frame),
-  void (*view_refresh)(void* view_ptr, Arena* frame),
-  void (*view_handle_input)(void* view_ptr, Action* action, bool* needs_redraw, int ch));
+void parktui_view_init(ParkTuiView* view,
+                       ViewKind screen_kind,
+                       void* view_ptr,
+                       ViewCleanupWindowsCallback view_cleanup_wiandows,
+                       ViewInitWindowsCallback view_init_windows,
+                       ViewDrawCallback view_draw,
+                       ViewRefreshCallback view_refresh,
+                       ViewHandleInputCallback view_handle_input);
 
-void view_draw(Arena* frame, const ParkTuiView* view);
+void parktui_view_draw(Arena* frame, const ParkTuiView* view);
 
-void view_refresh(Arena* frame, const ParkTuiView* view);
+void parktui_view_refresh(Arena* frame, const ParkTuiView* view);
 
-void view_cleanup(ParkTuiView* view);
+void parktui_view_cleanup(ParkTuiView* view);

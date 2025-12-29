@@ -6,15 +6,14 @@
 #include <curses.h>
 #include <stddef.h>
 
-void view_init(
-  ParkTuiView* view,
-  ViewKind screen_kind,
-  void* view_ptr,
-  void (*view_cleanup_windows)(void* view_ptr),
-  void (*view_init_windows)(void* view_ptr, Arena* arena, Size screen_size),
-  void (*view_draw)(void* view_ptr, Arena* frame),
-  void (*view_refresh)(void* view_ptr, Arena* frame),
-  void (*view_handle_input)(void* view_ptr, Action* action, bool* needs_redraw, int ch)) {
+void parktui_view_init(ParkTuiView* view,
+                       ViewKind screen_kind,
+                       void* view_ptr,
+                       ViewCleanupWindowsCallback view_cleanup_windows,
+                       ViewInitWindowsCallback view_init_windows,
+                       ViewDrawCallback view_draw,
+                       ViewRefreshCallback view_refresh,
+                       ViewHandleInputCallback view_handle_input) {
     assert(view != NULL);
     assert(view_ptr != NULL);
     assert(view_cleanup_windows != NULL);
@@ -32,7 +31,7 @@ void view_init(
     view->view_handle_input = view_handle_input;
 }
 
-void view_draw(Arena* frame, const ParkTuiView* view) {
+void parktui_view_draw(Arena* frame, const ParkTuiView* view) {
     assert(view != NULL);
 
     UNWRAP_RESULT(clear());
@@ -44,14 +43,14 @@ void view_draw(Arena* frame, const ParkTuiView* view) {
     UNWRAP_RESULT(doupdate());
 }
 
-void view_refresh(Arena* frame, const ParkTuiView* view) {
+void parktui_view_refresh(Arena* frame, const ParkTuiView* view) {
     assert(view != NULL && view->view_refresh != NULL);
 
     view->view_refresh(view->view_ptr, frame);
     UNWRAP_RESULT(doupdate());
 }
 
-void view_cleanup(ParkTuiView* view) {
+void parktui_view_cleanup(ParkTuiView* view) {
     assert(view != NULL);
 
     view->view_cleanup_windows(view->view_ptr);

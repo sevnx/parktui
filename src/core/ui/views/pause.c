@@ -59,7 +59,7 @@ void pause_view_init_windows(void* view_ptr, Arena* arena, Size size) {
 
     const uint16_t OPTION_START_Y = position.y + window_get_bottom_height(&view->title);
     const uint16_t OPTION_HEIGHT =
-      (SCREEN_SIZE.height - window_get_bottom_height(&view->title)) / 2;
+      (uint16_t)((SCREEN_SIZE.height - window_get_bottom_height(&view->title)) / 2);
     menu_select_init_windows(&view->option_select,
                              arena,
                              (Size){ .width = SCREEN_SIZE.width, .height = OPTION_HEIGHT },

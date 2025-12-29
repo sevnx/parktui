@@ -14,5 +14,5 @@ uint16_t random_0_to_n(uint16_t n) {
     if (n == 0) {
         return 0;
     }
-    return (uint16_t)rand() % (n + 1);
+    return (uint16_t)(rand() % (n + 1));
 }
