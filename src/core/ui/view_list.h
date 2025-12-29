@@ -8,5 +8,4 @@ typedef enum {
     SCREEN_ERROR,
     SCREEN_PAUSE,
     SCREEN_DIALOG,
-    SCREEN_GAME_OVER,
 } ViewKind;

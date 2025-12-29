@@ -73,6 +73,18 @@ static const ViewCallbacks view_callbacks[] = {
     },
 };
 
+static void ui_update_width(UIHandler* handler) {
+    assert(handler != NULL);
+
+    int height, width;
+    getmaxyx(stdscr, height, width);
+    if (height < 0 || width < 0) {
+        EXIT_WITH_MESSAGE("UI | FAILED TO GET TERMINAL SIZE");
+    }
+    handler->term_size.width = (uint16_t)width;
+    handler->term_size.height = (uint16_t)height;
+}
+
 void ui_init(UIHandler* handler,
              Arena* ui_arena,
              Arena* frame_arena,
@@ -87,13 +99,7 @@ void ui_init(UIHandler* handler,
     handler->default_frames_per_second = default_frames_per_second;
     handler->needs_refresh = false;
     handler->term_size = (Size){ .width = 0, .height = 0 };
-    int height, width;
-    getmaxyx(stdscr, height, width);
-    if (height < 0 || width < 0) {
-        EXIT_WITH_MESSAGE("UI - INIT | FAILED TO GET TERMINAL SIZE");
-    }
-    handler->term_size.height = (uint16_t)height;
-    handler->term_size.width = (uint16_t)width;
+    ui_update_width(handler);
     view_stack_init(&handler->view_stack, handler->ui_arena);
 }
 
@@ -190,10 +196,7 @@ void ui_try_refresh(UIHandler* handler) {
 void ui_handle_resize(UIHandler* handler) {
     assert(handler != NULL);
 
-    int height, width;
-    getmaxyx(stdscr, height, width);
-    handler->term_size.height = (uint16_t)height;
-    handler->term_size.width = (uint16_t)width;
+    ui_update_width(handler);
 
     ViewKind current_view = ui_get_current_kind(handler);
     if (current_view == SCREEN_ERROR) {
