@@ -155,4 +155,8 @@ PHONY += debug
 debug: clean compile
 	gdb ./${BUILD_DIR}/${TARGET}
 
+PHONY += release
+release: clean
+	BUILD_MODE=release make compile
+
 .PHONY: ${PHONY}
