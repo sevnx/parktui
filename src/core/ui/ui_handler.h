@@ -40,6 +40,9 @@ void ui_handle_resize(UIHandler* handler);
 /** Handles input events for the current view by setting an action */
 void ui_handle_input(UIHandler* handler, Action* action, int ch);
 
+/** Is the UI handledr in a blocking state? */
+bool ui_is_blocking(UIHandler* handler);
+
 /** Gets the current screen kind */
 ViewKind ui_get_current_kind(UIHandler* handler);
 

@@ -250,6 +250,11 @@ void ui_handle_input(UIHandler* handler, Action* action, int ch) {
     }
 }
 
+bool ui_is_blocking(UIHandler* handler) {
+    assert(handler != NULL);
+    return ui_get_current_kind(handler) == SCREEN_ERROR;
+}
+
 ViewKind ui_get_current_kind(UIHandler* handler) {
     assert(handler != NULL);
 
