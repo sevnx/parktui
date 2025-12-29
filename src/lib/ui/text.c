@@ -84,6 +84,7 @@ void text_draw(
     if (y < 0) {
         y = 0;
     }
+
     if (x >= window->content_win.size.width) {
         x = window->content_win.size.width - 1;
     }
@@ -91,6 +92,10 @@ void text_draw(
         y = window->content_win.size.height - 1;
     }
 
-    UNWRAP_RESULT(mvwaddwstr(window->content_win.win, y, x, formatted_text));
+    if (wcswidth(formatted_text, wcslen(formatted_text)) == window->content_win.size.width) {
+        mvwaddwstr(window->content_win.win, y, x, formatted_text);
+    } else {
+        UNWRAP_RESULT(mvwaddwstr(window->content_win.win, y, x, formatted_text));
+    }
     UNWRAP_RESULT(wnoutrefresh(window->content_win.win));
 }
