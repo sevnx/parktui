@@ -284,6 +284,34 @@ static bool vehicle_random_move(Vehicle* vehicle,
     return true;
 }
 
+static void vehicle_entering_decision_making(Vehicle* vehicle, Parking* parking) {
+    Move move = (Move){ .drive_dir = DRIVE_FORWARD, .steer_dir = STEER_STRAIGHT };
+    switch (vehicle_check_move(vehicle, parking->map, move).kind) {
+        case VEHICLE_MOVEMENT_RESULT_SUCCESS:
+            vehicle_move(vehicle, parking->map, move);
+            break;
+        case VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE:
+            // Try to turn
+            move = (Move){ .drive_dir = DRIVE_FORWARD, .steer_dir = STEER_LEFT };
+            if (vehicle_check_move(vehicle, parking->map, move).kind ==
+                VEHICLE_MOVEMENT_RESULT_SUCCESS) {
+                vehicle_move(vehicle, parking->map, move);
+            } else {
+                move = (Move){ .drive_dir = DRIVE_FORWARD, .steer_dir = STEER_RIGHT };
+                if (vehicle_check_move(vehicle, parking->map, move).kind ==
+                    VEHICLE_MOVEMENT_RESULT_SUCCESS) {
+                    vehicle_move(vehicle, parking->map, move);
+                } else {
+                    LOG_WARN("VEHICLE | IN ENTRANCE | BLOCKED");
+                }
+            }
+            break;
+        case VEHICLE_MOVEMENT_RESULT_INVALID_POSITION:
+        case VEHICLE_MOVEMENT_RESULT_BLOCKED:
+            break;
+    }
+}
+
 static void vehicle_parking_spot_pathfinding(Vehicle* vehicle, Parking* parking, Arena* arena) {
     MoveWithResult move_results[STEER_DIRECTION_COUNT];
     vehicle_collect_moves(vehicle, parking, move_results);
@@ -326,6 +354,8 @@ static void vehicle_parking_spot_pathfinding(Vehicle* vehicle, Parking* parking,
                 vehicle_move(vehicle, parking->map, move_results[STEER_LEFT].move);
             } else if (move_results[STEER_RIGHT].result.kind == VEHICLE_MOVEMENT_RESULT_SUCCESS) {
                 vehicle_move(vehicle, parking->map, move_results[STEER_RIGHT].move);
+            } else {
+                vehicle_move(vehicle, parking->map, move.move);
             }
             return;
         }
@@ -339,6 +369,68 @@ static void vehicle_parking_spot_pathfinding(Vehicle* vehicle, Parking* parking,
                 vehicle_move(vehicle, parking->map, reverse_move);
             }
         }
+    }
+}
+
+static void vehicle_parked_decision_making(Vehicle* vehicle, Parking* parking) {
+    switch (vehicle->state.data.parked.parked_status) {
+        case VEHICLE_PARKED_IDLING:
+            if (vehicle_should_leave_parking_lot(vehicle)) {
+                vehicle->state.data.parked.parked_status = VEHICLE_PARKED_REVERSING;
+            }
+            break;
+        case VEHICLE_PARKED_REVERSING:
+            VehicleMovementResult reverse_move_result =
+              vehicle_check_move(vehicle,
+                                 parking->map,
+                                 (Move){ .drive_dir = DRIVE_REVERSE, .steer_dir = STEER_STRAIGHT });
+            LOG_DEBUG("VEHICLE - PARKED | %d | TRYING TO REVERSE", vehicle->id);
+            if (reverse_move_result.kind == VEHICLE_MOVEMENT_RESULT_SUCCESS) {
+                vehicle_move(vehicle,
+                             parking->map,
+                             (Move){ .drive_dir = DRIVE_REVERSE, .steer_dir = STEER_STRAIGHT });
+            } else {
+                LOG_DEBUG("VEHICLE - PARKED | %d | CANNOT MOVE, TURNING INTO ROAD", vehicle->id);
+                vehicle->state.data.parked.parked_status = VEHICLE_PARKED_TURNING_INTO_ROAD;
+            }
+            break;
+        case VEHICLE_PARKED_TURNING_INTO_ROAD:
+            Move parked_turn_move =
+              (Move){ .drive_dir = DRIVE_REVERSE,
+                      .steer_dir = vehicle->state.data.parked.steer_out_of_slot };
+            VehicleMovementResult turn_move_result =
+              vehicle_check_move(vehicle, parking->map, parked_turn_move);
+            if (turn_move_result.kind == VEHICLE_MOVEMENT_RESULT_SUCCESS) {
+                LOG_DEBUG("VEHICLE - PARKED | %d | TURNING INTO ROAD SUCCESS, MOVING FORWARD",
+                          vehicle->id);
+                vehicle_move(vehicle, parking->map, parked_turn_move);
+            } else {
+                LOG_DEBUG("VEHICLE - PARKED | %d | TURNING INTO ROAD BLOCKED, GOING BACK IN",
+                          vehicle->id);
+                vehicle->state.data.parked.parked_status = VEHICLE_PARKED_GOING_BACK_IN;
+            }
+            break;
+        case VEHICLE_PARKED_GOING_BACK_IN:
+            PositionLine parking_slot_enter_line =
+              parking_get_parking_slot_front(vehicle->state.data.parked.parking_slot);
+            if (is_position_line_equal(vehicle->front, parking_slot_enter_line)) {
+                LOG_DEBUG("VEHICLE | %d | REACHED PARKING SLOT ENTER LINE, REVERSING", vehicle->id);
+                vehicle->state.data.parked.parked_status = VEHICLE_PARKED_AFTER_GOING_BACK_IN;
+            } else {
+                Move into_slot_move =
+                  (Move){ .drive_dir = DRIVE_FORWARD, .steer_dir = STEER_STRAIGHT };
+                if (vehicle_check_move(vehicle, parking->map, into_slot_move).kind ==
+                    VEHICLE_MOVEMENT_RESULT_SUCCESS) {
+                    vehicle_move(vehicle, parking->map, into_slot_move);
+                }
+            }
+            break;
+        case VEHICLE_PARKED_AFTER_GOING_BACK_IN:
+            const double REVERSE_CHANCE = 0.3;
+            if (random_0_to_1() < REVERSE_CHANCE) {
+                vehicle->state.data.parked.parked_status = VEHICLE_PARKED_REVERSING;
+            }
+            break;
     }
 }
 
@@ -390,98 +482,24 @@ static void vehicle_exit_pathfinding(Vehicle* vehicle, Parking* parking, Arena* 
     }
 }
 
+static void vehicle_exiting_decision_making(Vehicle* vehicle, Parking* parking) {
+    // When in the exit, we can only advance forward
+    Move move = (Move){ .drive_dir = DRIVE_FORWARD, .steer_dir = STEER_STRAIGHT };
+    if (vehicle_check_move(vehicle, parking->map, move).kind == VEHICLE_MOVEMENT_RESULT_SUCCESS) {
+        vehicle_move(vehicle, parking->map, move);
+    }
+}
+
 static void vehicle_tick_move(Vehicle* vehicle, Parking* parking, Arena* arena) {
     switch (vehicle->state.kind) {
         case VEHICLE_STATE_ENTERING:
-            // When entering, advance until we reach a road or we cannot advance anymore
-            Move move = (Move){ .drive_dir = DRIVE_FORWARD, .steer_dir = STEER_STRAIGHT };
-            switch (vehicle_check_move(vehicle, parking->map, move).kind) {
-                case VEHICLE_MOVEMENT_RESULT_SUCCESS:
-                    vehicle_move(vehicle, parking->map, move);
-                    break;
-                case VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE:
-                    // Try to turn
-                    move = (Move){ .drive_dir = DRIVE_FORWARD, .steer_dir = STEER_LEFT };
-                    if (vehicle_check_move(vehicle, parking->map, move).kind ==
-                        VEHICLE_MOVEMENT_RESULT_SUCCESS) {
-                        vehicle_move(vehicle, parking->map, move);
-                    } else {
-                        move = (Move){ .drive_dir = DRIVE_FORWARD, .steer_dir = STEER_RIGHT };
-                        if (vehicle_check_move(vehicle, parking->map, move).kind ==
-                            VEHICLE_MOVEMENT_RESULT_SUCCESS) {
-                            vehicle_move(vehicle, parking->map, move);
-                        } else {
-                            LOG_WARN("VEHICLE | IN ENTRANCE | BLOCKED");
-                        }
-                    }
-                    break;
-                case VEHICLE_MOVEMENT_RESULT_INVALID_POSITION:
-                case VEHICLE_MOVEMENT_RESULT_BLOCKED:
-                    break;
-            }
+            vehicle_entering_decision_making(vehicle, parking);
             break;
         case VEHICLE_STATE_SEARCHING:
             vehicle_parking_spot_pathfinding(vehicle, parking, arena);
             break;
         case VEHICLE_STATE_PARKED:
-            switch (vehicle->state.data.parked.parked_status) {
-                case VEHICLE_PARKED_IDLING:
-                    if (vehicle_should_leave_parking_lot(vehicle)) {
-                        vehicle->state.data.parked.parked_status = VEHICLE_PARKED_REVERSING;
-                    }
-                    break;
-                case VEHICLE_PARKED_REVERSING:
-                    VehicleMovementResult reverse_move_result = vehicle_check_move(
-                      vehicle,
-                      parking->map,
-                      (Move){ .drive_dir = DRIVE_REVERSE, .steer_dir = STEER_STRAIGHT });
-                    LOG_DEBUG("VEHICLE - PARKED | %d | TRYING TO REVERSE", vehicle->id);
-                    if (reverse_move_result.kind == VEHICLE_MOVEMENT_RESULT_SUCCESS) {
-                        vehicle_move(
-                          vehicle,
-                          parking->map,
-                          (Move){ .drive_dir = DRIVE_REVERSE, .steer_dir = STEER_STRAIGHT });
-                    } else {
-                        LOG_DEBUG("VEHICLE - PARKED | %d | CANNOT MOVE, TURNING INTO ROAD",
-                                  vehicle->id);
-                        vehicle->state.data.parked.parked_status = VEHICLE_PARKED_TURNING_INTO_ROAD;
-                    }
-                    break;
-                case VEHICLE_PARKED_TURNING_INTO_ROAD:
-                    Move parked_turn_move =
-                      (Move){ .drive_dir = DRIVE_REVERSE,
-                              .steer_dir = vehicle->state.data.parked.steer_out_of_slot };
-                    VehicleMovementResult turn_move_result =
-                      vehicle_check_move(vehicle, parking->map, parked_turn_move);
-                    if (turn_move_result.kind == VEHICLE_MOVEMENT_RESULT_SUCCESS) {
-                        LOG_DEBUG(
-                          "VEHICLE - PARKED | %d | TURNING INTO ROAD SUCCESS, MOVING FORWARD",
-                          vehicle->id);
-                        vehicle_move(vehicle, parking->map, parked_turn_move);
-                    } else {
-                        LOG_DEBUG(
-                          "VEHICLE - PARKED | %d | TURNING INTO ROAD BLOCKED, GOING BACK IN",
-                          vehicle->id);
-                        vehicle->state.data.parked.parked_status = VEHICLE_PARKED_GOING_BACK_IN;
-                    }
-                    break;
-                case VEHICLE_PARKED_GOING_BACK_IN:
-                    PositionLine parking_slot_enter_line =
-                      parking_get_parking_slot_front(vehicle->state.data.parked.parking_slot);
-                    if (is_position_line_equal(vehicle->front, parking_slot_enter_line)) {
-                        LOG_DEBUG("VEHICLE | %d | REACHED PARKING SLOT ENTER LINE, REVERSING",
-                                  vehicle->id);
-                        vehicle->state.data.parked.parked_status = VEHICLE_PARKED_REVERSING;
-                    } else {
-                        Move into_slot_move =
-                          (Move){ .drive_dir = DRIVE_FORWARD, .steer_dir = STEER_STRAIGHT };
-                        if (vehicle_check_move(vehicle, parking->map, into_slot_move).kind ==
-                            VEHICLE_MOVEMENT_RESULT_SUCCESS) {
-                            vehicle_move(vehicle, parking->map, into_slot_move);
-                        }
-                    }
-                    break;
-            }
+            vehicle_parked_decision_making(vehicle, parking);
             break;
         case VEHICLE_STATE_LEAVING:
             if (vehicle->state.data.leaving.moving_to_exit == NULL) {
@@ -491,17 +509,7 @@ static void vehicle_tick_move(Vehicle* vehicle, Parking* parking, Arena* arena) 
             vehicle_exit_pathfinding(vehicle, parking, arena);
             break;
         case VEHICLE_STATE_EXITING:
-            // If it cannot advance, we just remove it, probably means that it is out of the
-            // parking
-            if (vehicle_check_move(
-                  vehicle,
-                  parking->map,
-                  (Move){ .drive_dir = DRIVE_FORWARD, .steer_dir = STEER_STRAIGHT })
-                  .kind == VEHICLE_MOVEMENT_RESULT_SUCCESS) {
-                vehicle_move(vehicle,
-                             parking->map,
-                             (Move){ .drive_dir = DRIVE_FORWARD, .steer_dir = STEER_STRAIGHT });
-            }
+            vehicle_exiting_decision_making(vehicle, parking);
             break;
         case VEHICLE_STATE_EXITED:
             EXIT_WITH_MESSAGE("VEHICLE | TICK | VEHICLE HAS ALREADY EXITED");
