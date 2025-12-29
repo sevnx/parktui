@@ -97,6 +97,15 @@ void session_state_apply_modifiers(SessionState* session_state, const SessionMod
     }
 }
 
+double apply_multiplier(double modifier, double multiplier) {
+    const double NEGATIVE_THRESHOLD = 0.3;
+    if (modifier < NEGATIVE_THRESHOLD) {
+        return 1.0 + modifier * multiplier;
+    } else {
+        return 1.0 - (NEGATIVE_THRESHOLD - modifier) * multiplier;
+    }
+}
+
 bool session_state_should_spawn_vehicle(SessionState* session_state) {
     assert(session_state != NULL);
 
@@ -104,11 +113,12 @@ bool session_state_should_spawn_vehicle(SessionState* session_state) {
     const double SATISFACTION_MULTIPLIER = 0.5;
 
     double attractiveness_multiplier =
-      1.0 + session_state->modifiers.attractiveness * ATTRACTIVENESS_MULTIPLIER;
+      apply_multiplier(session_state->modifiers.attractiveness, ATTRACTIVENESS_MULTIPLIER);
     double satisfaction_multiplier =
-      1.0 + session_state->modifiers.satisfaction * SATISFACTION_MULTIPLIER;
+      apply_multiplier(session_state->modifiers.satisfaction, SATISFACTION_MULTIPLIER);
     double spawn_rate = session_state->modifiers.base_spawn_rate * attractiveness_multiplier *
                         satisfaction_multiplier;
+
     if (spawn_rate >= 1.0) {
         return true;
     }
