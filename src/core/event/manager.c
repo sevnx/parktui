@@ -12,12 +12,10 @@ void event_manager_init(EventManager* manager,
                         EventDescription* random_events,
                         size_t random_event_count,
                         EventDescription* conditional_events,
-                        size_t conditional_event_count,
-                        Level level) {
+                        size_t conditional_event_count) {
     assert(manager != NULL);
     assert(random_events != NULL);
     assert(conditional_events != NULL);
-    assert(level >= LEVEL_NORMAL && level <= LEVEL_DIFFICULT);
 
     manager->random_events = arena_alloc(arena, random_event_count * sizeof(Event));
     manager->random_event_count = random_event_count;

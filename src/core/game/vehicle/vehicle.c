@@ -677,6 +677,9 @@ static void collect_cells(const CardinalDirection facing,
             min_y = front->start.y;
             max_y = rear->end.y;
             break;
+        default:
+            EXIT_WITH_MESSAGE("VEHICLE - COLLECT CELLS | INVALID CARDINAL DIRECTION");
+            break;
     }
 
     for (uint16_t x = min_x; x <= max_x; x++) {

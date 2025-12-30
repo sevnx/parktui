@@ -5,16 +5,17 @@ void stat_card_init_windows(StatCard* stat_card, Arena* arena, Size size, Positi
     const uint16_t STAT_CARD_HEIGHT = 3;
     const uint16_t STAT_CARD_PADDING_BETWEEN_LABEL_AND_VALUE = 1;
 
-    const uint16_t label_width = size.width * 3 / 4;
-    const uint16_t value_width = size.width * 1 / 4;
+    const uint16_t label_width = (uint16_t)(size.width * 3) / 4;
+    const uint16_t value_width = (uint16_t)(size.width * 1) / 4;
 
     const Size label_size = (Size){ .width = label_width, .height = STAT_CARD_HEIGHT };
     const Size value_size = (Size){ .width = value_width, .height = STAT_CARD_HEIGHT };
 
     const Position label_position = (Position){ .x = position.x, .y = position.y };
-    const Position value_position =
-      (Position){ .x = position.x + label_width + STAT_CARD_PADDING_BETWEEN_LABEL_AND_VALUE,
-                  .y = position.y };
+    const Position value_position = (Position){
+        .x = (uint16_t)(position.x + label_width + STAT_CARD_PADDING_BETWEEN_LABEL_AND_VALUE),
+        .y = position.y
+    };
 
     window_init(&stat_card->label_window, arena, label_size, label_position, L"", 0, true);
     window_init(&stat_card->value_window, arena, value_size, value_position, L"", 0, true);

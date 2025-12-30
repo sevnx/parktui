@@ -64,9 +64,8 @@ void fsm_state_configuring_on_enter(FSM* fsm) {
 void fsm_state_configuring_on_exit(FSM* fsm) {
     ConfiguringState* configuring_state = fsm->states[STATE_CONFIGURING].state_data;
 
-    fsm->session_config.level = configuring_state->level;
-    fsm->session_config.selected_map =
-      &DYNAMIC_ARRAY_GET(fsm->maps, configuring_state->selected_map_index);
+    Map* selected_map = &DYNAMIC_ARRAY_GET(fsm->maps, configuring_state->selected_map_index);
+    session_config_init(&fsm->session_config, LEVEL_NORMAL, selected_map);
 
     ui_reset_base(fsm->ui);
 }

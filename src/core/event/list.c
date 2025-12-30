@@ -61,7 +61,7 @@ EventDescription RANDOM_EVENTS[] = {
 
 const size_t RANDOM_EVENT_COUNT = sizeof(RANDOM_EVENTS) / sizeof(RANDOM_EVENTS[0]);
 
-bool check_condition_profitable_business(const SessionState* session_state) {
+bool check_condition_profitable_buisness(const SessionState* session_state) {
     return session_state->modifiers.balance >= 3000;
 }
 
@@ -97,7 +97,7 @@ EventDescription CONDITIONAL_EVENTS[] = {
     },
     {
         .title = L"You are rich !",
-        .description = L"You have accumulated enough wealth to sell off your buisness",
+        .description = L"You have accumulated enough wealth to sell off your business",
         .occurrence = {
             .conditonal = {
                 .check_condition = check_condition_rich_enough,

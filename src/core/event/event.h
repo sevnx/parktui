@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/fsm/dialog.h"
+#include "core/game/session_state.h"
 #include <stdbool.h>
 
 #define EVENT_TITLE_MAX_LENGTH 64

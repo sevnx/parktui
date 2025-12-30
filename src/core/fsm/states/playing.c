@@ -75,8 +75,9 @@ void fsm_state_playing_on_frame(FSM* fsm, Action* action) {
           &fsm->current_session->vehicle_manager, &iterator, &fsm->current_session->parking);
 
         if (vehicle_state == VEHICLE_STATE_EXITED) {
-            uint16_t hours_spent = vehicle->since_spawn.days * 24 + vehicle->since_spawn.hours +
-                                   (vehicle->since_spawn.minutes > 0 ? 1 : 0);
+            uint16_t hours_spent =
+              (uint16_t)(vehicle->since_spawn.days * SESSION_TIME_HOURS_PER_DAY +
+                         vehicle->since_spawn.hours + (vehicle->since_spawn.minutes > 0 ? 1 : 0));
             double car_income = hours_spent * session_state->modifiers.hourly_rate;
             LOG_INFO("VEHICLE - EXITED | %d | HOURS %d | INCOME $%.2f",
                      vehicle->id,

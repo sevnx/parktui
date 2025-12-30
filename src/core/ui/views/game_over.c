@@ -81,18 +81,19 @@ void game_over_view_init_windows(void* view_ptr, Arena* arena, Size size) {
                 false);
 
     uint16_t title_bottom = window_get_bottom_height(&view->title);
-    uint16_t footer_top = position.y + SCREEN_SIZE.height - FOOTER_HEIGHT;
-    uint16_t stats_area_height = footer_top - title_bottom - 2;
+    uint16_t footer_top = (uint16_t)(position.y + SCREEN_SIZE.height - FOOTER_HEIGHT);
+    uint16_t stats_area_height = (uint16_t)(footer_top - title_bottom - 2);
     uint16_t stat_card_height = 3;
-    uint16_t total_stats_height = stat_card_height * 3 + 2;
-    uint16_t stats_start_y = title_bottom + 1 + (stats_area_height - total_stats_height) / 2;
+    uint16_t total_stats_height = (uint16_t)(stat_card_height * 3 + 2);
+    uint16_t stats_start_y =
+      (uint16_t)(title_bottom + 1 + (stats_area_height - total_stats_height) / 2);
 
     for (uint16_t i = 0; i < STAT_CARD_KIND_COUNT; i++) {
         stat_card_init_windows(
           &view->stat_cards[i],
           arena,
           (Size){ .width = SCREEN_SIZE.width, .height = stat_card_height },
-          (Position){ .x = position.x, .y = stats_start_y + i * stat_card_height });
+          (Position){ .x = position.x, .y = (uint16_t)(stats_start_y + i * stat_card_height) });
     }
 
     window_init(&view->footer,

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "event.h"
+#include <stddef.h>
 
 extern EventDescription RANDOM_EVENTS[];
 extern const size_t RANDOM_EVENT_COUNT;

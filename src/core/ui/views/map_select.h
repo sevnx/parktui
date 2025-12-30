@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/fsm/action.h"
+#include "core/map/map.h"
 #include "core/ui/components/menu_select.h"
 #include "lib/ui/window.h"
 

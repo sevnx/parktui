@@ -70,6 +70,7 @@ SOURCES := \
 	core/event/manager.c \
 	core/config/level.c \
 	core/config/game_config.c \
+	core/config/session_config.c \
 	core/ui/view.c \
 	core/ui/view_stack.c \
 	core/ui/ui_handler.c \

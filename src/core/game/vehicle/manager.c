@@ -163,7 +163,7 @@ void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking) {
     vehicle->facing = entry->orientation;
     vehicle->front = parking_get_entry_slot_front(entry);
     vehicle->state.data.entering.frames_to_open_barrier =
-      manager->state->modifiers.frames_to_open_barrier;
+      (uint8_t)manager->state->modifiers.frames_to_open_barrier;
     vehicle->next = NULL;
     vehicle->profile = roll_vehicle_profile(manager->state);
 
@@ -600,7 +600,7 @@ static VehicleStateKind vehicle_manager_tick_vehicle_check_transition(VehicleMan
                 } else {
                     vehicle->state.data.exiting.is_in_front_of_barrier = true;
                     vehicle->state.data.exiting.frames_to_open_barrier =
-                      manager->state->modifiers.frames_to_open_barrier;
+                      (uint8_t)manager->state->modifiers.frames_to_open_barrier;
                 }
             }
             break;
@@ -878,8 +878,9 @@ static bool vehicle_should_leave_parking_lot(Vehicle* vehicle) {
     }
 
     const uint16_t fifteen_minutes_ticks =
-      vehicle->since_spawn.hours * SESSION_TIME_MINUTES_PER_HOUR / PARKING_LOT_CHECK_INTERVAL +
-      vehicle->since_spawn.minutes / PARKING_LOT_CHECK_INTERVAL;
+      (uint16_t)(vehicle->since_spawn.hours * SESSION_TIME_MINUTES_PER_HOUR /
+                   PARKING_LOT_CHECK_INTERVAL +
+                 vehicle->since_spawn.minutes / PARKING_LOT_CHECK_INTERVAL);
 
     double leave_rate;
     switch (vehicle->profile) {
@@ -904,7 +905,8 @@ static bool vehicle_should_leave_parking_lot(Vehicle* vehicle) {
             } else {
                 const uint16_t FIFTEEN_MINUTES_RATE = 2;
                 uint16_t ticks_since_min_stay =
-                  fifteen_minutes_ticks - (MEDIUM_STAY_MIN_HOUR * PARKING_LOT_CHECKS_PER_HOUR);
+                  (uint16_t)(fifteen_minutes_ticks -
+                             MEDIUM_STAY_MIN_HOUR * PARKING_LOT_CHECKS_PER_HOUR);
                 leave_rate = FIFTEEN_MINUTES_RATE * ticks_since_min_stay / 100.0;
             }
             break;
@@ -919,7 +921,8 @@ static bool vehicle_should_leave_parking_lot(Vehicle* vehicle) {
             } else {
                 const uint16_t FIFTEEN_MINUTES_RATE = 1;
                 uint16_t ticks_since_min_stay =
-                  fifteen_minutes_ticks - (LONG_STAY_MIN_HOUR * PARKING_LOT_CHECKS_PER_HOUR);
+                  fifteen_minutes_ticks -
+                  (uint16_t)(LONG_STAY_MIN_HOUR * PARKING_LOT_CHECKS_PER_HOUR);
                 leave_rate = FIFTEEN_MINUTES_RATE * ticks_since_min_stay / 100.0;
             }
             break;

@@ -1,6 +1,5 @@
 #pragma once
 
-#include "core/config/session_config.h"
 #include "core/game/session_time.h"
 
 typedef struct {
@@ -18,10 +17,10 @@ typedef enum {
 typedef struct {
     SessionStatus status;
     // Number of frames to open the barrier
-    uint8_t frames_to_open_barrier;
+    int8_t frames_to_open_barrier;
     // Base spawn rate for cars
     double base_spawn_rate;
-    // Hourly rate for caers
+    // Hourly rate for cars
     double hourly_rate;
     // (0.0 - 1.0) Prestige of the parking, affects stay duration
     double prestige;
@@ -45,7 +44,7 @@ typedef struct {
     SessionTime time;
 } SessionState;
 
-void session_state_init(SessionState* session_state, SessionConfig* session_config);
+void session_state_init(SessionState* session_state, SessionModifiers base_modifiers);
 
 void session_state_apply_modifiers(SessionState* session_state, const SessionModifiers* modifiers);
 

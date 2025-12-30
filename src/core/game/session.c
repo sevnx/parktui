@@ -1,7 +1,6 @@
 #include "session.h"
 #include "core/config/session_config.h"
 #include "core/event/list.h"
-#include "core/fsm/dialog.h"
 #include "core/game/vehicle/manager.h"
 #include <assert.h>
 #include <stdlib.h>
@@ -10,15 +9,14 @@ void session_init(Session* session, Arena* arena, SessionConfig session_config) 
     assert(session != NULL);
     assert(arena != NULL);
 
-    session_state_init(&session->session_state, &session_config);
+    session_state_init(&session->session_state, session_config.base_modifiers);
     parking_init(arena, &session->parking, session_config.selected_map);
     event_manager_init(&session->event_manager,
                        arena,
                        RANDOM_EVENTS,
                        RANDOM_EVENT_COUNT,
                        CONDITIONAL_EVENTS,
-                       CONDITIONAL_EVENT_COUNT,
-                       session_config.level);
+                       CONDITIONAL_EVENT_COUNT);
     vehicle_manager_init(&session->vehicle_manager, arena, &session->session_state);
     vehicle_manager_load_models(&session->vehicle_manager);
     session->arena = arena;

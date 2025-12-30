@@ -1,12 +1,13 @@
 #pragma once
 
 #include "core/config/level.h"
+#include "core/game/session_state.h"
 #include "core/map/map.h"
 #include <stdint.h>
 
 typedef struct {
-    Level level;
+    SessionModifiers base_modifiers;
     Map* selected_map;
 } SessionConfig;
 
-void session_config_init_from_level(SessionConfig* session_config, Level level, Map* selected_map);
+void session_config_init(SessionConfig* session_config, Level level, Map* selected_map);
