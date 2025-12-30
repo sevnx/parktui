@@ -56,6 +56,7 @@ SOURCES := \
 	core/game/session.c \
 	core/game/parking.c \
 	core/game/session_state.c \
+	core/game/session_time.c \
 	core/game/vehicle/vehicle.c \
 	core/game/vehicle/manager.c \
 	core/fsm/fsm.c \
@@ -63,12 +64,13 @@ SOURCES := \
 	core/fsm/states/configuring.c \
 	core/fsm/states/playing.c \
 	core/fsm/states/paused.c \
+	core/fsm/states/finished.c \
 	core/event/event.c \
 	core/event/list.c \
 	core/event/manager.c \
 	core/config/level.c \
-	core/config/session_config.c \
 	core/config/game_config.c \
+	core/config/session_config.c \
 	core/ui/view.c \
 	core/ui/view_stack.c \
 	core/ui/ui_handler.c \
@@ -78,7 +80,9 @@ SOURCES := \
 	core/ui/views/pause.c \
 	core/ui/views/dialog.c \
 	core/ui/views/map_select.c \
+	core/ui/views/game_over.c \
 	core/ui/components/menu_select.c \
+	core/ui/components/stat_card.c \
 	core/map/map.c \
 	core/map/cell.c \
 	core/map/direction.c \
@@ -151,5 +155,9 @@ format:
 PHONY += debug
 debug: clean compile
 	gdb ./${BUILD_DIR}/${TARGET}
+
+PHONY += release
+release: clean
+	BUILD_MODE=release make compile
 
 .PHONY: ${PHONY}

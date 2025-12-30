@@ -5,13 +5,12 @@
 
 typedef enum : int8_t {
     LEVEL_NORMAL = 0,
-    LEVEL_NIGHTMARE,
-    LEVEL_HELL,
-    LEVEL_DEATH_SENTENCE,
+    LEVEL_BUSY,
+    LEVEL_DIFFICULT,
 } Level;
 
-#define MAX_LEVEL LEVEL_DEATH_SENTENCE
+#define MAX_LEVEL LEVEL_DIFFICULT
 
-#define LEVEL_COUNT (LEVEL_DEATH_SENTENCE + 1)
+#define LEVEL_COUNT (LEVEL_DIFFICULT + 1)
 
 const wchar_t* level_to_string(Level level);

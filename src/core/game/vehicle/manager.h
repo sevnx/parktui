@@ -1,7 +1,7 @@
 #pragma once
 
-#include "core/fsm/dialog.h"
 #include "core/game/parking.h"
+#include "core/game/session_state.h"
 #include "core/game/vehicle/vehicle.h"
 #include "lib/alloc/arena.h"
 #include "lib/collection/dynamic_array.h"
@@ -50,7 +50,7 @@ void vehicle_manager_init(VehicleManager* manager, Arena* arena, SessionState* s
 
 void vehicle_manager_load_models(VehicleManager* manager);
 
-void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking, uint32_t timestamp);
+void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking);
 
 void vehicle_manager_iterator_init(VehicleManagerIterator* iterator, VehicleManager* manager);
 

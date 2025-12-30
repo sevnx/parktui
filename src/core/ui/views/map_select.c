@@ -36,7 +36,7 @@ void map_select_view_init_windows(void* view_ptr, Arena* arena, Size size) {
                 0,
                 false);
 
-    const uint16_t MAP_SELECT_START_Y = position.y + window_get_bottom_height(&view->instructions);
+    const uint16_t MAP_SELECT_START_Y = window_get_bottom_height(&view->instructions) + 1;
     const uint16_t MAP_SELECT_HEIGHT =
       SCREEN_SIZE.height - window_get_bottom_height(&view->instructions) / 2;
     menu_select_init_windows(&view->map_select,

@@ -12,15 +12,11 @@ void event_manager_init(EventManager* manager,
                         EventDescription* random_events,
                         size_t random_event_count,
                         EventDescription* conditional_events,
-                        size_t conditional_event_count,
-                        double random_event_occurrence_probability) {
+                        size_t conditional_event_count) {
     assert(manager != NULL);
     assert(random_events != NULL);
     assert(conditional_events != NULL);
-    assert(random_event_occurrence_probability >= 0.0 &&
-           random_event_occurrence_probability <= 1.0);
 
-    manager->random_event_occurrence_probability = random_event_occurrence_probability;
     manager->random_events = arena_alloc(arena, random_event_count * sizeof(Event));
     manager->random_event_count = random_event_count;
     manager->total_random_event_multiplier = 0.0;
@@ -53,12 +49,13 @@ void event_manager_init(EventManager* manager,
     }
 }
 
-Event* event_manager_try_trigger_random(EventManager* manager) {
+Event* event_manager_try_trigger_random(EventManager* manager,
+                                        double random_event_occurrence_probability) {
     assert(manager != NULL);
 
     // Do we trigger the event
     double random_value = random_0_to_1();
-    if (random_value > manager->random_event_occurrence_probability) {
+    if (random_value > random_event_occurrence_probability) {
         return NULL;
     }
 

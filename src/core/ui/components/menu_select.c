@@ -2,11 +2,11 @@
 #include "lib/error/unwrap.h"
 #include "lib/ui/text.h"
 #include "lib/utils/math.h"
-#include <string.h>
 #include <wchar.h>
 
-static const wchar_t MENU_SELECT_FORMAT[] = L"> %ls <";
-static const size_t MENU_SELECT_FORMAT_LENGTH = sizeof(MENU_SELECT_FORMAT) / sizeof(wchar_t) - 1;
+static const wchar_t MENU_SELECT_FORMAT[] = L" > %ls < ";
+// Doesn't count the format
+static const size_t MENU_SELECT_FORMAT_LENGTH = 6;
 
 void menu_select_init_data(MenuSelect* menu_select,
                            int8_t* selected_option,
@@ -26,9 +26,9 @@ void menu_select_init_windows(MenuSelect* menu_select, Arena* arena, Size size, 
     // Window initialization
     uint16_t max_option_length = 0;
     for (int8_t option = 0; option < menu_select->max_options; option++) {
-        max_option_length =
-          MAX(max_option_length,
-              (uint16_t)wcslen(menu_select->get_option_string(menu_select->context, option)));
+        const wchar_t* option_string = menu_select->get_option_string(menu_select->context, option);
+        int option_width = wcswidth(option_string, wcslen(option_string));
+        max_option_length = MAX(max_option_length, (uint16_t)option_width);
     }
     const uint16_t window_width =
       (uint16_t)(max_option_length + MENU_SELECT_FORMAT_LENGTH + WINDOW_BORDER_WIDTH * 2);

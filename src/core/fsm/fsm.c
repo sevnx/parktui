@@ -2,6 +2,7 @@
 #include "core/fsm/action.h"
 #include "core/fsm/states.h"
 #include "core/fsm/states/configuring.h"
+#include "core/fsm/states/finished.h"
 #include "core/fsm/states/paused.h"
 #include "core/fsm/states/playing.h"
 #include "core/map/map.h"
@@ -40,6 +41,13 @@ void fsm_init(FSM* fsm,
             .on_frame = fsm_state_paused_on_frame,
             .on_input = fsm_state_paused_on_input,
         },
+        [STATE_FINISHED] = {
+            .state_data = NULL,
+            .on_enter = fsm_state_finished_on_enter,
+            .on_exit = fsm_state_finished_on_exit,
+            .on_frame = fsm_state_finished_on_frame,
+            .on_input = fsm_state_finished_on_input,
+        },
     };
 
     fsm->arenas = game_memory;
@@ -71,6 +79,10 @@ void fsm_infinite_loop(FSM* fsm) {
             if (input_ch == KEY_RESIZE) {
                 action.tag = ACTION_HANDLE_RESIZE;
             } else {
+                if (ui_is_blocking(fsm->ui)) {
+                    continue;
+                }
+
                 fsm->states[fsm->current_state].on_input(fsm, &action, input_ch);
 
                 // If no action decided by state, then handled by the UI handler (so the view)
@@ -81,6 +93,10 @@ void fsm_infinite_loop(FSM* fsm) {
         } else {
             last_cycle = instant_now();
             wtimeout(stdscr, MS_PER_SEC / fsm->ui->default_frames_per_second);
+
+            if (ui_is_blocking(fsm->ui)) {
+                continue;
+            }
 
             fsm->states[fsm->current_state].on_frame(fsm, &action);
         }

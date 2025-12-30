@@ -1,8 +1,8 @@
 #pragma once
 
-#include "core/game/session_state.h"
 #include <stdbool.h>
 #include <stdint.h>
+#include <wchar.h>
 
 #define DIALOG_TITLE_MAX_LENGTH 64
 #define DIALOG_MESSAGE_MAX_LENGTH 256

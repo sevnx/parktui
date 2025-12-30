@@ -5,7 +5,6 @@
 #include <stddef.h>
 
 typedef struct {
-    double random_event_occurrence_probability;
     Event* random_events;
     size_t random_event_count;
     uint16_t total_random_event_multiplier;
@@ -19,10 +18,10 @@ void event_manager_init(EventManager* manager,
                         EventDescription* random_events,
                         size_t random_event_count,
                         EventDescription* conditional_events,
-                        size_t conditional_event_count,
-                        double random_event_occurrence_probability);
+                        size_t conditional_event_count);
 
-Event* event_manager_try_trigger_random(EventManager* manager);
+Event* event_manager_try_trigger_random(EventManager* manager,
+                                        double random_event_occurrence_probability);
 
 Event* event_manager_try_trigger_conditional(EventManager* manager,
                                              const SessionState* session_state);

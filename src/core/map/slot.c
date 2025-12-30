@@ -60,8 +60,8 @@ static PositionLine get_slot_front(Slot* slot,
             uint16_t min_x, max_x;
             get_position_x_bounds(slot->positions, slot->position_count, &min_x, &max_x);
             return (
-              PositionLine){ .start = (Position){ .x = max_x, .y = adjacent_separators[0].y - 1 },
-                             .end = (Position){ .x = min_x, .y = adjacent_separators[0].y - 1 } };
+              PositionLine){ .start = (Position){ .x = min_x, .y = adjacent_separators[0].y - 1 },
+                             .end = (Position){ .x = max_x, .y = adjacent_separators[0].y - 1 } };
         }
         case CARDINAL_DIRECTION_WEST: {
             uint16_t min_x, max_x;

@@ -259,18 +259,15 @@ static VehicleMovementResult check_move_internal(int16_t vehicle_id,
     assert(map != NULL);
 
     if (!map_is_position_line_valid(map, new_front)) {
-        LOG_DEBUG("VEHICLE - MOVE CHECK | INVALID POSITION");
         return (VehicleMovementResult){ .kind = VEHICLE_MOVEMENT_RESULT_INVALID_POSITION };
     }
 
     if (!are_cells_in_position_line_same(new_front, map, arena)) {
-        LOG_DEBUG("VEHICLE - MOVE CHECK | NEW FRONT CELLS HAVE DIFFERENT TYPES");
         return (VehicleMovementResult){ .kind = VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE };
     }
 
     PositionLine new_rear = vehicle_get_rear_line(new_facing, new_front);
     if (!are_cells_in_position_line_same(new_rear, map, arena)) {
-        LOG_DEBUG("VEHICLE - MOVE CHECK | REAR CELLS HAVE DIFFERENT TYPES");
         return (VehicleMovementResult){ .kind = VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE };
     }
 
@@ -278,7 +275,6 @@ static VehicleMovementResult check_move_internal(int16_t vehicle_id,
     Cell* to_cell = &map->cells[new_front.start.x][new_front.start.y];
 
     if (!cell_type_can_move_from_to(from_cell->type, to_cell->type)) {
-        LOG_DEBUG("VEHICLE - MOVE CHECK | CANNOT MOVE FROM OLD CELL TO NEW CELL");
         return (VehicleMovementResult){ .kind = VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE };
     }
 
@@ -286,13 +282,11 @@ static VehicleMovementResult check_move_internal(int16_t vehicle_id,
         if (from_cell->type == ROAD) {
             if (!can_move_between_roads(from_cell->data.road.direction,
                                         to_cell->data.road.direction)) {
-                LOG_DEBUG("VEHICLE - MOVE CHECK | CANNOT MOVE BETWEEN ROADS");
                 return (VehicleMovementResult){ .kind = VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE };
             }
         }
 
         if (!can_move_from_cardinal_to_direction(new_facing, to_cell->data.road.direction)) {
-            LOG_DEBUG("VEHICLE - MOVE CHECK | INVALID ROAD DIRECTION");
             return (VehicleMovementResult){ .kind = VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE };
         }
     }
@@ -302,14 +296,12 @@ static VehicleMovementResult check_move_internal(int16_t vehicle_id,
     Cell* to_rear_cell = &map->cells[new_rear.start.x][new_rear.start.y];
 
     if (!cell_type_can_move_from_to(from_rear_cell->type, to_rear_cell->type)) {
-        LOG_DEBUG("VEHICLE - MOVE CHECK | CANNOT MOVE FROM OLD REAR CELL TO NEW REAR CELL");
         return (VehicleMovementResult){ .kind = VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE };
     }
 
     if (to_rear_cell->type == ROAD && from_rear_cell->type == ROAD) {
         if (!can_move_between_roads(from_rear_cell->data.road.direction,
                                     to_rear_cell->data.road.direction)) {
-            LOG_DEBUG("VEHICLE - MOVE CHECK | CANNOT MOVE BETWEEN ROADS");
             return (VehicleMovementResult){ .kind = VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE };
         }
     }
@@ -320,7 +312,6 @@ static VehicleMovementResult check_move_internal(int16_t vehicle_id,
     for (size_t i = 0; i < DYNAMIC_ARRAY_COUNT(cells); i++) {
         Cell* cell = DYNAMIC_ARRAY_GET(cells, i);
         if (!cell_can_move_into(cell, vehicle_id)) {
-            LOG_DEBUG("VEHICLE - MOVE CHECK | CELL OCCUPIED");
             return (VehicleMovementResult){
                 .kind = VEHICLE_MOVEMENT_RESULT_BLOCKED,
                 .data = { .blocked = { .blocked_by = cell->data.road.occupied_by } }
@@ -686,6 +677,9 @@ static void collect_cells(const CardinalDirection facing,
             min_y = front->start.y;
             max_y = rear->end.y;
             break;
+        default:
+            EXIT_WITH_MESSAGE("VEHICLE - COLLECT CELLS | INVALID CARDINAL DIRECTION");
+            break;
     }
 
     for (uint16_t x = min_x; x <= max_x; x++) {
@@ -709,10 +703,12 @@ static void collect_cells_from_line(PositionLine line,
 
     for (uint16_t x = min_x; x <= max_x; x++) {
         for (uint16_t y = min_y; y <= max_y; y++) {
-            if (map_is_position_valid(map, (Position){ .x = x, .y = y })) {
-                Cell* cell = &map->cells[x][y];
-                DYNAMIC_ARRAY_PUSH(arena, *cells, cell);
+            if (!map_is_position_valid(map, (Position){ .x = x, .y = y })) {
+                EXIT_WITH_MESSAGE(
+                  "VEHICLE - COLLECT CELLS FROM LINE | INVALID POSITION (X %d, Y %d)", x, y);
             }
+            Cell* cell = &map->cells[x][y];
+            DYNAMIC_ARRAY_PUSH(arena, *cells, cell);
         }
     }
 }
@@ -721,8 +717,8 @@ static bool are_cells_in_position_line_same(PositionLine line, const Map* map, A
     CellPtrArray cells;
     DYNAMIC_ARRAY_INIT(cells);
     collect_cells_from_line(line, map, arena, &cells);
-    assert(DYNAMIC_ARRAY_COUNT(cells) > 0);
     if (DYNAMIC_ARRAY_COUNT(cells) == 0) {
+        EXIT_WITH_MESSAGE("ARE CELLS IN POSITION LINE SAME | NO CELLS");
         return false;
     }
     for (size_t i = 1; i < DYNAMIC_ARRAY_COUNT(cells); i++) {

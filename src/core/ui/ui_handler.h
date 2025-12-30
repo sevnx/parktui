@@ -8,13 +8,13 @@ typedef struct {
     ViewStack view_stack;
     Size term_size;
     bool needs_refresh;
-    uint8_t default_frames_per_second;
+    uint16_t default_frames_per_second;
 } UIHandler;
 
 void ui_init(UIHandler* handler,
              Arena* ui_arena,
              Arena* frame_arena,
-             uint8_t default_frames_per_second);
+             uint16_t default_frames_per_second);
 
 /** Sets the base view of the UI, replacing the current one if any */
 void ui_set_base(UIHandler* handler, void* view_ptr, ViewKind screen_kind, Size screen_size);
@@ -39,6 +39,9 @@ void ui_handle_resize(UIHandler* handler);
 
 /** Handles input events for the current view by setting an action */
 void ui_handle_input(UIHandler* handler, Action* action, int ch);
+
+/** Is the UI handledr in a blocking state? */
+bool ui_is_blocking(UIHandler* handler);
 
 /** Gets the current screen kind */
 ViewKind ui_get_current_kind(UIHandler* handler);

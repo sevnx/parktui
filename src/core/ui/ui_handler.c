@@ -2,6 +2,7 @@
 #include "core/ui/view_list.h"
 #include "core/ui/views/dialog.h"
 #include "core/ui/views/error.h"
+#include "core/ui/views/game_over.h"
 #include "core/ui/views/map_select.h"
 #include "core/ui/views/pause.h"
 #include "core/ui/views/session.h"
@@ -64,6 +65,13 @@ static const ViewCallbacks view_callbacks[] = {
         .view_refresh = pause_view_refresh,
         .view_handle_input = pause_view_handle_input,
     },
+    [SCREEN_GAME_OVER] = {
+        .view_cleanup_windows = game_over_view_cleanup_windows,
+        .view_init_windows = game_over_view_init_windows,
+        .view_draw = game_over_view_draw,
+        .view_refresh = game_over_view_refresh,
+        .view_handle_input = game_over_view_handle_input,
+    },
     [SCREEN_NONE] = {
         .view_cleanup_windows = NULL,
         .view_init_windows = NULL,
@@ -88,7 +96,7 @@ static void ui_update_width(UIHandler* handler) {
 void ui_init(UIHandler* handler,
              Arena* ui_arena,
              Arena* frame_arena,
-             uint8_t default_frames_per_second) {
+             uint16_t default_frames_per_second) {
     assert(handler != NULL);
     assert(ui_arena != NULL);
     assert(frame_arena != NULL);
@@ -240,6 +248,11 @@ void ui_handle_input(UIHandler* handler, Action* action, int ch) {
     if (needs_redraw) {
         handler->needs_refresh = true;
     }
+}
+
+bool ui_is_blocking(UIHandler* handler) {
+    assert(handler != NULL);
+    return ui_get_current_kind(handler) == SCREEN_ERROR;
 }
 
 ViewKind ui_get_current_kind(UIHandler* handler) {

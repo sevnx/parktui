@@ -1,6 +1,7 @@
 #include "game_config.h"
 #include "lib/error/exit.h"
 #include <dirent.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -57,12 +58,12 @@ GameConfig game_config_load() {
 
             if (line[strlen(frame_key)] == '=' &&
                 sscanf(line + strlen(frame_key) + 1, "%d", &fps) == 1) {
-                if (fps > 0 && fps <= 255) {
-                    config.frames_per_second = (uint8_t)fps;
+                if (fps > 0 && fps <= UINT16_MAX) {
+                    config.frames_per_second = (uint16_t)fps;
                     parsed_keys[CONFIG_FRAMES_PER_SECOND] = true;
                 } else {
                     fclose(file);
-                    EXIT_WITH_MESSAGE("Frames per second must be between 1 and 255");
+                    EXIT_WITH_MESSAGE("Frames per second must be between 1 and %u", UINT16_MAX);
                 }
             } else {
                 fclose(file);

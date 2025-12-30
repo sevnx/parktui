@@ -1,9 +1,9 @@
 #include "playing.h"
 #include "core/fsm/action.h"
-#include "core/fsm/dialog.h"
 #include "core/fsm/fsm.h"
 #include "core/fsm/states.h"
 #include "core/game/session.h"
+#include "core/game/session_time.h"
 #include "core/game/vehicle/manager.h"
 #include "core/game/vehicle/vehicle.h"
 #include "core/ui/ui_handler.h"
@@ -27,16 +27,15 @@ void fsm_state_playing_on_enter(FSM* fsm) {
     SessionState* session_state = &fsm->current_session->session_state;
     hud_data->occupied_places = &fsm->current_session->parking.parked_vehicle_count;
     hud_data->total_places = &fsm->current_session->parking.parking_slot_count;
-    hud_data->satisfaction = &session_state->satisfaction;
-    hud_data->balance = &session_state->balance;
+    hud_data->satisfaction = &session_state->modifiers.satisfaction;
+    hud_data->balance = &session_state->modifiers.balance;
     hud_data->time = &session_state->time;
 
     UIHandler* ui = fsm->ui;
 
     if (ui->view_stack.base.view.view_ptr != NULL &&
         ui->view_stack.base.view.screen_kind == SCREEN_GAME) {
-        LOG_WARN("Game view already set, skipping");
-        return;
+        // This happens when we transition back to playing from an overlay
     } else {
         SessionView* game_view = arena_alloc(fsm->arenas->ui, sizeof(SessionView));
         if (game_view == NULL) {
@@ -59,9 +58,15 @@ void fsm_state_playing_on_exit(FSM* fsm) {
 void fsm_state_playing_on_frame(FSM* fsm, Action* action) {
     SessionState* session_state = &fsm->current_session->session_state;
     assert(session_state != NULL);
-    session_state->time++;
-    fsm->ui->needs_refresh = true;
 
+    if (session_state_should_spawn_vehicle(session_state)) {
+        vehicle_manager_spawn_vehicle(&fsm->current_session->vehicle_manager,
+                                      &fsm->current_session->parking);
+    }
+
+    session_state_handle_tick(session_state);
+
+    // Tick vehicles
     VehicleManagerIterator iterator;
     vehicle_manager_iterator_init(&iterator, &fsm->current_session->vehicle_manager);
     while (vehicle_manager_iterator_has_next(&iterator)) {
@@ -70,7 +75,17 @@ void fsm_state_playing_on_frame(FSM* fsm, Action* action) {
           &fsm->current_session->vehicle_manager, &iterator, &fsm->current_session->parking);
 
         if (vehicle_state == VEHICLE_STATE_EXITED) {
-            session_state->balance += (double)(session_state->time - vehicle->spawn_time);
+            uint16_t hours_spent =
+              (uint16_t)(vehicle->since_spawn.days * SESSION_TIME_HOURS_PER_DAY +
+                         vehicle->since_spawn.hours + (vehicle->since_spawn.minutes > 0 ? 1 : 0));
+            double car_income = hours_spent * session_state->modifiers.hourly_rate;
+            LOG_INFO("VEHICLE - EXITED | %d | HOURS %d | INCOME $%.2f",
+                     vehicle->id,
+                     hours_spent,
+                     car_income);
+
+            session_state->modifiers.balance += car_income;
+            session_state->statistics.total_money_earned += car_income;
         } else {
             vehicle_manager_iterator_advance(&iterator);
         }
@@ -81,6 +96,13 @@ void fsm_state_playing_on_frame(FSM* fsm, Action* action) {
         action->tag = ACTION_TRIGGER_EVENT;
         action->data.trigger_event.event = event;
     }
+
+    if (session_state->modifiers.status != SESSION_STATUS_RUNNING) {
+        action->tag = ACTION_TRANSITION_TO;
+        action->data.transition_to.state = STATE_FINISHED;
+    }
+
+    fsm->ui->needs_refresh = true;
 }
 
 void fsm_state_playing_on_input(FSM* fsm, Action* action, int ch) {
@@ -95,13 +117,10 @@ void fsm_state_playing_on_input(FSM* fsm, Action* action, int ch) {
             action->tag = ACTION_TRANSITION_TO;
             action->data.transition_to.state = STATE_PAUSE;
             break;
-        case 'c':
-            vehicle_manager_spawn_vehicle(&session->vehicle_manager,
-                                          &session->parking,
-                                          fsm->current_session->session_state.time);
-            break;
 #ifdef DEBUG
-        // Manual vehicle control (DEBUG only)
+        case 'c':
+            vehicle_manager_spawn_vehicle(&session->vehicle_manager, &session->parking);
+            break;
         case 's':
             vehicle_manager_toggle_manual_vehicle_control(&session->vehicle_manager);
             break;

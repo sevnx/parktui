@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/fsm/dialog.h"
+#include "core/game/session_state.h"
 #include <stdbool.h>
 
 #define EVENT_TITLE_MAX_LENGTH 64
@@ -16,12 +17,12 @@ typedef enum {
 typedef struct {
     wchar_t choice_text[DIALOG_OPTION_MAX_LENGTH + 1];
     wchar_t result_description[EVENT_DESCRIPTION_MAX_LENGTH];
-    SessionStateModifiers modifiers;
+    SessionModifiers modifiers;
 } EventChoice;
 
 typedef union {
     struct {
-        SessionStateModifiers modifier;
+        SessionModifiers modifier;
     } direct;
     struct {
         EventChoice choices[DIALOG_OPTIONS_MAX_COUNT];
