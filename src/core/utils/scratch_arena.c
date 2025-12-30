@@ -3,7 +3,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#define SCRATCH_ARENA_CAPACITY (1024 * 1024)
+// 256KB (Should be enough for most of the calculations)
+#define SCRATCH_ARENA_CAPACITY (1024 * 256)
 
 static _Thread_local Arena* scratch_arena = NULL;
 

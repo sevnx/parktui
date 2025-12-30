@@ -9,6 +9,13 @@ typedef struct Arena {
     uint8_t* data;
     size_t size;
     size_t capacity;
+#ifdef DEBUG
+    size_t num_allocations;
+    size_t num_reallocations;
+    size_t num_clears;
+    size_t num_restores;
+    size_t highest_size;
+#endif
 } Arena;
 
 /**
