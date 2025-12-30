@@ -812,7 +812,7 @@ static VehicleProfile roll_vehicle_profile(SessionState* state) {
         [VEHICLE_PROFILE_SHORT_STAY] = 0,
         [VEHICLE_PROFILE_MEDIUM_STAY] = 0,
         [VEHICLE_PROFILE_LONG_STAY] = 0,
-        [VEHICLE_PROFILE_ABANDONED] = 0.001,
+        [VEHICLE_PROFILE_ABANDONED] = 0,
     };
 
     uint8_t prestige_level = (uint8_t)(state->modifiers.prestige * 10);
@@ -820,41 +820,44 @@ static VehicleProfile roll_vehicle_profile(SessionState* state) {
         case 10:
         case 9:
         case 8:
+            profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0;
             profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.2;
-            profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0.8;
+            profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0.799;
+            profile_weights[VEHICLE_PROFILE_ABANDONED] = 0.001;
             break;
         case 7:
         case 6:
-            profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0.5;
-            profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.5;
+            profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0.05;
+            profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.6;
+            profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0.354;
+            profile_weights[VEHICLE_PROFILE_ABANDONED] = 0.001;
             break;
         case 5:
         case 4:
-            profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0.05;
-            profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.9;
-            profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0.1;
+            profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0.1;
+            profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.7;
+            profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0.199;
+            profile_weights[VEHICLE_PROFILE_ABANDONED] = 0.001;
             break;
         case 3:
-            profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0.3;
+            profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0.299;
             profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.7;
+            profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0;
+            profile_weights[VEHICLE_PROFILE_ABANDONED] = 0.001;
             break;
         case 2:
             profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0.7;
-            profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.3;
+            profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.299;
+            profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0;
+            profile_weights[VEHICLE_PROFILE_ABANDONED] = 0.001;
             break;
         case 1:
         default:
-            profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 1;
+            profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0.999;
+            profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0;
+            profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0;
+            profile_weights[VEHICLE_PROFILE_ABANDONED] = 0.001;
             break;
-    }
-
-    // Normalize weights
-    double total_weight = 0;
-    for (uint8_t i = 0; i < VEHICLE_PROFILE_COUNT; i++) {
-        total_weight += profile_weights[i];
-    }
-    for (uint8_t i = 0; i < VEHICLE_PROFILE_COUNT; i++) {
-        profile_weights[i] /= total_weight;
     }
 
     double random_value = random_0_to_1();
@@ -864,6 +867,8 @@ static VehicleProfile roll_vehicle_profile(SessionState* state) {
         }
         random_value -= profile_weights[i];
     }
+
+    LOG_WARN("VEHICLE - ROLL VEHICLE PROFILE | NO PROFILE FOUND, FALLING BACK TO SHORT STAY");
     return VEHICLE_PROFILE_SHORT_STAY;
 }
 
