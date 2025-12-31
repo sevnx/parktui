@@ -646,6 +646,11 @@ static void get_vehicle_bounds(const CardinalDirection facing,
                                const PositionLine* rear,
                                Position* min,
                                Position* max) {
+    assert(front != NULL);
+    assert(rear != NULL);
+    assert(min != NULL);
+    assert(max != NULL);
+
     switch (facing) {
         case CARDINAL_DIRECTION_NORTH:
             min->x = front->start.x;
