@@ -8,7 +8,7 @@
 #include "core/config/game_config.h"
 #include "core/fsm/fsm.h"
 #include "core/ui/ui_handler.h"
-#include "lib/time/instant.h"
+#include "core/utils/scratch_arena.h"
 
 void game_arenas_init(GameArenas* memory) {
     memory->game = arena_new(GAME_ARENA_CAPACITY);

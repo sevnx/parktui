@@ -18,6 +18,13 @@ Arena* arena_new(size_t capacity) {
     arena->data = (uint8_t*)arena + sizeof(Arena);
     arena->size = 0;
     arena->capacity = capacity;
+#ifdef DEBUG
+    arena->num_allocations = 0;
+    arena->num_reallocations = 0;
+    arena->num_clears = 0;
+    arena->num_restores = 0;
+    arena->highest_size = 0;
+#endif
     return arena;
 }
 
@@ -25,6 +32,17 @@ void arena_free(Arena* arena) {
     if (arena == NULL) {
         return;
     }
+#ifdef DEBUG
+    LOG_DEBUG(
+      "ARENA - DEBUG STATS | ALLOCATIONS: %zu | REALLOCATIONS: %zu | CLEARS: %zu | RESTORES: %zu | "
+      "HIGHEST SIZE: %zu | CAPACITY: %zu",
+      arena->num_allocations,
+      arena->num_reallocations,
+      arena->num_clears,
+      arena->num_restores,
+      arena->highest_size,
+      arena->capacity);
+#endif
     size_t size = sizeof(Arena) + sizeof(uint8_t) * arena->capacity;
     LOG_TRACE("ARENA - FREE - %zu", size);
     int result = munmap(arena, size);
@@ -35,7 +53,9 @@ void arena_free(Arena* arena) {
 
 void arena_clear(Arena* arena) {
     LOG_TRACE("ARENA - CLEAR | CURRENT SIZE %zu | CAPACITY %zu", arena->size, arena->capacity);
-
+#ifdef DEBUG
+    arena->num_clears++;
+#endif
     arena->size = 0;
 }
 
@@ -53,6 +73,12 @@ void* arena_alloc(Arena* arena, size_t size) {
 
     void* ptr = arena->data + arena->size;
     arena->size += size;
+#ifdef DEBUG
+    arena->num_allocations++;
+    if (arena->size > arena->highest_size) {
+        arena->highest_size = arena->size;
+    }
+#endif
     return ptr;
 }
 
@@ -67,6 +93,12 @@ void* arena_realloc(Arena* arena, void* ptr, size_t old_size, size_t new_size) {
         if (arena->size > arena->capacity) {
             return NULL;
         }
+#ifdef DEBUG
+        arena->num_reallocations++;
+        if (arena->size > arena->highest_size) {
+            arena->highest_size = arena->size;
+        }
+#endif
         return ptr;
     }
 
@@ -75,6 +107,9 @@ void* arena_realloc(Arena* arena, void* ptr, size_t old_size, size_t new_size) {
         return NULL;
     }
     memcpy(new_ptr, ptr, old_size);
+#ifdef DEBUG
+    arena->num_reallocations++;
+#endif
     return new_ptr;
 }
 
@@ -88,5 +123,8 @@ void arena_restore(Arena* arena, ArenaSnapshotSize snapshot) {
     if (snapshot > arena->capacity) {
         EXIT_WITH_MESSAGE("Snapshot size is greater than arena capacity");
     }
+#ifdef DEBUG
+    arena->num_restores++;
+#endif
     arena->size = snapshot;
 }
