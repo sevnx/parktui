@@ -117,6 +117,10 @@ void fsm_state_playing_on_input(FSM* fsm, Action* action, int ch) {
             action->tag = ACTION_TRANSITION_TO;
             action->data.transition_to.state = STATE_PAUSE;
             break;
+        case 'e':
+            action->tag = ACTION_TRANSITION_TO;
+            action->data.transition_to.state = STATE_UPGRADE;
+            break;
 #ifdef DEBUG
         case 'c':
             vehicle_manager_spawn_vehicle(&session->vehicle_manager, &session->parking);

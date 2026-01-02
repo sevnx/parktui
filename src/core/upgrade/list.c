@@ -1,0 +1,41 @@
+#include "list.h"
+
+UpgradeDescription UPGRADES[] = {
+    { .title = L"Better attractiveness",
+      .description = L"Increase spawn rate of vehicle",
+      .max_level = 10,
+      .price = 1000,
+      .modifiers = { .attractiveness = 0.1 } },
+    { .title = L"Faster barrier",
+      .description = L"The parking has now faster barrier",
+      .max_level = 5,
+      .price = 1000,
+      .modifiers = { .frames_to_open_barrier = 1 } },
+    { .title = L"Less expensessss ssssssssssssss",
+      .description = L"The parking has now less expensessssssssssssss ssssssssssssssss",
+      .max_level = 2,
+      .price = 1000,
+      .modifiers = { .daily_expenses = -100.0 } },
+    { .title = L"More satisfaction",
+      .description = L"The parking has now more satisfaction",
+      .max_level = 10,
+      .price = 1000,
+      .modifiers = { .satisfaction_daily_change = 0.1 } },
+    { .title = L"Better income",
+      .description = L"The parking has now better income",
+      .max_level = 10,
+      .price = 1000,
+      .modifiers = { .hourly_rate = 2.0, .satisfaction_daily_change = 0.1 } },
+    { .title = L"Better prestige",
+      .description = L"The parking has now better prestige",
+      .max_level = 3,
+      .price = 1000,
+      .modifiers = { .prestige = 0.1 } },
+    { .title = L"Less events",
+      .description = L"The parking has now less events",
+      .max_level = 10,
+      .price = 1000,
+      .modifiers = { .random_event_occurrence_probability = -0.01 } }
+};
+
+const size_t UPGRADE_COUNT = sizeof(UPGRADES) / sizeof(UpgradeDescription);

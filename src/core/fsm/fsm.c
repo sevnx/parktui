@@ -5,6 +5,8 @@
 #include "core/fsm/states/finished.h"
 #include "core/fsm/states/paused.h"
 #include "core/fsm/states/playing.h"
+#include "core/fsm/states/upgrade.h"
+#include "core/map/map.h"
 #include "lib/collection/dynamic_array.h"
 #include "lib/ncurses/ncurses_portable.h"
 #include "lib/time/constants.h"
@@ -46,6 +48,13 @@ void fsm_init(FSM* fsm,
             .on_exit = fsm_state_finished_on_exit,
             .on_frame = fsm_state_finished_on_frame,
             .on_input = fsm_state_finished_on_input,
+        },
+        [STATE_UPGRADE] = {
+            .state_data = NULL,
+            .on_enter = fsm_state_upgrade_on_enter,
+            .on_exit = fsm_state_upgrade_on_exit,
+            .on_frame = fsm_state_upgrade_on_frame,
+            .on_input = fsm_state_upgrade_on_input,
         },
     };
 

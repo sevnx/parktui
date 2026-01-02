@@ -65,6 +65,7 @@ SOURCES := \
 	core/fsm/states/playing.c \
 	core/fsm/states/paused.c \
 	core/fsm/states/finished.c \
+	core/fsm/states/upgrade.c \
 	core/event/event.c \
 	core/event/list.c \
 	core/event/manager.c \
@@ -81,8 +82,10 @@ SOURCES := \
 	core/ui/views/dialog.c \
 	core/ui/views/map_select.c \
 	core/ui/views/game_over.c \
+	core/ui/views/upgrade.c \
 	core/ui/components/menu_select.c \
 	core/ui/components/stat_card.c \
+	core/ui/components/upgrade_menu_select.c \
 	core/map/map.c \
 	core/map/list.c \
 	core/map/cell.c \
@@ -90,6 +93,9 @@ SOURCES := \
 	core/map/slot.c \
 	core/map/dirty_tracker.c \
 	core/utils/scratch_arena.c \
+	core/upgrade/list.c \
+	core/upgrade/upgrade.c \
+	core/upgrade/manager.c \
 
 SOURCES := $(addprefix ${SRC_DIR}/,${SOURCES})
 OBJECTS := $(patsubst ${SRC_DIR}/%.c,${BUILD_DIR}/${OBJDIR}/%.o,${SOURCES})
