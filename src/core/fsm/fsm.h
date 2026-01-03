@@ -7,7 +7,7 @@
 #include "core/fsm/states.h"
 #include "core/game/game.h"
 #include "core/game/session.h"
-#include "core/map/map.h"
+#include "core/map/list.h"
 #include "core/ui/ui_handler.h"
 
 typedef enum {

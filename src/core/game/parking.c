@@ -26,6 +26,7 @@ Slot get_slot_flood_fill(
 void parking_init(Arena* arena, Parking* parking, Map* map) {
     parking->map = map;
     map_reset_occupancy(map);
+    dirty_tracker_init(&parking->dirty_tracker, arena);
 
     Arena* temp_arena = scratch_arena_get();
     bool** visited = arena_alloc(temp_arena, map->size.height * sizeof(bool*));

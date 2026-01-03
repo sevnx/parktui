@@ -1,12 +1,14 @@
 #include "vehicle.h"
+#include "core/game/parking.h"
 #include "core/map/cell.h"
 #include "core/map/direction.h"
+#include "core/map/dirty_tracker.h"
+#include "core/map/map.h"
 #include "core/utils/scratch_arena.h"
 #include "lib/collection/dynamic_array.h"
 #include "lib/coords/position.h"
 #include "lib/error/exit.h"
 #include "lib/logger/logger.h"
-#include "lib/utils/math.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -17,23 +19,15 @@
 const VehicleSize VEHICLE_SIZE = { .horizontal_size = { .width = 5, .height = 3 },
                                    .vertical_size = { .width = 4, .height = 4 } };
 
-typedef Cell* CellPtr;
-DYNAMIC_ARRAY_DEFINE(CellPtr);
-
 static PositionLine move_line(PositionLine line, int16_t dx, int16_t dy);
 static void dir_to_delta(CardinalDirection dir, int16_t* dx, int16_t* dy);
 static bool are_cells_in_position_line_same(PositionLine line, const Map* map, Arena* arena);
 
-static void collect_cells(const CardinalDirection facing,
-                          const PositionLine* front,
-                          const PositionLine* rear,
-                          const Map* map,
-                          Arena* arena,
-                          CellPtrArray* cells);
-static void collect_cells_from_line(PositionLine line,
-                                    const Map* map,
-                                    Arena* arena,
-                                    CellPtrArray* cells);
+static void get_vehicle_bounds(const CardinalDirection facing,
+                               const PositionLine* front,
+                               const PositionLine* rear,
+                               Position* min,
+                               Position* max);
 
 static VehicleMovementResult check_move_internal(int16_t vehicle_id,
                                                  PositionLine old_front,
@@ -47,7 +41,7 @@ VehicleMovementResult vehicle_advance_check(const Vehicle* vehicle,
                                             const Map* map,
                                             DriveDirection drive_dir);
 
-void vehicle_advance(Vehicle* vehicle, Map* map, DriveDirection drive_dir);
+void vehicle_advance(Vehicle* vehicle, Parking* parking, DriveDirection drive_dir);
 
 VehicleMovementResult vehicle_turn_check(const Vehicle* vehicle,
                                          const Map* map,
@@ -55,7 +49,7 @@ VehicleMovementResult vehicle_turn_check(const Vehicle* vehicle,
                                          SteeringDirection steer_dir);
 
 void vehicle_turn(Vehicle* vehicle,
-                  Map* map,
+                  Parking* parking,
                   DriveDirection drive_dir,
                   SteeringDirection steer_dir);
 
@@ -172,7 +166,9 @@ void vehicle_set_road_occupancy(const Vehicle* vehicle, Arena* arena, Map* map, 
     CellPtrArray cells;
     DYNAMIC_ARRAY_INIT(cells);
 
-    collect_cells(facing, &front, &rear, map, arena, &cells);
+    Position min, max;
+    get_vehicle_bounds(facing, &front, &rear, &min, &max);
+    map_collect_cells(map, arena, min, max, &cells);
 
     for (size_t i = 0; i < DYNAMIC_ARRAY_COUNT(cells); i++) {
         Cell* cell = DYNAMIC_ARRAY_GET(cells, i);
@@ -228,22 +224,22 @@ VehicleMovementResult vehicle_check_move(const Vehicle* vehicle, const Map* map,
     }
 }
 
-void vehicle_move(Vehicle* vehicle, Map* map, Move move) {
+void vehicle_move(Vehicle* vehicle, Parking* parking, Move move) {
     switch (move.steer_dir) {
         case STEER_RIGHT:
-            assert(vehicle_turn_check(vehicle, map, move.drive_dir, STEER_RIGHT).kind ==
+            assert(vehicle_turn_check(vehicle, parking->map, move.drive_dir, STEER_RIGHT).kind ==
                    VEHICLE_MOVEMENT_RESULT_SUCCESS);
-            vehicle_turn(vehicle, map, move.drive_dir, STEER_RIGHT);
+            vehicle_turn(vehicle, parking, move.drive_dir, STEER_RIGHT);
             break;
         case STEER_LEFT:
-            assert(vehicle_turn_check(vehicle, map, move.drive_dir, STEER_LEFT).kind ==
+            assert(vehicle_turn_check(vehicle, parking->map, move.drive_dir, STEER_LEFT).kind ==
                    VEHICLE_MOVEMENT_RESULT_SUCCESS);
-            vehicle_turn(vehicle, map, move.drive_dir, STEER_LEFT);
+            vehicle_turn(vehicle, parking, move.drive_dir, STEER_LEFT);
             break;
         case STEER_STRAIGHT:
-            assert(vehicle_advance_check(vehicle, map, move.drive_dir).kind ==
+            assert(vehicle_advance_check(vehicle, parking->map, move.drive_dir).kind ==
                    VEHICLE_MOVEMENT_RESULT_SUCCESS);
-            vehicle_advance(vehicle, map, move.drive_dir);
+            vehicle_advance(vehicle, parking, move.drive_dir);
             break;
     }
 }
@@ -308,7 +304,9 @@ static VehicleMovementResult check_move_internal(int16_t vehicle_id,
 
     CellPtrArray cells;
     DYNAMIC_ARRAY_INIT(cells);
-    collect_cells(new_facing, &new_front, &new_rear, map, arena, &cells);
+    Position min, max;
+    get_vehicle_bounds(new_facing, &new_front, &new_rear, &min, &max);
+    map_collect_cells(map, arena, min, max, &cells);
     for (size_t i = 0; i < DYNAMIC_ARRAY_COUNT(cells); i++) {
         Cell* cell = DYNAMIC_ARRAY_GET(cells, i);
         if (!cell_can_move_into(cell, vehicle_id)) {
@@ -351,7 +349,8 @@ VehicleMovementResult vehicle_advance_check(const Vehicle* vehicle,
     return result;
 }
 
-void vehicle_advance(Vehicle* vehicle, Map* map, DriveDirection drive_dir) {
+void vehicle_advance(Vehicle* vehicle, Parking* parking, DriveDirection drive_dir) {
+    Map* map = parking->map;
     assert(vehicle_advance_check(vehicle, map, drive_dir).kind == VEHICLE_MOVEMENT_RESULT_SUCCESS);
 
     int16_t dx, dy;
@@ -364,14 +363,18 @@ void vehicle_advance(Vehicle* vehicle, Map* map, DriveDirection drive_dir) {
         old_rear = vehicle_get_rear_line(vehicle->facing, vehicle->front);
     }
 
-    vehicle->front = move_line(vehicle->front, dx, dy);
-
     Arena* temp_arena = scratch_arena_get();
 
-    // Remove occupancy from old line
+    PositionArray dirty_positions;
+    DYNAMIC_ARRAY_INIT(dirty_positions);
+    map_collect_positions_from_line(map, temp_arena, old_rear, &dirty_positions);
+    for (size_t i = 0; i < DYNAMIC_ARRAY_COUNT(dirty_positions); i++) {
+        dirty_tracker_mark_cell(&parking->dirty_tracker, DYNAMIC_ARRAY_GET(dirty_positions, i));
+    }
+
     CellPtrArray old_line_cells;
     DYNAMIC_ARRAY_INIT(old_line_cells);
-    collect_cells_from_line(old_rear, map, temp_arena, &old_line_cells);
+    map_collect_cells_from_line(map, temp_arena, old_rear, &old_line_cells);
     for (size_t i = 0; i < DYNAMIC_ARRAY_COUNT(old_line_cells); i++) {
         Cell* cell = DYNAMIC_ARRAY_GET(old_line_cells, i);
         if (cell->type == ROAD) {
@@ -379,15 +382,14 @@ void vehicle_advance(Vehicle* vehicle, Map* map, DriveDirection drive_dir) {
         }
     }
 
-    // Add occupancy to new line
+    vehicle->front = move_line(vehicle->front, dx, dy);
+
+    PositionLine new_front_line = drive_dir == DRIVE_REVERSE
+                                    ? vehicle_get_rear_line(vehicle->facing, vehicle->front)
+                                    : vehicle->front;
     CellPtrArray new_line_cells;
     DYNAMIC_ARRAY_INIT(new_line_cells);
-    if (drive_dir == DRIVE_REVERSE) {
-        collect_cells_from_line(
-          vehicle_get_rear_line(vehicle->facing, vehicle->front), map, temp_arena, &new_line_cells);
-    } else {
-        collect_cells_from_line(vehicle->front, map, temp_arena, &new_line_cells);
-    }
+    map_collect_cells_from_line(map, temp_arena, new_front_line, &new_line_cells);
     for (size_t i = 0; i < DYNAMIC_ARRAY_COUNT(new_line_cells); i++) {
         Cell* cell = DYNAMIC_ARRAY_GET(new_line_cells, i);
         if (cell->type == ROAD) {
@@ -544,19 +546,25 @@ VehicleMovementResult vehicle_turn_check(const Vehicle* vehicle,
 }
 
 void vehicle_turn(Vehicle* vehicle,
-                  Map* map,
+                  Parking* parking,
                   DriveDirection drive_dir,
                   SteeringDirection steer_dir) {
+    Map* map = parking->map;
     assert(vehicle_turn_check(vehicle, map, drive_dir, steer_dir).kind ==
            VEHICLE_MOVEMENT_RESULT_SUCCESS);
 
-    LOG_DEBUG("VEHICLE - TURNING | FROM - (X %d, Y %d) <-> (X %d, Y %d)",
-              vehicle->front.start.x,
-              vehicle->front.start.y,
-              vehicle->front.end.x,
-              vehicle->front.end.y);
-
     Arena* temp_arena = scratch_arena_get();
+
+    PositionArray dirty_positions;
+    DYNAMIC_ARRAY_INIT(dirty_positions);
+    PositionLine old_rear = vehicle_get_rear_line(vehicle->facing, vehicle->front);
+    Position min, max;
+    get_vehicle_bounds(vehicle->facing, &vehicle->front, &old_rear, &min, &max);
+    map_collect_positions(map, temp_arena, min, max, &dirty_positions);
+    for (size_t i = 0; i < DYNAMIC_ARRAY_COUNT(dirty_positions); i++) {
+        dirty_tracker_mark_cell(&parking->dirty_tracker, DYNAMIC_ARRAY_GET(dirty_positions, i));
+    }
+
     vehicle_set_road_occupancy(vehicle, temp_arena, map, false);
 
     PositionLine new_front = vehicle->front;
@@ -572,12 +580,6 @@ void vehicle_turn(Vehicle* vehicle,
     vehicle->front = new_front;
     vehicle->facing = new_facing;
 
-    LOG_DEBUG("VEHICLE - TURNING | TO - (X %d, Y %d) <-> (X %d, Y %d)",
-              vehicle->front.start.x,
-              vehicle->front.start.y,
-              vehicle->front.end.x,
-              vehicle->front.end.y);
-
     vehicle_set_road_occupancy(vehicle, temp_arena, map, true);
     arena_clear(temp_arena);
 }
@@ -590,8 +592,8 @@ bool vehicle_is_in_position_line(const Vehicle* vehicle,
     CellPtrArray vehicle_cells;
     DYNAMIC_ARRAY_INIT(line_cells);
     DYNAMIC_ARRAY_INIT(vehicle_cells);
-    collect_cells_from_line(line, map, arena, &line_cells);
-    collect_cells_from_line(vehicle->front, map, arena, &vehicle_cells);
+    map_collect_cells_from_line(map, arena, line, &line_cells);
+    map_collect_cells_from_line(map, arena, vehicle->front, &vehicle_cells);
     for (size_t i = 0; i < DYNAMIC_ARRAY_COUNT(line_cells); i++) {
         Cell* line_cell = DYNAMIC_ARRAY_GET(line_cells, i);
         for (size_t j = 0; j < DYNAMIC_ARRAY_COUNT(vehicle_cells); j++) {
@@ -639,84 +641,51 @@ static void dir_to_delta(CardinalDirection dir, int16_t* dx, int16_t* dy) {
     }
 }
 
-static void collect_cells(const CardinalDirection facing,
-                          const PositionLine* front,
-                          const PositionLine* rear,
-                          const Map* map,
-                          Arena* arena,
-                          CellPtrArray* cells) {
+static void get_vehicle_bounds(const CardinalDirection facing,
+                               const PositionLine* front,
+                               const PositionLine* rear,
+                               Position* min,
+                               Position* max) {
     assert(front != NULL);
     assert(rear != NULL);
-    assert(arena != NULL);
-    assert(cells != NULL);
-    assert(map != NULL);
+    assert(min != NULL);
+    assert(max != NULL);
 
-    uint16_t min_x, max_x, min_y, max_y;
     switch (facing) {
         case CARDINAL_DIRECTION_NORTH:
-            min_x = front->start.x;
-            max_x = rear->end.x;
-            min_y = front->start.y;
-            max_y = front->end.y;
+            min->x = front->start.x;
+            max->x = rear->end.x;
+            min->y = front->start.y;
+            max->y = front->end.y;
             break;
         case CARDINAL_DIRECTION_SOUTH:
-            min_x = rear->end.x;
-            max_x = front->end.x;
-            min_y = rear->end.y;
-            max_y = rear->start.y;
+            min->x = rear->end.x;
+            max->x = front->end.x;
+            min->y = rear->end.y;
+            max->y = rear->start.y;
             break;
         case CARDINAL_DIRECTION_EAST:
-            min_x = front->start.x;
-            max_x = front->end.x;
-            min_y = rear->end.y;
-            max_y = front->start.y;
+            min->x = front->start.x;
+            max->x = front->end.x;
+            min->y = rear->end.y;
+            max->y = front->start.y;
             break;
         case CARDINAL_DIRECTION_WEST:
-            min_x = rear->end.x;
-            max_x = rear->start.x;
-            min_y = front->start.y;
-            max_y = rear->end.y;
+            min->x = rear->end.x;
+            max->x = rear->start.x;
+            min->y = front->start.y;
+            max->y = rear->end.y;
             break;
         default:
-            EXIT_WITH_MESSAGE("VEHICLE - COLLECT CELLS | INVALID CARDINAL DIRECTION");
+            EXIT_WITH_MESSAGE("VEHICLE - GET VEHICLE BOUNDS | INVALID CARDINAL DIRECTION");
             break;
-    }
-
-    for (uint16_t x = min_x; x <= max_x; x++) {
-        for (uint16_t y = min_y; y <= max_y; y++) {
-            if (!map_is_position_valid(map, (Position){ .x = x, .y = y })) {
-                EXIT_WITH_MESSAGE("VEHICLE - COLLECT CELLS | INVALID POSITION (X %d, Y %d)", x, y);
-            }
-            DYNAMIC_ARRAY_PUSH(arena, *cells, &map->cells[x][y]);
-        }
-    }
-}
-
-static void collect_cells_from_line(PositionLine line,
-                                    const Map* map,
-                                    Arena* arena,
-                                    CellPtrArray* cells) {
-    uint16_t min_x = MIN(line.start.x, line.end.x);
-    uint16_t max_x = MAX(line.start.x, line.end.x);
-    uint16_t min_y = MIN(line.start.y, line.end.y);
-    uint16_t max_y = MAX(line.start.y, line.end.y);
-
-    for (uint16_t x = min_x; x <= max_x; x++) {
-        for (uint16_t y = min_y; y <= max_y; y++) {
-            if (!map_is_position_valid(map, (Position){ .x = x, .y = y })) {
-                EXIT_WITH_MESSAGE(
-                  "VEHICLE - COLLECT CELLS FROM LINE | INVALID POSITION (X %d, Y %d)", x, y);
-            }
-            Cell* cell = &map->cells[x][y];
-            DYNAMIC_ARRAY_PUSH(arena, *cells, cell);
-        }
     }
 }
 
 static bool are_cells_in_position_line_same(PositionLine line, const Map* map, Arena* arena) {
     CellPtrArray cells;
     DYNAMIC_ARRAY_INIT(cells);
-    collect_cells_from_line(line, map, arena, &cells);
+    map_collect_cells_from_line(map, arena, line, &cells);
     if (DYNAMIC_ARRAY_COUNT(cells) == 0) {
         EXIT_WITH_MESSAGE("ARE CELLS IN POSITION LINE SAME | NO CELLS");
         return false;

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/game/parking.h"
 #include "core/game/session_time.h"
 #include "core/map/direction.h"
 #include "core/map/map.h"
@@ -182,7 +183,7 @@ PositionLine vehicle_get_rear_line(CardinalDirection facing, PositionLine front)
 
 VehicleMovementResult vehicle_check_move(const Vehicle* vehicle, const Map* map, Move move);
 
-void vehicle_move(Vehicle* vehicle, Map* map, Move move);
+void vehicle_move(Vehicle* vehicle, Parking* parking, Move move);
 
 void vehicle_set_road_occupancy(const Vehicle* vehicle, Arena* arena, Map* map, bool occupied);
 

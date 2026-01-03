@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/fsm/action.h"
+#include "core/game/parking.h"
 #include "core/game/vehicle/manager.h"
 #include "core/map/map.h"
 #include "lib/alloc/arena.h"
@@ -39,13 +40,14 @@ typedef struct {
     ParkTuiWindow status_bar;
     VehicleManager* vehicle_manager;
     Map* map;
+    Parking* parking;
     SessionViewMode mode;
 } SessionView;
 
 void session_view_init_data(SessionView* view,
                             VehicleManager* vehicle_manager,
                             HUDData* hud_data,
-                            Map* map);
+                            Parking* parking);
 
 void session_view_init_windows(void* view_ptr, Arena* arena, Size screen_size);
 

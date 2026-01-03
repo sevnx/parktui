@@ -1,4 +1,5 @@
 #pragma once
+#include "core/map/dirty_tracker.h"
 #include "core/map/map.h"
 #include "core/map/slot.h"
 
@@ -14,6 +15,8 @@ typedef struct Parking {
 
     EntryExitSlot* exits;
     uint8_t exit_count;
+
+    DirtyTracker dirty_tracker;
 } Parking;
 
 void parking_init(Arena* arena, Parking* parking, Map* map);
