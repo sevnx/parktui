@@ -14,7 +14,8 @@ void fsm_state_upgrade_on_enter(FSM* fsm) {
 
     upgrade_view_init_data(upgrade_view,
                            &fsm->current_session->upgrade_manager.upgrades[0],
-                           &fsm->current_session->session_state.modifiers.balance);
+                           &fsm->current_session->session_state.modifiers.balance,
+                           fsm->current_session->upgrade_manager.upgrade_count);
     ui_push_overlay(fsm->ui, upgrade_view, SCREEN_UPGRADE, fsm->ui->term_size);
 }
 

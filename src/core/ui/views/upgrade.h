@@ -16,9 +16,9 @@ typedef struct {
     double* balance;
 } UpgradeView;
 
-#define NB_UPGRADE 6
+#define NB_UPGRADE_SHOWN 6
 
-void upgrade_view_init_data(UpgradeView* view, Upgrade* upgrades, double* balance);
+void upgrade_view_init_data(UpgradeView* view, Upgrade* upgrades, double* balance, size_t upgrade_count);
 
 void upgrade_view_init_windows(void* view_ptr, Arena* arena, Size size);
 

@@ -1,5 +1,4 @@
 #pragma once
-
 #include "core/upgrade/upgrade.h"
 #include "lib/ui/terminal.h"
 #include "lib/ui/window.h"
@@ -9,8 +8,11 @@ typedef struct {
     ParkTuiWindow window;
     TermColor selected_color;
     int8_t* selected_option;
-    int8_t previous_option;
+    int8_t grid_index;
+    int8_t previous_grid_index;
     uint8_t max_options;
+    size_t total_upgrades;
+    size_t start_index;
     Upgrade* upgrades;
 } UpgradeMenuSelect;
 
@@ -19,6 +21,7 @@ typedef struct {
 void upgrade_menu_select_init_data(UpgradeMenuSelect* upgrade_menu_select,
                                    int8_t* selected_option,
                                    uint8_t max_options,
+                                   size_t total_upgrades,
                                    TermColor selected_color,
                                    Upgrade* upgrades);
 

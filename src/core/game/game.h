@@ -11,7 +11,7 @@
 // 1KB (Required as this arena is used for storing the state of the FSM)
 #define STATE_ARENA_CAPACITY 1024
 // 4KB (Required as this arena is used for doing calculations for the frame)
-#define FRAME_ARENA_CAPACITY 1024 * 5
+#define FRAME_ARENA_CAPACITY 1024 * 10
 
 typedef struct {
     Arena* game;

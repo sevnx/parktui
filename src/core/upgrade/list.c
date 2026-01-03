@@ -31,11 +31,11 @@ UpgradeDescription UPGRADES[] = {
       .max_level = 3,
       .price = 1000,
       .modifiers = { .prestige = 0.1 } },
-    { .title = L"Less events",
-      .description = L"The parking has now less events",
-      .max_level = 10,
+      { .title = L"Better prestige",
+      .description = L"The parking has now better prestige",
+      .max_level = 3,
       .price = 1000,
-      .modifiers = { .random_event_occurrence_probability = -0.01 } }
+      .modifiers = { .prestige = 0.1 } }
 };
 
 const size_t UPGRADE_COUNT = sizeof(UPGRADES) / sizeof(UpgradeDescription);
