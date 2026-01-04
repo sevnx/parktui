@@ -13,7 +13,8 @@
 #include <assert.h>
 #include <stdlib.h>
 
-void fsm_state_playing_on_enter(FSM* fsm) {
+void fsm_state_playing_on_enter(FSM* fsm, StateEnterPayload* payload) {
+    (void)payload;
     if (fsm->current_session == NULL) {
         fsm->current_session = arena_alloc(fsm->arenas->session, sizeof(Session));
         if (fsm->current_session == NULL) {
@@ -100,6 +101,7 @@ void fsm_state_playing_on_frame(FSM* fsm, Action* action) {
     if (session_state->modifiers.status != SESSION_STATUS_RUNNING) {
         action->tag = ACTION_TRANSITION_TO;
         action->data.transition_to.state = STATE_FINISHED;
+        action->data.transition_to.payload.finished.unused = 0;
     }
 
     fsm->ui->needs_refresh = true;
@@ -116,10 +118,14 @@ void fsm_state_playing_on_input(FSM* fsm, Action* action, int ch) {
         case TERM_ESC_KEY:
             action->tag = ACTION_TRANSITION_TO;
             action->data.transition_to.state = STATE_PAUSE;
+            action->data.transition_to.payload.paused.pause.kind = OVERLAY_PAUSE;
+            action->data.transition_to.payload.paused.pause.data.pause.unused = 0;
             break;
         case 'e':
             action->tag = ACTION_TRANSITION_TO;
-            action->data.transition_to.state = STATE_UPGRADE;
+            action->data.transition_to.state = STATE_PAUSE;
+            action->data.transition_to.payload.paused.pause.kind = OVERLAY_UPGRADE;
+            action->data.transition_to.payload.paused.pause.data.upgrade.unused = 0;
             break;
 #ifdef DEBUG
         case 'c':

@@ -101,9 +101,11 @@ void pause_view_handle_input(void* view_ptr, Action* action, bool* needs_redraw,
             switch ((PauseOption)view->selected_option) {
                 case PAUSE_OPTION_RESUME:
                     action->data.transition_to.state = STATE_PLAYING;
+                    action->data.transition_to.payload.playing.unused = 0;
                     break;
                 case PAUSE_OPTION_RETURN_TO_MENU:
                     action->data.transition_to.state = STATE_CONFIGURING;
+                    action->data.transition_to.payload.configuring.unused = 0;
                     break;
                 case PAUSE_OPTION_QUIT:
                     action->tag = ACTION_QUIT;

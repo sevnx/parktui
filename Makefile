@@ -65,7 +65,6 @@ SOURCES := \
 	core/fsm/states/playing.c \
 	core/fsm/states/paused.c \
 	core/fsm/states/finished.c \
-	core/fsm/states/upgrade.c \
 	core/event/event.c \
 	core/event/list.c \
 	core/event/manager.c \

@@ -20,6 +20,7 @@ typedef enum {
 typedef union {
     struct {
         StateKind state;
+        StateEnterPayload payload;
     } transition_to;
     struct {
         Event* event;

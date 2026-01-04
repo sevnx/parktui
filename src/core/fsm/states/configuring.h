@@ -10,7 +10,7 @@ typedef struct {
     int8_t selected_map_index;
 } ConfiguringState;
 
-void fsm_state_configuring_on_enter(FSM* fsm);
+void fsm_state_configuring_on_enter(FSM* fsm, StateEnterPayload* payload);
 
 void fsm_state_configuring_on_exit(FSM* fsm);
 

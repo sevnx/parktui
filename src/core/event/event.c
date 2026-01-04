@@ -23,11 +23,12 @@ void event_dialog_select_callback(void* fsm, void* context, uint8_t option_index
 }
 
 void event_dialog_select_result_text_callback(void* fsm,
+                                              void* context,
                                               uint8_t option_index,
                                               wchar_t* result_text,
                                               size_t result_text_max_length) {
-    FSM* fsm_ptr = (FSM*)fsm;
-    EventDescription* event_description = (EventDescription*)fsm_ptr->dialog_context.context;
+    (void)fsm;
+    EventDescription* event_description = (EventDescription*)context;
 
     wcsncpy(result_text,
             event_description->outcome.choice.choices[option_index].result_description,

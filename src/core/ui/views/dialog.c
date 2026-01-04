@@ -242,6 +242,7 @@ void dialog_view_handle_input(void* view_ptr, Action* action, bool* needs_redraw
                     wchar_t result_text[DIALOG_MESSAGE_MAX_LENGTH + 1];
 
                     dialog->data.select.on_result_text(view->fsm,
+                                                       dialog->context,
                                                        dialog->data.select.selected_option,
                                                        result_text,
                                                        DIALOG_MESSAGE_MAX_LENGTH);
@@ -275,6 +276,7 @@ void dialog_view_handle_input(void* view_ptr, Action* action, bool* needs_redraw
                     }
                     action->tag = ACTION_TRANSITION_TO;
                     action->data.transition_to.state = STATE_PLAYING;
+                    action->data.transition_to.payload.playing.unused = 0;
                     break;
                 default:
                     break;
