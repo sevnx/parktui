@@ -8,9 +8,9 @@
 #define SESSION_ARENA_CAPACITY 1024 * 64
 // 4KB (Required as this arena is used for storing the UI data)
 #define UI_ARENA_CAPACITY 1024 * 4
-// 1KB (Required as this arena is used for storing the state of the FSM)
-#define STATE_ARENA_CAPACITY 1024
-// 4KB (Required as this arena is used for doing calculations for the frame)
+// 4KB (Required as this arena is used for storing the state of the FSM)
+#define STATE_ARENA_CAPACITY 1024 * 4
+// 10KB (Required as this arena is used for doing calculations for the frame)
 #define FRAME_ARENA_CAPACITY 1024 * 10
 
 typedef struct {
