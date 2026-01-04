@@ -4,6 +4,8 @@
 #include "lib/ui/window.h"
 #include <stdbool.h>
 
+#define UPGRADE_MENU_SELECT_NONE -1
+
 typedef struct {
     ParkTuiWindow window;
     TermColor selected_color;
@@ -11,19 +13,16 @@ typedef struct {
     int8_t grid_index;
     int8_t previous_grid_index;
     uint8_t max_options;
-    size_t total_upgrades;
-    size_t start_index;
+    uint8_t start_index;
     Upgrade* upgrades;
+    uint8_t total_upgrades;
 } UpgradeMenuSelect;
-
-#define UPGRADE_MENU_SELECT_NONE -1
 
 void upgrade_menu_select_init_data(UpgradeMenuSelect* upgrade_menu_select,
                                    int8_t* selected_option,
-                                   uint8_t max_options,
-                                   size_t total_upgrades,
                                    TermColor selected_color,
-                                   Upgrade* upgrades);
+                                   Upgrade* upgrades,
+                                   uint8_t total_upgrades);
 
 void upgrade_menu_select_init_windows(UpgradeMenuSelect* upgrade_menu_select,
                                       Arena* arena,

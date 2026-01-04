@@ -1,6 +1,7 @@
 #include "upgrade.h"
+#include "core/fsm/fsm.h"
 #include "core/fsm/states.h"
-#include "core/ui/view.h"
+#include "lib/coords/position.h"
 #include "lib/logger/logger.h"
 #include "lib/ui/layout_utils.h"
 #include "lib/ui/text.h"
@@ -23,21 +24,15 @@ static const unsigned int UPGRADE_TITLE_LINES = sizeof(UPGRADE_TITLE) / sizeof(U
 static const wchar_t* UPGRADE_INSTRUCTIONS =
   L"Move with arrows | press ENTER to buy | press ESC to return to the game";
 
-void upgrade_view_init_data(UpgradeView* view,
-                            Upgrade* upgrades,
-                            double* balance,
-                            size_t upgrade_count) {
+void upgrade_view_init_data(
+  UpgradeView* view, FSM* fsm, Upgrade* upgrades, uint8_t upgrade_count, double* balance) {
     assert(view != NULL);
     assert(upgrades != NULL);
     assert(balance != NULL);
 
-    view->selected_upgrade = 0;
-    upgrade_menu_select_init_data(&view->menu,
-                                  &view->selected_upgrade,
-                                  NB_UPGRADE_SHOWN,
-                                  upgrade_count,
-                                  TERM_COLOR_MAGENTA,
-                                  upgrades);
+    upgrade_menu_select_init_data(
+      &view->menu, &view->selected_upgrade, TERM_COLOR_MAGENTA, upgrades, upgrade_count);
+    view->fsm = fsm;
 
     view->balance = balance;
 }
@@ -48,46 +43,44 @@ void upgrade_view_init_windows(void* view_ptr, Arena* arena, Size size) {
 
     UpgradeView* view = (UpgradeView*)view_ptr;
 
-    uint16_t y = 1;
-    uint16_t terminal_width = size.width;
+    Position position = get_centered_position(size, SCREEN_SIZE);
+    uint16_t current_y = position.y;
 
     window_init(&view->title,
                 arena,
-                (Size){ .width = terminal_width, .height = UPGRADE_TITLE_LINES },
-                (Position){ .x = 0, .y = y },
+                (Size){ .width = SCREEN_SIZE.width, .height = UPGRADE_TITLE_LINES },
+                (Position){ .x = position.x, .y = current_y },
                 L"",
                 0,
                 false);
 
-    y += UPGRADE_TITLE_LINES + 3;
+    current_y += UPGRADE_TITLE_LINES + 1;
 
     window_init(&view->money,
                 arena,
-                (Size){ .width = terminal_width, .height = 1 },
-                (Position){ .x = 0, .y = y++ },
+                (Size){ .width = SCREEN_SIZE.width, .height = 1 },
+                (Position){ .x = position.x, .y = current_y },
                 L"",
                 0,
                 false);
 
-    uint16_t instructions_y = size.height - 1;
+    uint16_t instructions_y = SCREEN_SIZE.height - 1;
     window_init(&view->instructions,
                 arena,
-                (Size){ .width = terminal_width, .height = 1 },
-                (Position){ .x = 0, .y = instructions_y },
+                (Size){ .width = SCREEN_SIZE.width, .height = 1 },
+                (Position){ .x = position.x, .y = instructions_y },
                 L"",
                 0,
                 false);
 
-    uint16_t available_height = instructions_y - y;
+    current_y++;
+    uint16_t available_height = instructions_y - current_y;
 
-    uint16_t menu_height = available_height - 1;
-    uint16_t vertical_space = available_height - menu_height - 1;
-    uint16_t menu_y = y + (vertical_space / 2);
-
-    upgrade_menu_select_init_windows(&view->menu,
-                                     arena,
-                                     (Size){ .width = terminal_width, .height = menu_height },
-                                     (Position){ .x = 0, .y = menu_y });
+    upgrade_menu_select_init_windows(
+      &view->menu,
+      arena,
+      (Size){ .width = SCREEN_SIZE.width, .height = available_height },
+      (Position){ .x = position.x, .y = current_y });
 }
 
 void upgrade_view_draw(void* view_ptr, Arena* frame) {
@@ -140,6 +133,18 @@ void upgrade_view_handle_input(void* view_ptr, Action* action, bool* needs_redra
             action->tag = ACTION_TRANSITION_TO;
             action->data.transition_to.state = STATE_PLAYING;
             action->data.transition_to.payload.playing.unused = 0;
+            break;
+        case '\n':
+        case ' ':
+            FSM* fsm = view->fsm;
+            Session* session = fsm->current_session;
+            Upgrade* selected_upgrade = &view->upgrades[view->selected_upgrade];
+            if (session->session_state.modifiers.balance < selected_upgrade->description->price) {
+                break;
+            }
+            session->session_state.modifiers.balance -= selected_upgrade->description->price;
+            session_state_apply_modifiers(&session->session_state,
+                                          &selected_upgrade->description->modifiers);
             break;
         default:
             if (upgrade_menu_select_handle_input(&view->menu, ch)) {

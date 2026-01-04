@@ -5,12 +5,12 @@
 
 typedef struct {
     Upgrade* upgrades;
-    size_t upgrade_count;
+    uint8_t upgrade_count;
 } UpgradeManager;
 
 void upgrade_manager_init(UpgradeManager* manager,
                           Arena* arena,
                           UpgradeDescription* upgrades,
-                          size_t count);
+                          uint8_t upgrade_count);
 
 // void upgrade_manager_buy(UpgradeManager* manager);

@@ -10,7 +10,7 @@
 typedef struct {
     wchar_t title[UPGRADE_MAX_TITLE_LENGTH];
     wchar_t description[UPGRADE_MAX_DESCRIPTION_LENGTH];
-    uint16_t price;
+    double price;
     uint8_t max_level;
     SessionModifiers modifiers;
 } UpgradeDescription;
