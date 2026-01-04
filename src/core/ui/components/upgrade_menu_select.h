@@ -18,7 +18,7 @@ typedef struct {
 
     Upgrade* upgrades;
     uint8_t total_upgrades;
-    
+
     double* balance;
 } UpgradeMenuSelect;
 

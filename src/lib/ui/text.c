@@ -140,7 +140,8 @@ void text_draw(
                 x = 0;
                 break;
             case TEXT_HORIZONTAL_RIGHT:
-                x = window->content_win.size.width - wcswidth(formatted_text, wcslen(formatted_text));
+                x =
+                  window->content_win.size.width - wcswidth(formatted_text, wcslen(formatted_text));
                 break;
             case TEXT_HORIZONTAL_ABSOLUTE:
                 x = config->absolute.x;
