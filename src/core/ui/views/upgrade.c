@@ -1,9 +1,9 @@
 #include "upgrade.h"
 #include "core/fsm/states.h"
 #include "core/ui/view.h"
+#include "lib/logger/logger.h"
 #include "lib/ui/layout_utils.h"
 #include "lib/ui/text.h"
-#include "lib/logger/logger.h"
 #include <assert.h>
 #include <string.h>
 
@@ -23,14 +23,21 @@ static const unsigned int UPGRADE_TITLE_LINES = sizeof(UPGRADE_TITLE) / sizeof(U
 static const wchar_t* UPGRADE_INSTRUCTIONS =
   L"Move with arrows | press ENTER to buy | press ESC to return to the game";
 
-void upgrade_view_init_data(UpgradeView* view, Upgrade* upgrades, double* balance, size_t upgrade_count) {
+void upgrade_view_init_data(UpgradeView* view,
+                            Upgrade* upgrades,
+                            double* balance,
+                            size_t upgrade_count) {
     assert(view != NULL);
     assert(upgrades != NULL);
     assert(balance != NULL);
 
     view->selected_upgrade = 0;
-    upgrade_menu_select_init_data(
-      &view->menu, &view->selected_upgrade, NB_UPGRADE_SHOWN, upgrade_count, TERM_COLOR_MAGENTA, upgrades);
+    upgrade_menu_select_init_data(&view->menu,
+                                  &view->selected_upgrade,
+                                  NB_UPGRADE_SHOWN,
+                                  upgrade_count,
+                                  TERM_COLOR_MAGENTA,
+                                  upgrades);
 
     view->balance = balance;
 }
@@ -132,6 +139,7 @@ void upgrade_view_handle_input(void* view_ptr, Action* action, bool* needs_redra
         case TERM_ESC_KEY:
             action->tag = ACTION_TRANSITION_TO;
             action->data.transition_to.state = STATE_PLAYING;
+            action->data.transition_to.payload.playing.unused = 0;
             break;
         default:
             if (upgrade_menu_select_handle_input(&view->menu, ch)) {

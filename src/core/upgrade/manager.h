@@ -13,4 +13,4 @@ void upgrade_manager_init(UpgradeManager* manager,
                           UpgradeDescription* upgrades,
                           size_t count);
 
-//void upgrade_manager_buy(UpgradeManager* manager);
+// void upgrade_manager_buy(UpgradeManager* manager);

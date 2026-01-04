@@ -28,9 +28,10 @@ void upgrade_menu_select_init_data(UpgradeMenuSelect* upgrade_menu_select,
     upgrade_menu_select->start_index = 0;
     upgrade_menu_select->grid_index = 0;
     upgrade_menu_select->previous_grid_index = UPGRADE_MENU_SELECT_NONE;
-    
+
     // Initialiser selected_option à l'index absolu (grid_index + start_index)
-    *upgrade_menu_select->selected_option = upgrade_menu_select->grid_index + upgrade_menu_select->start_index;
+    *upgrade_menu_select->selected_option =
+      upgrade_menu_select->grid_index + upgrade_menu_select->start_index;
 }
 
 void upgrade_menu_select_init_windows(UpgradeMenuSelect* menu,
@@ -38,7 +39,7 @@ void upgrade_menu_select_init_windows(UpgradeMenuSelect* menu,
                                       Size size,
                                       Position position) {
     uint16_t max_card_width = 0;
-    
+
     for (size_t i = 0; i < menu->total_upgrades; i++) {
         Upgrade* upgrade = &menu->upgrades[i];
 
@@ -92,34 +93,36 @@ void upgrade_menu_select_init_windows(UpgradeMenuSelect* menu,
 void upgrade_menu_select_draw(UpgradeMenuSelect* menu, Arena* frame) {
     for (int8_t option = 0; option < menu->max_options; option++) {
         size_t upgrade_index = menu->start_index + option;
-        
+
         if (upgrade_index >= menu->total_upgrades) {
             break;
         }
-        
+
         TermColor border_color =
           (option == menu->grid_index) ? menu->selected_color : TERM_COLOR_WHITE;
 
         window_draw_border(menu->window.childs[option], (BorderConfig){ .color = border_color });
 
-        upgrade_draw_card_content(menu->window.childs[option], frame, &menu->upgrades[upgrade_index]);
+        upgrade_draw_card_content(
+          menu->window.childs[option], frame, &menu->upgrades[upgrade_index]);
     }
 }
 
 void upgrade_menu_select_refresh(UpgradeMenuSelect* menu, Arena* frame) {
     for (int8_t option = 0; option < menu->max_options; option++) {
         size_t upgrade_index = menu->start_index + option;
-        
+
         if (upgrade_index >= menu->total_upgrades) {
             break;
         }
-        
+
         TermColor border_color =
           (option == menu->grid_index) ? menu->selected_color : TERM_COLOR_WHITE;
 
         window_draw_border(menu->window.childs[option], (BorderConfig){ .color = border_color });
         UNWRAP_RESULT(werase(menu->window.childs[option]->content_win.win));
-        upgrade_draw_card_content(menu->window.childs[option], frame, &menu->upgrades[upgrade_index]);
+        upgrade_draw_card_content(
+          menu->window.childs[option], frame, &menu->upgrades[upgrade_index]);
     }
 }
 

@@ -31,7 +31,7 @@ UpgradeDescription UPGRADES[] = {
       .max_level = 3,
       .price = 1000,
       .modifiers = { .prestige = 0.1 } },
-      { .title = L"Better prestige",
+    { .title = L"Better prestige",
       .description = L"The parking has now better prestige",
       .max_level = 3,
       .price = 1000,
