@@ -143,11 +143,13 @@ void upgrade_view_handle_input(void* view_ptr, Action* action, bool* needs_redra
             action->data.transition_to.payload.playing.unused = 0;
             break;
         case '\n':
-        case ' ':
             FSM* fsm = view->fsm;
             Session* session = fsm->current_session;
             Upgrade* selected_upgrade = &view->upgrades[view->selected_upgrade];
             if (session->session_state.modifiers.balance < selected_upgrade->description->price) {
+                break;
+            }
+            if (selected_upgrade->current_level >= selected_upgrade->description->max_level) {
                 break;
             }
             session->session_state.modifiers.balance -= selected_upgrade->description->price;

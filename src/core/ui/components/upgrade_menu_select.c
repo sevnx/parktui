@@ -245,7 +245,11 @@ void upgrade_draw_card_content(ParkTuiWindow* win, Arena* frame, Upgrade* upgrad
               upgrade->description->max_level);
     text_draw(frame, win, &desc_config, L"%ls", upgrade->description->description);
 
-    if (balance < upgrade->description->price) {
+    if (upgrade->current_level >= upgrade->description->max_level) {
+        UNWRAP_RESULT(wattron(win->content_win.win, COLOR_PAIR(TERM_COLOR_RED)));
+        text_draw(frame, win, &price_config, L"MAX LEVEL REACHED");
+        UNWRAP_RESULT(wattroff(win->content_win.win, COLOR_PAIR(TERM_COLOR_RED)));
+    } else if (balance < upgrade->description->price) {
         UNWRAP_RESULT(wattron(win->content_win.win, COLOR_PAIR(TERM_COLOR_RED)));
         text_draw(frame, win, &price_config, L"%2$.2f$", upgrade->description->price);
         UNWRAP_RESULT(wattroff(win->content_win.win, COLOR_PAIR(TERM_COLOR_RED)));
