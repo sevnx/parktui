@@ -2,10 +2,11 @@
 #include "core/fsm/fsm.h"
 #include "core/fsm/states.h"
 #include "lib/coords/position.h"
-#include "lib/logger/logger.h"
 #include "lib/ui/layout_utils.h"
 #include "lib/ui/text.h"
+#include "lib/ui/window.h"
 #include <assert.h>
+#include <ncursesw/ncurses.h>
 #include <string.h>
 
 static const wchar_t* UPGRADE_TITLE[] = {
@@ -53,9 +54,9 @@ void upgrade_view_init_windows(void* view_ptr, Arena* arena, Size size) {
                 L"",
                 0,
                 false);
+    current_y += UPGRADE_TITLE_LINES + 2;
 
-    current_y += UPGRADE_TITLE_LINES + 1;
-
+    const uint16_t MONEY_BOTTOM_PADDING = 2;
     window_init(&view->money,
                 arena,
                 (Size){ .width = SCREEN_SIZE.width, .height = 1 },
@@ -63,18 +64,20 @@ void upgrade_view_init_windows(void* view_ptr, Arena* arena, Size size) {
                 L"",
                 0,
                 false);
+    current_y += view->money.content_win.size.height + MONEY_BOTTOM_PADDING;
 
-    uint16_t instructions_y = SCREEN_SIZE.height - 1;
     window_init(&view->instructions,
                 arena,
                 (Size){ .width = SCREEN_SIZE.width, .height = 1 },
-                (Position){ .x = position.x, .y = instructions_y },
+                (Position){ .x = position.x, .y = position.y + SCREEN_SIZE.height - 1 },
                 L"",
                 0,
                 false);
 
-    current_y++;
-    uint16_t available_height = instructions_y - current_y;
+    const uint16_t INSTRUCTIONS_TOP_PADDING = 2;
+
+    uint16_t available_height =
+      view->instructions.outer_win.position.y - current_y - INSTRUCTIONS_TOP_PADDING;
 
     upgrade_menu_select_init_windows(
       &view->menu,
@@ -100,6 +103,7 @@ void upgrade_view_draw(void* view_ptr, Arena* frame) {
     TextConfig text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_ABSOLUTE,
                                            .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
                                            .absolute = { .x = 0, .y = 0 } };
+
     text_draw(frame, &view->money, &text_config, L"Balance : %.2f$", *view->balance);
 
     upgrade_menu_select_draw(&view->menu, frame);
@@ -150,7 +154,6 @@ void upgrade_view_handle_input(void* view_ptr, Action* action, bool* needs_redra
             if (upgrade_menu_select_handle_input(&view->menu, ch)) {
                 *needs_redraw = true;
             }
-            LOG_INFO("Selected option: %d", view->selected_upgrade);
             break;
     }
 }

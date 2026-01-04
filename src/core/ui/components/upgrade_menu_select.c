@@ -1,6 +1,8 @@
 #include "upgrade_menu_select.h"
 #include "lib/error/unwrap.h"
+#include "lib/ui/terminal.h"
 #include "lib/ui/text.h"
+#include "lib/ui/window.h"
 #include <stdint.h>
 #include <wchar.h>
 
@@ -12,11 +14,12 @@
 #define UPGRADE_MENU_SELECT_OPTIONS_HORIZONTAL_SPACING 1
 #define UPGRADE_MENU_SELECT_OPTIONS_COLUMN 3
 #define UPGRADE_MENU_SELECT_OPTIONS_ROW 2
+#define UPGRADE_MENU_SELECT_INDICATOR_HEIGHT 3
 
 void upgrade_draw_card_content(ParkTuiWindow* win, Arena* frame, Upgrade* upgrade);
 
 void upgrade_menu_select_init_data(UpgradeMenuSelect* upgrade_menu_select,
-                                   int8_t* selected_option,
+                                   uint8_t* selected_option,
                                    TermColor selected_color,
                                    Upgrade* upgrades,
                                    uint8_t total_upgrades) {
@@ -26,9 +29,7 @@ void upgrade_menu_select_init_data(UpgradeMenuSelect* upgrade_menu_select,
     upgrade_menu_select->max_options =
       UPGRADE_MENU_SELECT_OPTIONS_COLUMN * UPGRADE_MENU_SELECT_OPTIONS_ROW;
     upgrade_menu_select->total_upgrades = total_upgrades;
-    upgrade_menu_select->start_index = 0;
     upgrade_menu_select->grid_index = 0;
-    upgrade_menu_select->previous_grid_index = UPGRADE_MENU_SELECT_NONE;
     *upgrade_menu_select->selected_option = 0;
 }
 
@@ -36,12 +37,31 @@ void upgrade_menu_select_init_windows(UpgradeMenuSelect* menu,
                                       Arena* arena,
                                       Size size,
                                       Position position) {
+    const uint16_t indicator_height = UPGRADE_MENU_SELECT_INDICATOR_HEIGHT;
+
+    window_init(&menu->indicator_top,
+                arena,
+                (Size){ .width = size.width, .height = indicator_height },
+                position,
+                L"",
+                0,
+                true);
+
+    const uint16_t grid_height = size.height - (2 * indicator_height);
+    const Position grid_position = { .x = position.x, .y = position.y + indicator_height };
+
     const uint16_t options_spacing =
       UPGRADE_MENU_SELECT_OPTIONS_HORIZONTAL_SPACING * (UPGRADE_MENU_SELECT_OPTIONS_COLUMN - 1);
     const uint16_t card_width = (size.width - options_spacing) / UPGRADE_MENU_SELECT_OPTIONS_COLUMN;
-    const uint16_t card_height = size.height / UPGRADE_MENU_SELECT_OPTIONS_ROW;
+    const uint16_t card_height = grid_height / UPGRADE_MENU_SELECT_OPTIONS_ROW;
 
-    window_init(&menu->window, arena, size, position, L"", menu->max_options, false);
+    window_init(&menu->window,
+                arena,
+                (Size){ .width = size.width, .height = grid_height },
+                grid_position,
+                L"",
+                menu->max_options,
+                false);
 
     for (uint8_t row = 0; row < UPGRADE_MENU_SELECT_OPTIONS_ROW; row++) {
         for (uint8_t col = 0; col < UPGRADE_MENU_SELECT_OPTIONS_COLUMN; col++) {
@@ -64,6 +84,14 @@ void upgrade_menu_select_init_windows(UpgradeMenuSelect* menu,
                              true);
         }
     }
+
+    window_init(&menu->indicator_bottom,
+                arena,
+                (Size){ .width = size.width, .height = indicator_height },
+                (Position){ .x = position.x, .y = grid_position.y + grid_height - 1 },
+                L"",
+                0,
+                true);
 }
 
 void upgrade_menu_select_draw(UpgradeMenuSelect* menu, Arena* frame) {
@@ -72,101 +100,103 @@ void upgrade_menu_select_draw(UpgradeMenuSelect* menu, Arena* frame) {
 }
 
 void upgrade_menu_select_refresh(UpgradeMenuSelect* menu, Arena* frame) {
+    uint8_t start_row =
+      (*menu->selected_option - menu->grid_index) / UPGRADE_MENU_SELECT_OPTIONS_COLUMN;
+
+    werase(menu->indicator_top.outer_win.win);
+    if (start_row > 0) {
+        window_draw_border(&menu->indicator_top, (BorderConfig){ .color = TERM_COLOR_WHITE });
+        TextConfig arrow_config = { .vertical_alignment = TEXT_VERTICAL_CENTER,
+                                    .horizontal_alignment = TEXT_HORIZONTAL_CENTER };
+        text_draw(frame, &menu->indicator_top, &arrow_config, L"▲");
+    }
+    UNWRAP_RESULT(wnoutrefresh(menu->indicator_top.outer_win.win));
+
+    const uint8_t total_rows = menu->total_upgrades / UPGRADE_MENU_SELECT_OPTIONS_COLUMN;
+    werase(menu->indicator_bottom.outer_win.win);
+    if (start_row + 1 < total_rows) {
+        window_draw_border(&menu->indicator_bottom, (BorderConfig){ .color = TERM_COLOR_WHITE });
+        TextConfig arrow_config = { .vertical_alignment = TEXT_VERTICAL_CENTER,
+                                    .horizontal_alignment = TEXT_HORIZONTAL_CENTER };
+        text_draw(frame, &menu->indicator_bottom, &arrow_config, L"▼");
+    } else {
+        window_draw_border(&menu->indicator_bottom,
+                           (BorderConfig){ .color = TERM_COLOR_TRANSPARENT });
+    }
+    UNWRAP_RESULT(wnoutrefresh(menu->indicator_bottom.outer_win.win));
+
     for (int8_t option = 0; option < menu->max_options; option++) {
-        uint8_t upgrade_index = (uint8_t)(menu->start_index + option);
+        ParkTuiWindow* window = menu->window.childs[option];
+        uint8_t upgrade_index = (uint8_t)(start_row * UPGRADE_MENU_SELECT_OPTIONS_COLUMN + option);
 
         if (upgrade_index >= menu->total_upgrades) {
-            break;
+            werase(window->outer_win.win);
+            UNWRAP_RESULT(wnoutrefresh(window->outer_win.win));
+        } else {
+            TermColor border_color =
+              (option == menu->grid_index) ? menu->selected_color : TERM_COLOR_WHITE;
+
+            window_draw_border(window, (BorderConfig){ .color = border_color });
+            UNWRAP_RESULT(werase(window->content_win.win));
+            upgrade_draw_card_content(window, frame, &menu->upgrades[upgrade_index]);
         }
-
-        TermColor border_color =
-          (option == menu->grid_index) ? menu->selected_color : TERM_COLOR_WHITE;
-
-        window_draw_border(menu->window.childs[option], (BorderConfig){ .color = border_color });
-        UNWRAP_RESULT(werase(menu->window.childs[option]->content_win.win));
-        upgrade_draw_card_content(
-          menu->window.childs[option], frame, &menu->upgrades[upgrade_index]);
     }
 }
 
 void upgrade_menu_select_cleanup(UpgradeMenuSelect* menu) {
     window_destroy(&menu->window);
+    window_destroy(&menu->indicator_top);
+    window_destroy(&menu->indicator_bottom);
 }
 
 bool upgrade_menu_select_handle_input(UpgradeMenuSelect* menu, int ch) {
-    int current = menu->grid_index;
-    int cols = UPGRADE_MENU_SELECT_OPTIONS_COLUMN;
-    int max_visible = menu->max_options;
+    uint8_t current = *menu->selected_option;
     size_t total = menu->total_upgrades;
 
-    int row = current / cols;
-    int col = current % cols;
-
-    int target = current;
+    int8_t target_grid = (int8_t)menu->grid_index;
+    uint8_t target = current;
 
     switch (ch) {
         case KEY_LEFT:
         case 'h':
-            if (col > 0) {
+            if (current > 0) {
                 target = current - 1;
+                target_grid -= 1;
             }
             break;
-
         case KEY_RIGHT:
         case 'l':
-            if (col + 1 < cols) {
-                int candidate = current + 1;
-                size_t candidate_index = menu->start_index + candidate;
-                if (candidate < max_visible && candidate_index < total) {
-                    target = candidate;
-                }
-            }
+            target = current + 1;
+            target_grid += 1;
             break;
-
         case KEY_UP:
         case 'k':
-            if (row > 0) {
-                int candidate = current - cols;
-                if (candidate >= 0) {
-                    target = candidate;
-                }
-            } else if (menu->start_index > 0) {
-                menu->start_index--;
-                // Mettre à jour selected_option avec le nouvel index absolu
-                *menu->selected_option = menu->grid_index + menu->start_index;
-                return true;
+            if (current >= UPGRADE_MENU_SELECT_OPTIONS_COLUMN) {
+                target = current - UPGRADE_MENU_SELECT_OPTIONS_COLUMN;
+                target_grid -= UPGRADE_MENU_SELECT_OPTIONS_COLUMN;
             }
             break;
-
         case KEY_DOWN:
-        case 'j': {
-            int num_rows = (max_visible + cols - 1) / cols;
-            if (row + 1 < num_rows) {
-                int candidate = current + cols;
-                size_t candidate_index = menu->start_index + candidate;
-                if (candidate < max_visible && candidate_index < total) {
-                    target = candidate;
-                }
-            } else if (menu->start_index + max_visible < total) {
-                menu->start_index++;
-                // Mettre à jour selected_option avec le nouvel index absolu
-                *menu->selected_option = menu->grid_index + menu->start_index;
-                return true;
+        case 'j':
+            if (current + UPGRADE_MENU_SELECT_OPTIONS_COLUMN < total) {
+                target = current + UPGRADE_MENU_SELECT_OPTIONS_COLUMN;
+                target_grid += UPGRADE_MENU_SELECT_OPTIONS_COLUMN;
             }
             break;
-        }
-
         default:
             return false;
     }
 
-    if (target != current) {
-        menu->previous_grid_index = current;
-        menu->grid_index = target;
-        *menu->selected_option = menu->grid_index + menu->start_index;
+    if (target != current && target < total) {
+        if (target_grid >= menu->max_options) {
+            target_grid -= UPGRADE_MENU_SELECT_OPTIONS_COLUMN;
+        } else if (target_grid < 0) {
+            target_grid += UPGRADE_MENU_SELECT_OPTIONS_COLUMN;
+        }
+        menu->grid_index = (uint8_t)target_grid;
+        *menu->selected_option = target;
         return true;
     }
-
     return false;
 }
 
@@ -176,16 +206,13 @@ void upgrade_draw_card_content(ParkTuiWindow* win, Arena* frame, Upgrade* upgrad
     int content_height = win->content_win.size.height;
     int content_width = win->content_win.size.width;
 
-    const uint16_t TITLE_VERTICAL_PADDING = 1;
-    const uint16_t PRICE_VERTICAL_PADDING = 1;
     const uint16_t DESC_VERTICAL_PADDING = 1;
 
-    const uint16_t TITLE_Y = TITLE_VERTICAL_PADDING;
     TextConfig title_config = { .vertical_alignment = TEXT_VERTICAL_ABSOLUTE,
                                 .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
-                                .absolute = { .x = 0, .y = TITLE_Y } };
+                                .absolute = { .x = 0, .y = 0 } };
 
-    const uint16_t TITLE_SEPARATOR_Y = (uint16_t)(TITLE_Y + TITLE_VERTICAL_PADDING + 1);
+    const uint16_t TITLE_SEPARATOR_Y = 1;
     for (uint16_t x = 0; x < content_width; x++) {
         mvwaddch(win->content_win.win, TITLE_SEPARATOR_Y, x, ACS_HLINE);
     }
@@ -195,12 +222,12 @@ void upgrade_draw_card_content(ParkTuiWindow* win, Arena* frame, Upgrade* upgrad
                                .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
                                .absolute = { .x = 0, .y = DESC_START_Y } };
 
-    const uint16_t PRICE_Y = (uint16_t)(content_height - 1 - PRICE_VERTICAL_PADDING);
+    const uint16_t PRICE_Y = (uint16_t)(content_height - 1);
     TextConfig price_config = { .vertical_alignment = TEXT_VERTICAL_ABSOLUTE,
                                 .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
                                 .absolute = { .x = 0, .y = PRICE_Y } };
 
-    const uint16_t PRICE_SEPARATOR_Y = (uint16_t)(PRICE_Y - PRICE_VERTICAL_PADDING - 1);
+    const uint16_t PRICE_SEPARATOR_Y = (uint16_t)(PRICE_Y - 1);
     for (uint16_t x = 0; x < content_width; x++) {
         mvwaddch(win->content_win.win, PRICE_SEPARATOR_Y, x, ACS_HLINE);
     }
@@ -213,5 +240,5 @@ void upgrade_draw_card_content(ParkTuiWindow* win, Arena* frame, Upgrade* upgrad
               upgrade->current_level,
               upgrade->description->max_level);
     text_draw(frame, win, &desc_config, L"%ls", upgrade->description->description);
-    text_draw(frame, win, &price_config, L"Price: %2$.2f$", upgrade->description->price);
+    text_draw(frame, win, &price_config, L"%2$.2f$", upgrade->description->price);
 }

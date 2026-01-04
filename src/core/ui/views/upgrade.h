@@ -12,7 +12,7 @@ typedef struct {
     ParkTuiWindow money;
     ParkTuiWindow instructions;
     UpgradeMenuSelect menu;
-    int8_t selected_upgrade;
+    uint8_t selected_upgrade;
     Upgrade* upgrades;
     double* balance;
 } UpgradeView;
