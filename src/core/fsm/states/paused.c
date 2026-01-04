@@ -37,7 +37,12 @@ void fsm_state_paused_on_enter(FSM* fsm, StateEnterPayload* payload) {
             if (dialog_view == NULL) {
                 EXIT_WITH_MESSAGE("Failed to allocate dialog view");
             }
-            DialogContext* dialog_context = &payload->paused.pause.data.dialog.dialog;
+            DialogContext* dialog_context =
+              arena_alloc(fsm->arenas->fsm_state, sizeof(DialogContext));
+            if (dialog_context == NULL) {
+                EXIT_WITH_MESSAGE("Failed to allocate dialog context");
+            }
+            *dialog_context = payload->paused.pause.data.dialog.dialog;
             dialog_view_init_data(
               dialog_view, fsm, &fsm->current_session->session_state, dialog_context);
             ui_push_overlay(fsm->ui, dialog_view, SCREEN_DIALOG, fsm->ui->term_size);
