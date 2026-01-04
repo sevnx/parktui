@@ -18,13 +18,16 @@ typedef struct {
 
     Upgrade* upgrades;
     uint8_t total_upgrades;
+    
+    double* balance;
 } UpgradeMenuSelect;
 
 void upgrade_menu_select_init_data(UpgradeMenuSelect* upgrade_menu_select,
                                    uint8_t* selected_option,
                                    TermColor selected_color,
                                    Upgrade* upgrades,
-                                   uint8_t total_upgrades);
+                                   uint8_t total_upgrades,
+                                   double* balance);
 
 void upgrade_menu_select_init_windows(UpgradeMenuSelect* upgrade_menu_select,
                                       Arena* arena,

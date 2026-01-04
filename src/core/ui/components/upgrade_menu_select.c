@@ -16,13 +16,14 @@
 #define UPGRADE_MENU_SELECT_OPTIONS_ROW 2
 #define UPGRADE_MENU_SELECT_INDICATOR_HEIGHT 3
 
-void upgrade_draw_card_content(ParkTuiWindow* win, Arena* frame, Upgrade* upgrade);
+void upgrade_draw_card_content(ParkTuiWindow* win, Arena* frame, Upgrade* upgrade, double balance);
 
 void upgrade_menu_select_init_data(UpgradeMenuSelect* upgrade_menu_select,
                                    uint8_t* selected_option,
                                    TermColor selected_color,
                                    Upgrade* upgrades,
-                                   uint8_t total_upgrades) {
+                                   uint8_t total_upgrades,
+                                   double* balance) {
     upgrade_menu_select->upgrades = upgrades;
     upgrade_menu_select->selected_color = selected_color;
     upgrade_menu_select->selected_option = selected_option;
@@ -31,6 +32,7 @@ void upgrade_menu_select_init_data(UpgradeMenuSelect* upgrade_menu_select,
     upgrade_menu_select->total_upgrades = total_upgrades;
     upgrade_menu_select->grid_index = 0;
     *upgrade_menu_select->selected_option = 0;
+    upgrade_menu_select->balance = balance;
 }
 
 void upgrade_menu_select_init_windows(UpgradeMenuSelect* menu,
@@ -138,7 +140,8 @@ void upgrade_menu_select_refresh(UpgradeMenuSelect* menu, Arena* frame) {
 
             window_draw_border(window, (BorderConfig){ .color = border_color });
             UNWRAP_RESULT(werase(window->content_win.win));
-            upgrade_draw_card_content(window, frame, &menu->upgrades[upgrade_index]);
+            upgrade_draw_card_content(
+              window, frame, &menu->upgrades[upgrade_index], *menu->balance);
         }
     }
 }
@@ -200,7 +203,7 @@ bool upgrade_menu_select_handle_input(UpgradeMenuSelect* menu, int ch) {
     return false;
 }
 
-void upgrade_draw_card_content(ParkTuiWindow* win, Arena* frame, Upgrade* upgrade) {
+void upgrade_draw_card_content(ParkTuiWindow* win, Arena* frame, Upgrade* upgrade, double balance) {
     werase(win->content_win.win);
 
     int content_height = win->content_win.size.height;
@@ -240,5 +243,12 @@ void upgrade_draw_card_content(ParkTuiWindow* win, Arena* frame, Upgrade* upgrad
               upgrade->current_level,
               upgrade->description->max_level);
     text_draw(frame, win, &desc_config, L"%ls", upgrade->description->description);
-    text_draw(frame, win, &price_config, L"%2$.2f$", upgrade->description->price);
+
+    if (balance < upgrade->description->price) {
+        UNWRAP_RESULT(wattron(win->content_win.win, COLOR_PAIR(TERM_COLOR_RED)));
+        text_draw(frame, win, &price_config, L"%2$.2f$", upgrade->description->price);
+        UNWRAP_RESULT(wattroff(win->content_win.win, COLOR_PAIR(TERM_COLOR_RED)));
+    } else {
+        text_draw(frame, win, &price_config, L"%2$.2f$", upgrade->description->price);
+    }
 }

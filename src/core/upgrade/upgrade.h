@@ -5,7 +5,7 @@
 #include <stdint.h>
 
 #define UPGRADE_MAX_TITLE_LENGTH 32
-#define UPGRADE_MAX_DESCRIPTION_LENGTH 64
+#define UPGRADE_MAX_DESCRIPTION_LENGTH 128
 
 typedef struct {
     wchar_t title[UPGRADE_MAX_TITLE_LENGTH];

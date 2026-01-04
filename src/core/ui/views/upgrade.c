@@ -2,6 +2,7 @@
 #include "core/fsm/fsm.h"
 #include "core/fsm/states.h"
 #include "lib/coords/position.h"
+#include "lib/error/unwrap.h"
 #include "lib/ui/layout_utils.h"
 #include "lib/ui/text.h"
 #include "lib/ui/window.h"
@@ -32,10 +33,11 @@ void upgrade_view_init_data(
     assert(balance != NULL);
 
     upgrade_menu_select_init_data(
-      &view->menu, &view->selected_upgrade, TERM_COLOR_MAGENTA, upgrades, upgrade_count);
+      &view->menu, &view->selected_upgrade, TERM_COLOR_MAGENTA, upgrades, upgrade_count, balance);
     view->fsm = fsm;
 
     view->balance = balance;
+    view->upgrades = upgrades;
 }
 
 void upgrade_view_init_windows(void* view_ptr, Arena* arena, Size size) {
@@ -104,7 +106,9 @@ void upgrade_view_draw(void* view_ptr, Arena* frame) {
                                            .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
                                            .absolute = { .x = 0, .y = 0 } };
 
+    UNWRAP_RESULT(werase(view->money.content_win.win));
     text_draw(frame, &view->money, &text_config, L"Balance : %.2f$", *view->balance);
+    UNWRAP_RESULT(wnoutrefresh(view->money.content_win.win));
 
     upgrade_menu_select_draw(&view->menu, frame);
 
@@ -149,6 +153,8 @@ void upgrade_view_handle_input(void* view_ptr, Action* action, bool* needs_redra
             session->session_state.modifiers.balance -= selected_upgrade->description->price;
             session_state_apply_modifiers(&session->session_state,
                                           &selected_upgrade->description->modifiers);
+            selected_upgrade->current_level++;
+            action->tag = ACTION_RELOAD_CURRENT;
             break;
         default:
             if (upgrade_menu_select_handle_input(&view->menu, ch)) {
