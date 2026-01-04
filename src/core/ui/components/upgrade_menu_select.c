@@ -222,8 +222,9 @@ void upgrade_draw_card_content(ParkTuiWindow* win, Arena* frame, Upgrade* upgrad
 
     const uint16_t DESC_START_Y = (uint16_t)(TITLE_SEPARATOR_Y + 1 + DESC_VERTICAL_PADDING);
     TextConfig desc_config = { .vertical_alignment = TEXT_VERTICAL_ABSOLUTE,
-                               .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
-                               .absolute = { .x = 0, .y = DESC_START_Y } };
+                               .horizontal_alignment = TEXT_HORIZONTAL_ABSOLUTE,
+                               .absolute = { .x = 1, .y = DESC_START_Y },
+                               .wrap = true };
 
     const uint16_t PRICE_Y = (uint16_t)(content_height - 1);
     TextConfig price_config = { .vertical_alignment = TEXT_VERTICAL_ABSOLUTE,
