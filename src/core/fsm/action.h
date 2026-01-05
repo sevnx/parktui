@@ -2,6 +2,7 @@
 
 #include "core/event/event.h"
 #include "core/fsm/states.h"
+#include "core/upgrade/upgrade.h"
 
 typedef enum {
     ACTION_NOOP,
@@ -11,6 +12,8 @@ typedef enum {
     ACTION_TRANSITION_TO,
     /* Trigger an event */
     ACTION_TRIGGER_EVENT,
+    /* Purchase an upgrade */
+    ACTION_UPGRADE_PURCHASED,
     /* Handle a resize event */
     ACTION_HANDLE_RESIZE,
     /* Reload the current view */
@@ -20,10 +23,14 @@ typedef enum {
 typedef union {
     struct {
         StateKind state;
+        StateEnterPayload payload;
     } transition_to;
     struct {
         Event* event;
     } trigger_event;
+    struct {
+        Upgrade* upgrade;
+    } upgrade_purchased;
     struct {
         char unused;
     } quit;

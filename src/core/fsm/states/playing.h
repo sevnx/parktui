@@ -4,7 +4,7 @@
 #include "core/fsm/fsm.h"
 #include <stdbool.h>
 
-void fsm_state_playing_on_enter(FSM* fsm);
+void fsm_state_playing_on_enter(FSM* fsm, StateEnterPayload* payload);
 
 void fsm_state_playing_on_exit(FSM* fsm);
 

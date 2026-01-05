@@ -9,4 +9,5 @@ typedef enum {
     SCREEN_PAUSE,
     SCREEN_DIALOG,
     SCREEN_GAME_OVER,
+    SCREEN_UPGRADE,
 } ViewKind;

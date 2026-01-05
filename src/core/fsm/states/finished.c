@@ -5,7 +5,8 @@
 #include "lib/error/exit.h"
 #include <stdlib.h>
 
-void fsm_state_finished_on_enter(FSM* fsm) {
+void fsm_state_finished_on_enter(FSM* fsm, StateEnterPayload* payload) {
+    (void)payload;
     if (fsm->current_session == NULL) {
         EXIT_WITH_MESSAGE("Current session is NULL");
     }
@@ -39,4 +40,5 @@ void fsm_state_finished_on_input(FSM* fsm, Action* action, int ch) {
 
     action->tag = ACTION_TRANSITION_TO;
     action->data.transition_to.state = STATE_CONFIGURING;
+    action->data.transition_to.payload.configuring.unused = 0;
 }

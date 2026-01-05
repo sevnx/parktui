@@ -2,6 +2,7 @@
 #include "core/config/session_config.h"
 #include "core/event/list.h"
 #include "core/game/vehicle/manager.h"
+#include "core/upgrade/list.h"
 #include <assert.h>
 #include <stdlib.h>
 
@@ -19,6 +20,7 @@ void session_init(Session* session, Arena* arena, SessionConfig session_config) 
                        CONDITIONAL_EVENT_COUNT);
     vehicle_manager_init(&session->vehicle_manager, arena, &session->session_state);
     vehicle_manager_load_models(&session->vehicle_manager);
+    upgrade_manager_init(&session->upgrade_manager, arena, UPGRADES, UPGRADE_COUNT);
     session->arena = arena;
 }
 

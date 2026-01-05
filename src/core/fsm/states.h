@@ -1,5 +1,47 @@
 #pragma once
 
+/** Overlay discriminator for STATE_PAUSE */
+#include "core/fsm/dialog.h"
+
+typedef enum {
+    OVERLAY_PAUSE,
+    OVERLAY_UPGRADE,
+    OVERLAY_DIALOG,
+} OverlayKind;
+
+typedef union {
+    struct {
+        char unused;
+    } pause;
+    struct {
+        char unused;
+    } upgrade;
+    struct {
+        DialogContext dialog;
+    } dialog;
+} OverlayData;
+
+typedef struct {
+    OverlayKind kind;
+    OverlayData data;
+} PausePayload;
+
+/** Main transition payload - uses existing StateKind as discriminator */
+typedef union {
+    struct {
+        char unused;
+    } configuring;
+    struct {
+        char unused;
+    } playing;
+    struct {
+        PausePayload pause;
+    } paused;
+    struct {
+        char unused;
+    } finished;
+} StateEnterPayload;
+
 typedef enum {
     STATE_NONE = -1,
     STATE_CONFIGURING = 0,

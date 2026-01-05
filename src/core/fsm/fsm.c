@@ -5,6 +5,7 @@
 #include "core/fsm/states/finished.h"
 #include "core/fsm/states/paused.h"
 #include "core/fsm/states/playing.h"
+#include "core/map/list.h"
 #include "lib/collection/dynamic_array.h"
 #include "lib/ncurses/ncurses_portable.h"
 #include "lib/time/constants.h"
@@ -58,8 +59,8 @@ void fsm_init(FSM* fsm,
     fsm->game_config = game_config;
     DYNAMIC_ARRAY_INIT(fsm->maps);
     map_list_load(&fsm->maps, game_config.map_directory, fsm->arenas->game);
-    dialog_init_empty(&fsm->dialog_context);
-    fsm_transition_to(fsm, initial_state);
+    StateEnterPayload initial_payload = { .configuring = { .unused = 0 } };
+    fsm_transition_to(fsm, initial_state, &initial_payload);
 }
 
 void fsm_infinite_loop(FSM* fsm) {
@@ -113,15 +114,34 @@ void fsm_execute_action(FSM* fsm, Action* action) {
             fsm->status = FSM_LOOP_QUIT;
             break;
         case ACTION_TRANSITION_TO:
-            fsm_transition_to(fsm, action->data.transition_to.state);
+            fsm_transition_to(
+              fsm, action->data.transition_to.state, &action->data.transition_to.payload);
             break;
         case ACTION_HANDLE_RESIZE:
             ui_handle_resize(fsm->ui);
             ui_draw(fsm->ui);
             break;
-        case ACTION_TRIGGER_EVENT:
-            event_to_dialog_context(action->data.trigger_event.event, &fsm->dialog_context);
-            fsm_transition_to(fsm, STATE_PAUSE);
+        case ACTION_TRIGGER_EVENT: {
+            StateEnterPayload payload = { .paused = { .pause.kind = OVERLAY_DIALOG,
+                                                      .pause.data.dialog = { .dialog = { 0 } } } };
+            event_to_dialog_context(action->data.trigger_event.event,
+                                    &payload.paused.pause.data.dialog.dialog);
+            fsm_transition_to(fsm, STATE_PAUSE, &payload);
+            break;
+        }
+        case ACTION_UPGRADE_PURCHASED:
+            Upgrade* upgrade = action->data.upgrade_purchased.upgrade;
+            Session* session = fsm->current_session;
+            if (session->session_state.modifiers.balance < upgrade->current_price) {
+                break;
+            }
+            if (upgrade->current_level >= upgrade->description->max_level) {
+                break;
+            }
+            session->session_state.modifiers.balance -= upgrade->current_price;
+            session_state_apply_modifiers(&session->session_state,
+                                          &upgrade->description->modifiers);
+            upgrade_buy_level(upgrade);
             break;
         case ACTION_RELOAD_CURRENT:
             ui_draw(fsm->ui);
@@ -129,7 +149,7 @@ void fsm_execute_action(FSM* fsm, Action* action) {
     }
 }
 
-void fsm_transition_to(FSM* fsm, StateKind next_state) {
+void fsm_transition_to(FSM* fsm, StateKind next_state, StateEnterPayload* payload) {
     assert(fsm != NULL);
     assert(next_state != fsm->current_state);
 
@@ -139,7 +159,7 @@ void fsm_transition_to(FSM* fsm, StateKind next_state) {
         fsm->states[fsm->current_state].on_exit(fsm);
     }
     fsm->current_state = next_state;
-    fsm->states[fsm->current_state].on_enter(fsm);
+    fsm->states[fsm->current_state].on_enter(fsm, payload);
     arena_clear(fsm->arenas->fsm_state);
 
     // We need to handle this to ensure that terminal has correct size otherwise we show the error

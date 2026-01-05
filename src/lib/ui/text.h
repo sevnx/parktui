@@ -1,6 +1,7 @@
 #pragma once
 
 #include "window.h"
+#include <stdbool.h>
 
 typedef enum {
     TEXT_HORIZONTAL_LEFT,
@@ -20,6 +21,7 @@ typedef struct {
     TextHorizontalAlignment horizontal_alignment;
     TextVerticalAlignment vertical_alignment;
     Position absolute;
+    bool wrap;
 } TextConfig;
 
 void text_draw(

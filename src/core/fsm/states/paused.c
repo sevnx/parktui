@@ -4,34 +4,54 @@
 #include "core/ui/ui_handler.h"
 #include "core/ui/views/dialog.h"
 #include "core/ui/views/pause.h"
+#include "core/ui/views/upgrade.h"
 #include "lib/error/exit.h"
 #include <stdlib.h>
 
-void fsm_state_paused_on_enter(FSM* fsm) {
-    DialogContext* dialog_context = &fsm->dialog_context;
-
-    if (dialog_context->kind != DIALOG_KIND_EMPTY) {
-        DialogView* dialog_view = arena_alloc(fsm->arenas->ui, sizeof(DialogView));
-        if (dialog_view == NULL) {
-            EXIT_WITH_MESSAGE("Failed to allocate dialog view");
+void fsm_state_paused_on_enter(FSM* fsm, StateEnterPayload* payload) {
+    switch (payload->paused.pause.kind) {
+        case OVERLAY_PAUSE: {
+            PauseView* pause_view = arena_alloc(fsm->arenas->ui, sizeof(PauseView));
+            if (pause_view == NULL) {
+                EXIT_WITH_MESSAGE("Failed to allocate pause view");
+            }
+            pause_view_init_data(pause_view);
+            ui_push_overlay(fsm->ui, pause_view, SCREEN_PAUSE, fsm->ui->term_size);
+            break;
         }
-        dialog_view_init_data(
-          dialog_view, fsm, &fsm->current_session->session_state, dialog_context);
-        ui_push_overlay(fsm->ui, dialog_view, SCREEN_DIALOG, fsm->ui->term_size);
-        return;
-    } else {
-        PauseView* pause_view = arena_alloc(fsm->arenas->ui, sizeof(PauseView));
-        if (pause_view == NULL) {
-            EXIT_WITH_MESSAGE("Failed to allocate pause view");
+        case OVERLAY_UPGRADE: {
+            UpgradeView* upgrade_view = arena_alloc(fsm->arenas->ui, sizeof(UpgradeView));
+            if (upgrade_view == NULL) {
+                EXIT_WITH_MESSAGE("Failed to allocate upgrade view");
+            }
+            upgrade_view_init_data(upgrade_view,
+                                   &fsm->current_session->upgrade_manager.upgrades[0],
+                                   fsm->current_session->upgrade_manager.upgrade_count,
+                                   &fsm->current_session->session_state.modifiers.balance);
+            ui_push_overlay(fsm->ui, upgrade_view, SCREEN_UPGRADE, fsm->ui->term_size);
+            break;
         }
-        pause_view_init_data(pause_view);
-        ui_push_overlay(fsm->ui, pause_view, SCREEN_PAUSE, fsm->ui->term_size);
+        case OVERLAY_DIALOG: {
+            DialogView* dialog_view = arena_alloc(fsm->arenas->ui, sizeof(DialogView));
+            if (dialog_view == NULL) {
+                EXIT_WITH_MESSAGE("Failed to allocate dialog view");
+            }
+            DialogContext* dialog_context =
+              arena_alloc(fsm->arenas->fsm_state, sizeof(DialogContext));
+            if (dialog_context == NULL) {
+                EXIT_WITH_MESSAGE("Failed to allocate dialog context");
+            }
+            *dialog_context = payload->paused.pause.data.dialog.dialog;
+            dialog_view_init_data(
+              dialog_view, fsm, &fsm->current_session->session_state, dialog_context);
+            ui_push_overlay(fsm->ui, dialog_view, SCREEN_DIALOG, fsm->ui->term_size);
+            break;
+        }
     }
 }
 
 void fsm_state_paused_on_exit(FSM* fsm) {
     ui_pop_overlay(fsm->ui);
-    dialog_init_empty(&fsm->dialog_context);
 }
 
 void fsm_state_paused_on_frame(FSM* fsm, Action* action) {
