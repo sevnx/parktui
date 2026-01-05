@@ -48,4 +48,4 @@ UpgradeDescription UPGRADES[] = {
       .modifiers = { .attractiveness = 0.1 } }
 };
 
-const size_t UPGRADE_COUNT = sizeof(UPGRADES) / sizeof(UpgradeDescription);
+const uint8_t UPGRADE_COUNT = sizeof(UPGRADES) / sizeof(UpgradeDescription);

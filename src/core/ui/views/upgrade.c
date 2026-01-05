@@ -7,7 +7,6 @@
 #include "lib/ui/text.h"
 #include "lib/ui/window.h"
 #include <assert.h>
-#include <ncursesw/ncurses.h>
 #include <string.h>
 
 static const wchar_t* UPGRADE_TITLE[] = {
@@ -21,7 +20,7 @@ static const wchar_t* UPGRADE_TITLE[] = {
     L" \\______/ |__/       \\______/ |__/  |__/|__/  |__/|_______/ |________/",
 };
 
-static const unsigned int UPGRADE_TITLE_LINES = sizeof(UPGRADE_TITLE) / sizeof(UPGRADE_TITLE[0]);
+static const uint8_t UPGRADE_TITLE_LINES = sizeof(UPGRADE_TITLE) / sizeof(UPGRADE_TITLE[0]);
 
 static const wchar_t* UPGRADE_INSTRUCTIONS =
   L"Move with arrows | press ENTER to buy | press ESC to return to the game";
@@ -56,7 +55,7 @@ void upgrade_view_init_windows(void* view_ptr, Arena* arena, Size size) {
                 L"",
                 0,
                 false);
-    current_y += UPGRADE_TITLE_LINES + 2;
+    current_y += (uint16_t)(UPGRADE_TITLE_LINES + 2);
 
     const uint16_t MONEY_BOTTOM_PADDING = 2;
     window_init(&view->money,
@@ -66,12 +65,12 @@ void upgrade_view_init_windows(void* view_ptr, Arena* arena, Size size) {
                 L"",
                 0,
                 false);
-    current_y += view->money.content_win.size.height + MONEY_BOTTOM_PADDING;
+    current_y += (uint16_t)(view->money.content_win.size.height + MONEY_BOTTOM_PADDING);
 
     window_init(&view->instructions,
                 arena,
                 (Size){ .width = SCREEN_SIZE.width, .height = 1 },
-                (Position){ .x = position.x, .y = position.y + SCREEN_SIZE.height - 1 },
+                (Position){ .x = position.x, .y = (uint16_t)(position.y + SCREEN_SIZE.height - 1) },
                 L"",
                 0,
                 false);
@@ -79,7 +78,7 @@ void upgrade_view_init_windows(void* view_ptr, Arena* arena, Size size) {
     const uint16_t INSTRUCTIONS_TOP_PADDING = 2;
 
     uint16_t available_height =
-      view->instructions.outer_win.position.y - current_y - INSTRUCTIONS_TOP_PADDING;
+      (uint16_t)(view->instructions.outer_win.position.y - current_y - INSTRUCTIONS_TOP_PADDING);
 
     upgrade_menu_select_init_windows(
       &view->menu,

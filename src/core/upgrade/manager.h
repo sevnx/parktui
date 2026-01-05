@@ -12,5 +12,3 @@ void upgrade_manager_init(UpgradeManager* manager,
                           Arena* arena,
                           UpgradeDescription* upgrades,
                           uint8_t upgrade_count);
-
-// void upgrade_manager_buy(UpgradeManager* manager);

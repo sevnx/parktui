@@ -39,23 +39,23 @@ void upgrade_menu_select_init_windows(UpgradeMenuSelect* menu,
                                       Arena* arena,
                                       Size size,
                                       Position position) {
-    const uint16_t indicator_height = UPGRADE_MENU_SELECT_INDICATOR_HEIGHT;
-
     window_init(&menu->indicator_top,
                 arena,
-                (Size){ .width = size.width, .height = indicator_height },
+                (Size){ .width = size.width, .height = UPGRADE_MENU_SELECT_INDICATOR_HEIGHT },
                 position,
                 L"",
                 0,
                 true);
 
-    const uint16_t grid_height = size.height - (2 * indicator_height);
-    const Position grid_position = { .x = position.x, .y = position.y + indicator_height };
+    const uint16_t grid_height = size.height - (2 * UPGRADE_MENU_SELECT_INDICATOR_HEIGHT);
+    const Position grid_position = { .x = position.x,
+                                     .y = position.y + UPGRADE_MENU_SELECT_INDICATOR_HEIGHT };
 
     const uint16_t options_spacing =
       UPGRADE_MENU_SELECT_OPTIONS_HORIZONTAL_SPACING * (UPGRADE_MENU_SELECT_OPTIONS_COLUMN - 1);
-    const uint16_t card_width = (size.width - options_spacing) / UPGRADE_MENU_SELECT_OPTIONS_COLUMN;
-    const uint16_t card_height = grid_height / UPGRADE_MENU_SELECT_OPTIONS_ROW;
+    const uint16_t card_width =
+      (uint16_t)((size.width - options_spacing) / UPGRADE_MENU_SELECT_OPTIONS_COLUMN);
+    const uint16_t card_height = (uint16_t)(grid_height / UPGRADE_MENU_SELECT_OPTIONS_ROW);
 
     window_init(&menu->window,
                 arena,
@@ -67,13 +67,14 @@ void upgrade_menu_select_init_windows(UpgradeMenuSelect* menu,
 
     for (uint8_t row = 0; row < UPGRADE_MENU_SELECT_OPTIONS_ROW; row++) {
         for (uint8_t col = 0; col < UPGRADE_MENU_SELECT_OPTIONS_COLUMN; col++) {
-            uint8_t option_index = row * UPGRADE_MENU_SELECT_OPTIONS_COLUMN + col;
+            uint8_t option_index = (uint8_t)(row * UPGRADE_MENU_SELECT_OPTIONS_COLUMN + col);
             if (option_index >= menu->max_options) {
                 break;
             }
 
-            uint16_t x_pos = col * (card_width + UPGRADE_MENU_SELECT_OPTIONS_HORIZONTAL_SPACING);
-            uint16_t y_pos = row * card_height;
+            uint16_t x_pos =
+              (uint16_t)(col * (card_width + UPGRADE_MENU_SELECT_OPTIONS_HORIZONTAL_SPACING));
+            uint16_t y_pos = (uint16_t)(row * card_height);
 
             Size option_size = (Size){ .width = card_width, .height = card_height };
 
@@ -89,8 +90,8 @@ void upgrade_menu_select_init_windows(UpgradeMenuSelect* menu,
 
     window_init(&menu->indicator_bottom,
                 arena,
-                (Size){ .width = size.width, .height = indicator_height },
-                (Position){ .x = position.x, .y = grid_position.y + grid_height - 1 },
+                (Size){ .width = size.width, .height = UPGRADE_MENU_SELECT_INDICATOR_HEIGHT },
+                (Position){ .x = position.x, .y = (uint16_t)(grid_position.y + grid_height - 1) },
                 L"",
                 0,
                 true);
@@ -103,7 +104,7 @@ void upgrade_menu_select_draw(UpgradeMenuSelect* menu, Arena* frame) {
 
 void upgrade_menu_select_refresh(UpgradeMenuSelect* menu, Arena* frame) {
     uint8_t start_row =
-      (*menu->selected_option - menu->grid_index) / UPGRADE_MENU_SELECT_OPTIONS_COLUMN;
+      (uint8_t)((*menu->selected_option - menu->grid_index) / UPGRADE_MENU_SELECT_OPTIONS_COLUMN);
 
     werase(menu->indicator_top.outer_win.win);
     if (start_row > 0) {
@@ -181,7 +182,7 @@ bool upgrade_menu_select_handle_input(UpgradeMenuSelect* menu, int ch) {
             break;
         case KEY_DOWN:
         case 'j':
-            if (current + UPGRADE_MENU_SELECT_OPTIONS_COLUMN < total) {
+            if ((uint8_t)(current + UPGRADE_MENU_SELECT_OPTIONS_COLUMN) < total) {
                 target = current + UPGRADE_MENU_SELECT_OPTIONS_COLUMN;
                 target_grid += UPGRADE_MENU_SELECT_OPTIONS_COLUMN;
             }
