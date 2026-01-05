@@ -563,6 +563,7 @@ static VehicleStateKind vehicle_manager_tick_vehicle_check_transition(VehicleMan
                     vehicle->state.kind = VEHICLE_STATE_EXITING;
                     vehicle->state.data.exiting.exit = in_exit;
                     vehicle->state.data.exiting.exit->slot.occupied_by = vehicle->id;
+                    vehicle->state.data.exiting.is_in_front_of_barrier = false;
                 }
             }
 
@@ -585,6 +586,7 @@ static VehicleStateKind vehicle_manager_tick_vehicle_check_transition(VehicleMan
                 vehicle->state.kind = VEHICLE_STATE_EXITING;
                 vehicle->state.data.exiting.exit = in_exit;
                 vehicle->state.data.exiting.exit->slot.occupied_by = vehicle->id;
+                vehicle->state.data.exiting.is_in_front_of_barrier = false;
                 dirty_tracker_mark_entry_exit_slot(&parking->dirty_tracker,
                                                    vehicle->state.data.exiting.exit);
             }
