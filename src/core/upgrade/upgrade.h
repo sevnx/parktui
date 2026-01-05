@@ -18,6 +18,9 @@ typedef struct {
 typedef struct {
     UpgradeDescription* description;
     uint8_t current_level;
+    double current_price;
 } Upgrade;
 
 void upgrade_init(Upgrade* upgrade, UpgradeDescription* description);
+
+void upgrade_buy_level(Upgrade* upgrade);

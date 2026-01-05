@@ -129,6 +129,20 @@ void fsm_execute_action(FSM* fsm, Action* action) {
             fsm_transition_to(fsm, STATE_PAUSE, &payload);
             break;
         }
+        case ACTION_UPGRADE_PURCHASED:
+            Upgrade* upgrade = action->data.upgrade_purchased.upgrade;
+            Session* session = fsm->current_session;
+            if (session->session_state.modifiers.balance < upgrade->current_price) {
+                break;
+            }
+            if (upgrade->current_level >= upgrade->description->max_level) {
+                break;
+            }
+            session->session_state.modifiers.balance -= upgrade->current_price;
+            session_state_apply_modifiers(&session->session_state,
+                                          &upgrade->description->modifiers);
+            upgrade_buy_level(upgrade);
+            break;
         case ACTION_RELOAD_CURRENT:
             ui_draw(fsm->ui);
             break;

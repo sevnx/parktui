@@ -110,7 +110,7 @@ void session_view_init_windows(void* view_ptr, Arena* arena, Size size) {
       arena,
       (Size){ .width = SCREEN_SIZE.width, .height = STATUS_BAR_HEIGHT },
       (Position){ .x = position.x, .y = (uint16_t)(position.y + TOP_BAR_HEIGHT + middle_height) },
-      L"STATUS",
+      L"",
       0,
       true);
 }
@@ -388,7 +388,7 @@ void game_view_refresh_status_bar(Arena* frame, const SessionView* view) {
                   L"'s' - TOGGLE MANUAL (ON) | 'c' - SPAWN VEHICLE");
     }
 #else
-    text_draw(frame, &view->status_bar, &text_config, L"ESC - PAUSE MENU");
+    text_draw(frame, &view->status_bar, &text_config, L"ESC - PAUSE | 'e' - UPGRADES");
 #endif
 }
 

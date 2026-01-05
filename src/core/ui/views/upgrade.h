@@ -1,13 +1,11 @@
 #pragma once
 
 #include "core/fsm/action.h"
-#include "core/fsm/fsm.h"
 #include "core/ui/components/upgrade_menu_select.h"
 #include "core/upgrade/upgrade.h"
 #include "lib/ui/window.h"
 
 typedef struct {
-    FSM* fsm;
     ParkTuiWindow title;
     ParkTuiWindow money;
     ParkTuiWindow instructions;
@@ -19,8 +17,10 @@ typedef struct {
 
 #define NB_UPGRADE_SHOWN 6
 
-void upgrade_view_init_data(
-  UpgradeView* view, FSM* fsm, Upgrade* upgrades, uint8_t upgrade_count, double* balance);
+void upgrade_view_init_data(UpgradeView* view,
+                            Upgrade* upgrades,
+                            uint8_t upgrade_count,
+                            double* balance);
 
 void upgrade_view_init_windows(void* view_ptr, Arena* arena, Size size);
 

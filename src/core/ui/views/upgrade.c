@@ -1,6 +1,6 @@
 #include "upgrade.h"
-#include "core/fsm/fsm.h"
 #include "core/fsm/states.h"
+#include "core/ui/view.h"
 #include "lib/coords/position.h"
 #include "lib/error/unwrap.h"
 #include "lib/ui/layout_utils.h"
@@ -25,15 +25,16 @@ static const uint8_t UPGRADE_TITLE_LINES = sizeof(UPGRADE_TITLE) / sizeof(UPGRAD
 static const wchar_t* UPGRADE_INSTRUCTIONS =
   L"Move with arrows | press ENTER to buy | press ESC to return to the game";
 
-void upgrade_view_init_data(
-  UpgradeView* view, FSM* fsm, Upgrade* upgrades, uint8_t upgrade_count, double* balance) {
+void upgrade_view_init_data(UpgradeView* view,
+                            Upgrade* upgrades,
+                            uint8_t upgrade_count,
+                            double* balance) {
     assert(view != NULL);
     assert(upgrades != NULL);
     assert(balance != NULL);
 
     upgrade_menu_select_init_data(
       &view->menu, &view->selected_upgrade, TERM_COLOR_MAGENTA, upgrades, upgrade_count, balance);
-    view->fsm = fsm;
 
     view->balance = balance;
     view->upgrades = upgrades;
@@ -101,16 +102,11 @@ void upgrade_view_draw(void* view_ptr, Arena* frame) {
         text_draw(frame, &view->title, &title_text_config, L"%ls", UPGRADE_TITLE[i]);
     }
 
+    upgrade_menu_select_draw(&view->menu, frame);
+
     TextConfig text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_ABSOLUTE,
                                            .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
                                            .absolute = { .x = 0, .y = 0 } };
-
-    UNWRAP_RESULT(werase(view->money.content_win.win));
-    text_draw(frame, &view->money, &text_config, L"Balance : %.2f$", *view->balance);
-    UNWRAP_RESULT(wnoutrefresh(view->money.content_win.win));
-
-    upgrade_menu_select_draw(&view->menu, frame);
-
     text_draw(frame, &view->instructions, &text_config, L"%ls", UPGRADE_INSTRUCTIONS);
 }
 
@@ -119,6 +115,15 @@ void upgrade_view_refresh(void* view_ptr, Arena* frame) {
     assert(frame != NULL);
 
     UpgradeView* view = (UpgradeView*)view_ptr;
+
+    TextConfig text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_ABSOLUTE,
+                                           .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
+                                           .absolute = { .x = 0, .y = 0 } };
+
+    UNWRAP_RESULT(werase(view->money.content_win.win));
+    text_draw(frame, &view->money, &text_config, L"Balance : %.2f$", *view->balance);
+    UNWRAP_RESULT(wnoutrefresh(view->money.content_win.win));
+
     upgrade_menu_select_refresh(&view->menu, frame);
 }
 
@@ -142,20 +147,9 @@ void upgrade_view_handle_input(void* view_ptr, Action* action, bool* needs_redra
             action->data.transition_to.payload.playing.unused = 0;
             break;
         case '\n':
-            FSM* fsm = view->fsm;
-            Session* session = fsm->current_session;
-            Upgrade* selected_upgrade = &view->upgrades[view->selected_upgrade];
-            if (session->session_state.modifiers.balance < selected_upgrade->description->price) {
-                break;
-            }
-            if (selected_upgrade->current_level >= selected_upgrade->description->max_level) {
-                break;
-            }
-            session->session_state.modifiers.balance -= selected_upgrade->description->price;
-            session_state_apply_modifiers(&session->session_state,
-                                          &selected_upgrade->description->modifiers);
-            selected_upgrade->current_level++;
-            action->tag = ACTION_RELOAD_CURRENT;
+            action->tag = ACTION_UPGRADE_PURCHASED;
+            action->data.upgrade_purchased.upgrade = &view->upgrades[view->selected_upgrade];
+            *needs_redraw = true;
             break;
         default:
             if (upgrade_menu_select_handle_input(&view->menu, ch)) {
