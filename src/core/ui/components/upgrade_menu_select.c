@@ -4,12 +4,6 @@
 #include "lib/ui/text.h"
 #include "lib/ui/window.h"
 #include <stdint.h>
-#include <wchar.h>
-
-#define UPGRADE_TITLE_HEIGHT 1
-#define UPGRADE_SEPARATOR_HEIGHT 1
-#define UPGRADE_DESCRIPTION_HEIGHT 2
-#define UPGRADE_PRICE_HEIGHT 1
 
 #define UPGRADE_MENU_SELECT_OPTIONS_HORIZONTAL_SPACING 1
 #define UPGRADE_MENU_SELECT_OPTIONS_COLUMN 3
@@ -155,7 +149,7 @@ void upgrade_menu_select_cleanup(UpgradeMenuSelect* menu) {
 
 bool upgrade_menu_select_handle_input(UpgradeMenuSelect* menu, int ch) {
     uint8_t current = *menu->selected_option;
-    size_t total = menu->total_upgrades;
+    uint8_t total = menu->total_upgrades;
 
     int8_t target_grid = (int8_t)menu->grid_index;
     uint8_t target = current;
@@ -182,9 +176,15 @@ bool upgrade_menu_select_handle_input(UpgradeMenuSelect* menu, int ch) {
             break;
         case KEY_DOWN:
         case 'j':
-            if ((uint8_t)(current + UPGRADE_MENU_SELECT_OPTIONS_COLUMN) < total) {
-                target = current + UPGRADE_MENU_SELECT_OPTIONS_COLUMN;
+            uint8_t next = current + UPGRADE_MENU_SELECT_OPTIONS_COLUMN;
+            if (next < total) {
+                target = next;
                 target_grid += UPGRADE_MENU_SELECT_OPTIONS_COLUMN;
+            } else {
+                target = total - 1;
+                target_grid =
+                  (UPGRADE_MENU_SELECT_OPTIONS_ROW - 1) * UPGRADE_MENU_SELECT_OPTIONS_COLUMN +
+                  (target % UPGRADE_MENU_SELECT_OPTIONS_COLUMN);
             }
             break;
         default:
