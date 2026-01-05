@@ -45,11 +45,11 @@ MapLoadResult map_load(Map* map, const char* file_path, Arena* arena) {
     map->size.height = height;
 
     map->cells = arena_alloc(arena, height * sizeof(Cell*));
-    for (uint16_t x = 0; x < height; x++) {
-        map->cells[x] = arena_alloc(arena, width * sizeof(Cell));
+    for (uint16_t y = 0; y < height; y++) {
+        map->cells[y] = arena_alloc(arena, width * sizeof(Cell));
     }
 
-    uint16_t x = 0, y = 0;
+    uint16_t y = 0, x = 0;
 
     int character;
 
@@ -60,15 +60,15 @@ MapLoadResult map_load(Map* map, const char* file_path, Arena* arena) {
         ungetc(character, file); // Put back the first non-newline character
     }
 
-    while ((character = fgetc(file)) != EOF && x < height) {
+    while ((character = fgetc(file)) != EOF && y < height) {
 
         if (character == '\n') {
-            y = 0;
-            x++;
+            x = 0;
+            y++;
             continue;
         }
 
-        Cell* cell = &map->cells[x][y];
+        Cell* cell = &map->cells[y][x];
 
         switch (character) {
             case ' ':
@@ -146,19 +146,19 @@ MapLoadResult map_load(Map* map, const char* file_path, Arena* arena) {
                 break;
             }
         }
-        y++;
+        x++;
     }
     fclose(file);
     return MAP_LOAD_RESULT_SUCCESS;
 }
 
 void map_reset_occupancy(Map* map) {
-    for (uint16_t x = 0; x < map->size.height; x++) {
-        for (uint16_t y = 0; y < map->size.width; y++) {
+    for (uint16_t y = 0; y < map->size.height; y++) {
+        for (uint16_t x = 0; x < map->size.width; x++) {
             // This only affects roads as everything else is linked to the parking
-            if (map->cells[x][y].type == ROAD) {
-                if (map->cells[x][y].data.road.occupied_by != SLOT_UNOCCUPIED) {
-                    map->cells[x][y].data.road.occupied_by = SLOT_UNOCCUPIED;
+            if (map->cells[y][x].type == ROAD) {
+                if (map->cells[y][x].data.road.occupied_by != SLOT_UNOCCUPIED) {
+                    map->cells[y][x].data.road.occupied_by = SLOT_UNOCCUPIED;
                 }
             }
         }
@@ -166,7 +166,7 @@ void map_reset_occupancy(Map* map) {
 }
 
 bool map_is_position_valid(const Map* map, Position position) {
-    return position.y < map->size.width && position.x < map->size.height;
+    return position.x < map->size.width && position.y < map->size.height;
 }
 
 bool map_is_position_line_valid(const Map* map, PositionLine position_line) {
@@ -180,8 +180,8 @@ void map_collect_positions(
     assert(arena != NULL);
     assert(positions != NULL);
 
-    for (uint16_t x = min.x; x <= max.x; x++) {
-        for (uint16_t y = min.y; y <= max.y; y++) {
+    for (uint16_t y = min.y; y <= max.y; y++) {
+        for (uint16_t x = min.x; x <= max.x; x++) {
             Position position = (Position){ .x = x, .y = y };
             if (!map_is_position_valid(map, position)) {
                 EXIT_WITH_MESSAGE("MAP - COLLECT POSITIONS | INVALID POSITION (X %d, Y %d)", x, y);
@@ -197,9 +197,9 @@ void map_collect_cells(
     assert(arena != NULL);
     assert(cells != NULL);
 
-    for (uint16_t x = min.x; x <= max.x; x++) {
-        for (uint16_t y = min.y; y <= max.y; y++) {
-            Cell* cell = &map->cells[x][y];
+    for (uint16_t y = min.y; y <= max.y; y++) {
+        for (uint16_t x = min.x; x <= max.x; x++) {
+            Cell* cell = &map->cells[y][x];
             if (!map_is_position_valid(map, (Position){ .x = x, .y = y })) {
                 EXIT_WITH_MESSAGE("MAP - COLLECT CELLS | INVALID POSITION (X %d, Y %d)", x, y);
             }
@@ -221,13 +221,13 @@ void map_collect_cells_from_line(const Map* map,
     uint16_t min_y = MIN(line.start.y, line.end.y);
     uint16_t max_y = MAX(line.start.y, line.end.y);
 
-    for (uint16_t x = min_x; x <= max_x; x++) {
-        for (uint16_t y = min_y; y <= max_y; y++) {
+    for (uint16_t y = min_y; y <= max_y; y++) {
+        for (uint16_t x = min_x; x <= max_x; x++) {
             if (!map_is_position_valid(map, (Position){ .x = x, .y = y })) {
                 EXIT_WITH_MESSAGE(
                   "MAP - COLLECT CELLS FROM LINE | INVALID POSITION (X %d, Y %d)", x, y);
             }
-            Cell* cell = &map->cells[x][y];
+            Cell* cell = &map->cells[y][x];
             DYNAMIC_ARRAY_PUSH(arena, *cells, cell);
         }
     }
@@ -246,8 +246,8 @@ void map_collect_positions_from_line(const Map* map,
     uint16_t min_y = MIN(line.start.y, line.end.y);
     uint16_t max_y = MAX(line.start.y, line.end.y);
 
-    for (uint16_t x = min_x; x <= max_x; x++) {
-        for (uint16_t y = min_y; y <= max_y; y++) {
+    for (uint16_t y = min_y; y <= max_y; y++) {
+        for (uint16_t x = min_x; x <= max_x; x++) {
             Position position = (Position){ .x = x, .y = y };
             if (!map_is_position_valid(map, position)) {
                 EXIT_WITH_MESSAGE(
