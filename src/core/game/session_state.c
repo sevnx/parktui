@@ -104,7 +104,7 @@ void session_state_handle_tick(SessionState* session_state) {
     }
 
     const double ATTRACTIVENESS_MULTIPLIER = 1.5;
-    const double SATISFACTION_MULTIPLIER = 1.0;
+    const double SATISFACTION_MULTIPLIER = 1.2;
 
     double attractiveness_multiplier =
       apply_multiplier(session_state->modifiers.attractiveness, ATTRACTIVENESS_MULTIPLIER);
