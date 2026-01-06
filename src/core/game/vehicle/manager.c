@@ -331,8 +331,8 @@ static void vehicle_parking_spot_pathfinding(Vehicle* vehicle, Parking* parking,
         if (move.result.kind == VEHICLE_MOVEMENT_RESULT_SUCCESS) {
             if (move.result.data.success.new_front_cell_type == PARKING_SLOT) {
                 vehicle_move(vehicle, parking, move.move);
-                Cell* cell = &parking->map->cells[move.result.data.success.new_front.start.x]
-                                                 [move.result.data.success.new_front.start.y];
+                Cell* cell = &parking->map->cells[move.result.data.success.new_front.start.y]
+                                                 [move.result.data.success.new_front.start.x];
                 if (cell->type != PARKING_SLOT) {
                     EXIT_WITH_MESSAGE("VEHICLE - PATHFINDING | CELL IS NOT A PARKING SLOT");
                 }
@@ -722,13 +722,13 @@ static bool is_vehicle_out_of_entrance(Vehicle* vehicle, EntryExitSlot* entrance
     Position entrance_barrier = entrance->barrier_positions[0];
     switch (entrance->orientation) {
         case CARDINAL_DIRECTION_NORTH:
-            return rear.start.x < entrance_barrier.x;
-        case CARDINAL_DIRECTION_SOUTH:
-            return rear.start.x > entrance_barrier.x;
-        case CARDINAL_DIRECTION_EAST:
-            return rear.start.y > entrance_barrier.y;
-        case CARDINAL_DIRECTION_WEST:
             return rear.start.y < entrance_barrier.y;
+        case CARDINAL_DIRECTION_SOUTH:
+            return rear.start.y > entrance_barrier.y;
+        case CARDINAL_DIRECTION_EAST:
+            return rear.start.x > entrance_barrier.x;
+        case CARDINAL_DIRECTION_WEST:
+            return rear.start.x < entrance_barrier.x;
         default:
             EXIT_WITH_MESSAGE("VEHICLE - OUT OF ENTRANCE | INVALID ORIENTATION");
     }
@@ -957,10 +957,10 @@ static bool is_position_line_on_same_axis(PositionLine line1,
     switch (facing) {
         case CARDINAL_DIRECTION_NORTH:
         case CARDINAL_DIRECTION_SOUTH:
-            return line1.start.y == line2.start.y && line1.end.y == line2.end.y;
+            return line1.start.x == line2.start.x && line1.end.x == line2.end.x;
         case CARDINAL_DIRECTION_EAST:
         case CARDINAL_DIRECTION_WEST:
-            return line1.start.x == line2.start.x && line1.end.x == line2.end.x;
+            return line1.start.y == line2.start.y && line1.end.y == line2.end.y;
     }
 
     EXIT_WITH_MESSAGE("Invalid cardinal direction %d", facing);

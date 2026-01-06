@@ -198,7 +198,7 @@ void game_view_draw_hud_windows(const SessionView* view) {
 }
 
 static void draw_cell_at_position(const SessionView* view, Position pos) {
-    Cell* cell = &view->map->cells[pos.x][pos.y];
+    Cell* cell = &view->map->cells[pos.y][pos.x];
     wchar_t ch = L' ';
     TermColor color = TERM_COLOR_WHITE;
 
@@ -350,13 +350,13 @@ static void draw_cell_at_position(const SessionView* view, Position pos) {
     }
 
     UNWRAP_RESULT(wattron(view->middle.content_win.win, COLOR_PAIR(color)));
-    UNWRAP_RESULT(mvwaddnwstr(view->middle.content_win.win, pos.x, pos.y, &ch, 1));
+    UNWRAP_RESULT(mvwaddnwstr(view->middle.content_win.win, pos.y, pos.x, &ch, 1));
     UNWRAP_RESULT(wattroff(view->middle.content_win.win, COLOR_PAIR(color)));
 }
 
 void game_view_draw_map(const SessionView* view) {
-    for (uint16_t x = 0; x < view->map->size.height; x++) {
-        for (uint16_t y = 0; y < view->map->size.width; y++) {
+    for (uint16_t y = 0; y < view->map->size.height; y++) {
+        for (uint16_t x = 0; x < view->map->size.width; x++) {
             draw_cell_at_position(view, (Position){ .x = x, .y = y });
         }
     }
@@ -443,10 +443,10 @@ void game_view_draw_vehicle(ParkTuiInnerWindow* window, Vehicle* vehicle, TermCo
     }
 
     Size size = vehicle_get_size(vehicle->facing);
-    for (uint16_t x = 0; x < size.height; x++) {
-        for (uint16_t y = 0; y < size.width; y++) {
-            wchar_t ch = repr[x][y];
-            mvwaddnwstr(win, start_x + x, start_y + y, &ch, 1);
+    for (uint16_t row = 0; row < size.height; row++) {
+        for (uint16_t col = 0; col < size.width; col++) {
+            wchar_t ch = repr[row][col];
+            mvwaddnwstr(win, start_y + row, start_x + col, &ch, 1);
         }
     }
 
@@ -499,9 +499,9 @@ void game_view_refresh_occupancy(SessionView* view) {
     TermColor color = TERM_COLOR_RED;
 
     // Iterate through all map cells to find parking slots
-    for (uint16_t x = 0; x < view->map->size.height; x++) {
-        for (uint16_t y = 0; y < view->map->size.width; y++) {
-            Cell* cell = &view->map->cells[x][y];
+    for (uint16_t y = 0; y < view->map->size.height; y++) {
+        for (uint16_t x = 0; x < view->map->size.width; x++) {
+            Cell* cell = &view->map->cells[y][x];
 
             // Check if this is a parking slot cell
             if (cell->type == PARKING_SLOT) {
@@ -509,7 +509,7 @@ void game_view_refresh_occupancy(SessionView* view) {
                 if (slot != NULL && slot->slot.occupied_by != SLOT_UNOCCUPIED) {
                     // Draw red block on this occupied parking slot position
                     UNWRAP_RESULT(wattron(view->middle.content_win.win, COLOR_PAIR(color)));
-                    UNWRAP_RESULT(mvwaddnwstr(view->middle.content_win.win, x, y, &block, 1));
+                    UNWRAP_RESULT(mvwaddnwstr(view->middle.content_win.win, y, x, &block, 1));
                     UNWRAP_RESULT(wattroff(view->middle.content_win.win, COLOR_PAIR(color)));
                 }
             }

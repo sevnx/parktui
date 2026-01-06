@@ -184,28 +184,28 @@ PositionLine vehicle_get_rear_line(CardinalDirection facing, PositionLine front)
 
     switch (facing) {
         case CARDINAL_DIRECTION_NORTH:
-            rear.start = (Position){ .x = (uint16_t)(rear.start.x + vehicle_size.height - 1),
-                                     .y = rear.start.y };
+            rear.start = (Position){ .x = rear.start.x,
+                                     .y = (uint16_t)(rear.start.y + vehicle_size.height - 1) };
             rear.end =
-              (Position){ .x = (uint16_t)(rear.end.x + vehicle_size.height - 1), .y = rear.end.y };
+              (Position){ .x = rear.end.x, .y = (uint16_t)(rear.end.y + vehicle_size.height - 1) };
             break;
         case CARDINAL_DIRECTION_SOUTH:
-            rear.start = (Position){ .x = (uint16_t)(rear.start.x - vehicle_size.height + 1),
-                                     .y = rear.start.y };
+            rear.start = (Position){ .x = rear.start.x,
+                                     .y = (uint16_t)(rear.start.y - vehicle_size.height + 1) };
             rear.end =
-              (Position){ .x = (uint16_t)(rear.end.x - vehicle_size.height + 1), .y = rear.end.y };
+              (Position){ .x = rear.end.x, .y = (uint16_t)(rear.end.y - vehicle_size.height + 1) };
             break;
         case CARDINAL_DIRECTION_EAST:
-            rear.start = (Position){ .x = rear.start.x,
-                                     .y = (uint16_t)(rear.start.y - vehicle_size.width + 1) };
+            rear.start = (Position){ .x = (uint16_t)(rear.start.x - vehicle_size.width + 1),
+                                     .y = rear.start.y };
             rear.end =
-              (Position){ .x = rear.end.x, .y = (uint16_t)(rear.end.y - vehicle_size.width + 1) };
+              (Position){ .x = (uint16_t)(rear.end.x - vehicle_size.width + 1), .y = rear.end.y };
             break;
         case CARDINAL_DIRECTION_WEST:
-            rear.start = (Position){ .x = rear.start.x,
-                                     .y = (uint16_t)(rear.start.y + vehicle_size.width - 1) };
+            rear.start = (Position){ .x = (uint16_t)(rear.start.x + vehicle_size.width - 1),
+                                     .y = rear.start.y };
             rear.end =
-              (Position){ .x = rear.end.x, .y = (uint16_t)(rear.end.y + vehicle_size.width - 1) };
+              (Position){ .x = (uint16_t)(rear.end.x + vehicle_size.width - 1), .y = rear.end.y };
             break;
     }
     return rear;
@@ -267,8 +267,8 @@ static VehicleMovementResult check_move_internal(int16_t vehicle_id,
         return (VehicleMovementResult){ .kind = VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE };
     }
 
-    Cell* from_cell = &map->cells[old_front.start.x][old_front.start.y];
-    Cell* to_cell = &map->cells[new_front.start.x][new_front.start.y];
+    Cell* from_cell = &map->cells[old_front.start.y][old_front.start.x];
+    Cell* to_cell = &map->cells[new_front.start.y][new_front.start.x];
 
     if (!cell_type_can_move_from_to(from_cell->type, to_cell->type)) {
         return (VehicleMovementResult){ .kind = VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE };
@@ -288,8 +288,8 @@ static VehicleMovementResult check_move_internal(int16_t vehicle_id,
     }
 
     PositionLine old_rear = vehicle_get_rear_line(old_facing, old_front);
-    Cell* from_rear_cell = &map->cells[old_rear.start.x][old_rear.start.y];
-    Cell* to_rear_cell = &map->cells[new_rear.start.x][new_rear.start.y];
+    Cell* from_rear_cell = &map->cells[old_rear.start.y][old_rear.start.x];
+    Cell* to_rear_cell = &map->cells[new_rear.start.y][new_rear.start.x];
 
     if (!cell_type_can_move_from_to(from_rear_cell->type, to_rear_cell->type)) {
         return (VehicleMovementResult){ .kind = VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE };
@@ -413,17 +413,17 @@ void vehicle_turn_position(const PositionLine* vehicle_front,
             new_vehicle_size = VEHICLE_SIZE.horizontal_size;
             switch (direction) {
                 case STEER_RIGHT:
-                    new_front->end.y++;
-                    new_front->start.y = new_front->end.y;
-                    new_front->end.x = (uint16_t)(new_front->start.x + new_vehicle_size.height - 1);
-                    // Start x doesn't change
+                    new_front->end.x++;
+                    new_front->start.x = new_front->end.x;
+                    new_front->end.y = (uint16_t)(new_front->start.y + new_vehicle_size.height - 1);
+                    // Start y doesn't change
                     *new_facing = CARDINAL_DIRECTION_EAST;
                     break;
                 case STEER_LEFT:
-                    new_front->start.y--;
-                    new_front->end.y = new_front->start.y;
-                    new_front->start.x = (uint16_t)(new_front->end.x + new_vehicle_size.height - 1);
-                    // End y doesn't change
+                    new_front->start.x--;
+                    new_front->end.x = new_front->start.x;
+                    new_front->start.y = (uint16_t)(new_front->end.y + new_vehicle_size.height - 1);
+                    // End x doesn't change
                     *new_facing = CARDINAL_DIRECTION_WEST;
                     break;
                 case STEER_STRAIGHT:
@@ -434,18 +434,18 @@ void vehicle_turn_position(const PositionLine* vehicle_front,
             new_vehicle_size = VEHICLE_SIZE.horizontal_size;
             switch (direction) {
                 case STEER_RIGHT:
-                    new_front->end.y--;
-                    new_front->start.y = new_front->end.y;
-                    new_front->end.x = (uint16_t)(new_front->end.x - new_vehicle_size.height + 1);
-                    // Start x doesn't change
+                    new_front->end.x--;
+                    new_front->start.x = new_front->end.x;
+                    new_front->end.y = (uint16_t)(new_front->end.y - new_vehicle_size.height + 1);
+                    // Start y doesn't change
                     *new_facing = CARDINAL_DIRECTION_WEST;
                     break;
                 case STEER_LEFT:
-                    new_front->start.y++;
-                    new_front->end.y = new_front->start.y;
-                    new_front->start.x =
-                      (uint16_t)(new_front->start.x - new_vehicle_size.height + 1);
-                    // End x doesn't change
+                    new_front->start.x++;
+                    new_front->end.x = new_front->start.x;
+                    new_front->start.y =
+                      (uint16_t)(new_front->start.y - new_vehicle_size.height + 1);
+                    // End y doesn't change
                     *new_facing = CARDINAL_DIRECTION_EAST;
                     break;
                 case STEER_STRAIGHT:
@@ -456,17 +456,17 @@ void vehicle_turn_position(const PositionLine* vehicle_front,
             new_vehicle_size = VEHICLE_SIZE.vertical_size;
             switch (direction) {
                 case STEER_RIGHT:
-                    new_front->end.x++;
-                    new_front->start.x = new_front->end.x;
-                    new_front->end.y = (uint16_t)(new_front->start.y - new_vehicle_size.width + 1);
-                    // Start y doesn't change
+                    new_front->end.y++;
+                    new_front->start.y = new_front->end.y;
+                    new_front->end.x = (uint16_t)(new_front->start.x - new_vehicle_size.width + 1);
+                    // Start x doesn't change
                     *new_facing = CARDINAL_DIRECTION_SOUTH;
                     break;
                 case STEER_LEFT:
-                    new_front->start.x--;
-                    new_front->end.x = new_front->start.x;
-                    new_front->start.y = (uint16_t)(new_front->end.y - new_vehicle_size.width + 1);
-                    // End y doesn't change
+                    new_front->start.y--;
+                    new_front->end.y = new_front->start.y;
+                    new_front->start.x = (uint16_t)(new_front->end.x - new_vehicle_size.width + 1);
+                    // End x doesn't change
                     *new_facing = CARDINAL_DIRECTION_NORTH;
                     break;
                 case STEER_STRAIGHT:
@@ -477,17 +477,17 @@ void vehicle_turn_position(const PositionLine* vehicle_front,
             new_vehicle_size = VEHICLE_SIZE.vertical_size;
             switch (direction) {
                 case STEER_RIGHT:
-                    new_front->end.x--;
-                    new_front->start.x = new_front->end.x;
-                    new_front->end.y = (uint16_t)(new_front->start.y + new_vehicle_size.width - 1);
-                    // Start y doesn't change
+                    new_front->end.y--;
+                    new_front->start.y = new_front->end.y;
+                    new_front->end.x = (uint16_t)(new_front->start.x + new_vehicle_size.width - 1);
+                    // Start x doesn't change
                     *new_facing = CARDINAL_DIRECTION_NORTH;
                     break;
                 case STEER_LEFT:
-                    new_front->start.x++;
-                    new_front->end.x = new_front->start.x;
-                    new_front->start.y = (uint16_t)(new_front->end.y + new_vehicle_size.width - 1);
-                    // End y doesn't change
+                    new_front->start.y++;
+                    new_front->end.y = new_front->start.y;
+                    new_front->start.x = (uint16_t)(new_front->end.x + new_vehicle_size.width - 1);
+                    // End x doesn't change
                     *new_facing = CARDINAL_DIRECTION_SOUTH;
                     break;
                 case STEER_STRAIGHT:
@@ -620,20 +620,20 @@ static PositionLine move_line(PositionLine line, int16_t dx, int16_t dy) {
 static void dir_to_delta(CardinalDirection dir, int16_t* dx, int16_t* dy) {
     switch (dir) {
         case CARDINAL_DIRECTION_NORTH:
-            *dx = -1;
-            *dy = 0;
+            *dx = 0;
+            *dy = -1;
             break;
         case CARDINAL_DIRECTION_SOUTH:
-            *dx = 1;
-            *dy = 0;
-            break;
-        case CARDINAL_DIRECTION_EAST:
             *dx = 0;
             *dy = 1;
             break;
+        case CARDINAL_DIRECTION_EAST:
+            *dx = 1;
+            *dy = 0;
+            break;
         case CARDINAL_DIRECTION_WEST:
-            *dx = 0;
-            *dy = -1;
+            *dx = -1;
+            *dy = 0;
             break;
         default:
             EXIT_WITH_MESSAGE("VEHICLE - DIR TO DELTA | INVALID CARDINAL DIRECTION");
@@ -653,28 +653,28 @@ static void get_vehicle_bounds(const CardinalDirection facing,
 
     switch (facing) {
         case CARDINAL_DIRECTION_NORTH:
-            min->x = front->start.x;
-            max->x = rear->end.x;
-            min->y = front->start.y;
-            max->y = front->end.y;
-            break;
-        case CARDINAL_DIRECTION_SOUTH:
-            min->x = rear->end.x;
-            max->x = front->end.x;
-            min->y = rear->end.y;
-            max->y = rear->start.y;
-            break;
-        case CARDINAL_DIRECTION_EAST:
-            min->x = front->start.x;
-            max->x = front->end.x;
-            min->y = rear->end.y;
-            max->y = front->start.y;
-            break;
-        case CARDINAL_DIRECTION_WEST:
-            min->x = rear->end.x;
-            max->x = rear->start.x;
             min->y = front->start.y;
             max->y = rear->end.y;
+            min->x = front->start.x;
+            max->x = front->end.x;
+            break;
+        case CARDINAL_DIRECTION_SOUTH:
+            min->y = rear->end.y;
+            max->y = front->end.y;
+            min->x = rear->end.x;
+            max->x = rear->start.x;
+            break;
+        case CARDINAL_DIRECTION_EAST:
+            min->y = front->start.y;
+            max->y = front->end.y;
+            min->x = rear->end.x;
+            max->x = front->start.x;
+            break;
+        case CARDINAL_DIRECTION_WEST:
+            min->y = rear->end.y;
+            max->y = rear->start.y;
+            min->x = front->start.x;
+            max->x = rear->end.x;
             break;
         default:
             EXIT_WITH_MESSAGE("VEHICLE - GET VEHICLE BOUNDS | INVALID CARDINAL DIRECTION");
