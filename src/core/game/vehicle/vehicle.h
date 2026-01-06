@@ -155,11 +155,9 @@ typedef enum {
     VEHICLE_PROFILE_MEDIUM_STAY,
     // Longest stays
     VEHICLE_PROFILE_LONG_STAY,
-    // Abandons the car on the parking lot
-    VEHICLE_PROFILE_ABANDONED,
 } VehicleProfile;
 
-#define VEHICLE_PROFILE_COUNT 4
+#define VEHICLE_PROFILE_COUNT 3
 
 typedef struct Vehicle {
     SessionTime since_spawn;

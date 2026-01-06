@@ -773,39 +773,32 @@ static VehicleProfile roll_vehicle_profile(SessionState* state) {
         [VEHICLE_PROFILE_SHORT_STAY] = 0,
         [VEHICLE_PROFILE_MEDIUM_STAY] = 0,
         [VEHICLE_PROFILE_LONG_STAY] = 0,
-        [VEHICLE_PROFILE_ABANDONED] = 0,
     };
 
     if (state->modifiers.prestige >= 1.0) {
         profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0;
         profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.2;
-        profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0.799;
-        profile_weights[VEHICLE_PROFILE_ABANDONED] = 0.001;
+        profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0.8;
     } else if (state->modifiers.prestige >= 0.7) {
         profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0.05;
         profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.6;
-        profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0.354;
-        profile_weights[VEHICLE_PROFILE_ABANDONED] = 0.001;
+        profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0.35;
     } else if (state->modifiers.prestige >= 0.5) {
-        profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0.1;
+        profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0.15;
         profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.7;
-        profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0.199;
-        profile_weights[VEHICLE_PROFILE_ABANDONED] = 0.001;
+        profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0.15;
     } else if (state->modifiers.prestige >= 0.3) {
-        profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0.299;
+        profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0.3;
         profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.7;
         profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0;
-        profile_weights[VEHICLE_PROFILE_ABANDONED] = 0.001;
     } else if (state->modifiers.prestige >= 0.1) {
         profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0.7;
-        profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.299;
+        profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.3;
         profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0;
-        profile_weights[VEHICLE_PROFILE_ABANDONED] = 0.001;
     } else {
-        profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0.999;
+        profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 1;
         profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0;
         profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0;
-        profile_weights[VEHICLE_PROFILE_ABANDONED] = 0.001;
     }
 
     double random_value = random_0_to_1();
@@ -830,28 +823,31 @@ static bool vehicle_should_leave_parking_lot(Vehicle* vehicle) {
                    PARKING_LOT_CHECK_INTERVAL +
                  vehicle->since_spawn.minutes / PARKING_LOT_CHECK_INTERVAL);
 
+    const uint16_t total_hours_since_spawn =
+      vehicle->since_spawn.days * SESSION_TIME_HOURS_PER_DAY + vehicle->since_spawn.hours;
+
     double leave_rate;
     switch (vehicle->profile) {
-        // (0H - 8H)
+        // (2H - 12H)
         case VEHICLE_PROFILE_SHORT_STAY:
             const uint16_t SHORT_STAY_MIN_HOUR = 2;
             const uint16_t SHORT_STAY_MAX_HOURS = 12;
-            if (vehicle->since_spawn.hours <= SHORT_STAY_MIN_HOUR) {
+            if (total_hours_since_spawn <= SHORT_STAY_MIN_HOUR) {
                 return false;
-            } else if (vehicle->since_spawn.hours >= SHORT_STAY_MAX_HOURS) {
+            } else if (total_hours_since_spawn >= SHORT_STAY_MAX_HOURS) {
                 return true;
             } else {
                 const uint16_t FIFTEEN_MINUTES_RATE = 2;
                 leave_rate = FIFTEEN_MINUTES_RATE * fifteen_minutes_ticks / 100.0;
             }
             break;
-        // (8H - 16H)
+        // (12H - 24H)
         case VEHICLE_PROFILE_MEDIUM_STAY:
             const uint16_t MEDIUM_STAY_MIN_HOUR = 12;
             const uint16_t MEDIUM_STAY_MAX_HOURS = 24;
-            if (vehicle->since_spawn.hours <= MEDIUM_STAY_MIN_HOUR) {
+            if (total_hours_since_spawn <= MEDIUM_STAY_MIN_HOUR) {
                 return false;
-            } else if (vehicle->since_spawn.hours >= MEDIUM_STAY_MAX_HOURS) {
+            } else if (total_hours_since_spawn >= MEDIUM_STAY_MAX_HOURS) {
                 return true;
             } else {
                 const uint16_t FIFTEEN_MINUTES_RATE = 1;
@@ -861,13 +857,13 @@ static bool vehicle_should_leave_parking_lot(Vehicle* vehicle) {
                 leave_rate = FIFTEEN_MINUTES_RATE * ticks_since_min_stay / 100.0;
             }
             break;
-        // (20H - 40H)
+        // (24H - 48H)
         case VEHICLE_PROFILE_LONG_STAY:
             const uint16_t LONG_STAY_MIN_HOUR = 24;
             const uint16_t LONG_STAY_MAX_HOURS = 48;
-            if (vehicle->since_spawn.hours <= LONG_STAY_MIN_HOUR) {
+            if (total_hours_since_spawn <= LONG_STAY_MIN_HOUR) {
                 return false;
-            } else if (vehicle->since_spawn.hours >= LONG_STAY_MAX_HOURS) {
+            } else if (total_hours_since_spawn >= LONG_STAY_MAX_HOURS) {
                 return true;
             } else {
                 const uint16_t FIFTEEN_MINUTES_RATE = 1;
@@ -876,10 +872,6 @@ static bool vehicle_should_leave_parking_lot(Vehicle* vehicle) {
                   (uint16_t)(LONG_STAY_MIN_HOUR * PARKING_LOT_CHECKS_PER_HOUR);
                 leave_rate = FIFTEEN_MINUTES_RATE * ticks_since_min_stay / 100.0;
             }
-            break;
-        case VEHICLE_PROFILE_ABANDONED:
-            // Constant 0.1% chance that abandoned vehicle leaves
-            leave_rate = 0.001;
             break;
     }
     return random_0_to_1() <= leave_rate;
