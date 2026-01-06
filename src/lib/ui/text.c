@@ -63,6 +63,8 @@ void text_draw(
         wchar_t* text_ptr = formatted_text;
         wchar_t* word_start = text_ptr;
 
+        size_t word_size = 1;
+        wchar_t* word = arena_alloc(arena, sizeof(wchar_t) * word_size);
         while (*text_ptr != L'\0') {
             if (*text_ptr == L' ' || *(text_ptr + 1) == L'\0') {
                 size_t word_len;
@@ -78,10 +80,15 @@ void text_draw(
                     continue;
                 }
 
-                wchar_t* word = arena_alloc(arena, sizeof(wchar_t) * (word_len + 1));
-                if (word == NULL) {
-                    fprintf(stderr, "Failed to allocate word\n");
-                    exit(EXIT_FAILURE);
+                if (word_len + 1 > word_size) {
+                    // Realloc allows to resize in place, avoiding copying the whole word
+                    word = arena_realloc(
+                      arena, word, sizeof(wchar_t) * word_size, sizeof(wchar_t) * (word_len + 1));
+                    word_size = word_len + 1;
+                    if (word == NULL) {
+                        fprintf(stderr, "Failed to allocate word\n");
+                        exit(EXIT_FAILURE);
+                    }
                 }
                 wcsncpy(word, word_start, word_len);
                 word[word_len] = L'\0';
