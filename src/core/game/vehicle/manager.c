@@ -94,7 +94,7 @@ void vehicle_manager_init(VehicleManager* manager, Arena* arena, SessionState* s
 
 DYNAMIC_ARRAY_DEFINE(uint16_t);
 
-void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking) {
+bool vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking) {
     LOG_TRACE("VEHICLE - SPAWN");
 
     Arena* temp_arena = scratch_arena_get();
@@ -110,8 +110,7 @@ void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking) {
 
     size_t entry_count = DYNAMIC_ARRAY_COUNT(entries);
     if (entry_count == 0) {
-        LOG_WARN("VEHICLE - SPAWN | NO ENTRIES AVAILABLE");
-        return;
+        return false;
     }
 
     int16_t vehicle_id = manager->next_vehicle_id++;
@@ -171,6 +170,7 @@ void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking) {
     vehicle_set_road_occupancy(vehicle, temp_arena, parking->map, true);
 
     arena_clear(temp_arena);
+    return true;
 }
 
 void vehicle_manager_load_models(VehicleManager* manager) {
@@ -205,7 +205,6 @@ static void vehicle_determine_leaving_exit(Vehicle* vehicle, Parking* parking) {
 
 static bool vehicle_random_move(Vehicle* vehicle,
                                 Parking* parking,
-                                Arena* arena,
                                 MoveWithResult moves[STEER_DIRECTION_COUNT]) {
     MoveWithResult valid_moves[STEER_DIRECTION_COUNT];
     uint8_t valid_move_count = 0;
@@ -230,56 +229,9 @@ static bool vehicle_random_move(Vehicle* vehicle,
         return true;
     }
 
-    // Get the array to track already-tried moves (if applicable)
-    PositionLineArray* random_turned_lines = NULL;
-    switch (vehicle->state.kind) {
-        case VEHICLE_STATE_SEARCHING:
-            random_turned_lines = &vehicle->state.data.searching.random_turned_lines;
-            break;
-        case VEHICLE_STATE_LEAVING:
-            random_turned_lines = &vehicle->state.data.leaving.random_turned_lines;
-            break;
-        case VEHICLE_STATE_ENTERING:
-        case VEHICLE_STATE_PARKED:
-        case VEHICLE_STATE_EXITING:
-        case VEHICLE_STATE_EXITED:
-            random_turned_lines = NULL;
-            break;
-    }
-
-    // Filter out moves we've already tried (if tracking is enabled)
-    MoveWithResult non_tried_moves[STEER_DIRECTION_COUNT];
-    uint8_t non_tried_move_count = 0;
-
-    if (random_turned_lines != NULL) {
-        for (uint8_t i = 0; i < valid_move_count; i++) {
-            if (!DYNAMIC_ARRAY_CONTAINS(*random_turned_lines,
-                                        valid_moves[i].result.data.success.new_front,
-                                        is_position_line_equal)) {
-                non_tried_moves[non_tried_move_count++] = valid_moves[i];
-            }
-        }
-    }
-
-    // Choose from non-tried moves if available, otherwise from all valid moves
-    MoveWithResult* moves_to_choose_from;
-    uint8_t move_count;
-    if (non_tried_move_count > 0) {
-        moves_to_choose_from = non_tried_moves;
-        move_count = non_tried_move_count;
-    } else {
-        moves_to_choose_from = valid_moves;
-        move_count = valid_move_count;
-    }
-
-    uint16_t random_index = random_0_to_n(move_count - 1);
-    MoveWithResult chosen_move = moves_to_choose_from[random_index];
+    uint16_t random_index = random_0_to_n(valid_move_count - 1);
+    MoveWithResult chosen_move = valid_moves[random_index];
     vehicle_move(vehicle, parking, chosen_move.move);
-
-    // Track the chosen move if we're tracking and there are multiple valid moves
-    if (random_turned_lines != NULL && move_count > 1) {
-        DYNAMIC_ARRAY_PUSH(arena, *random_turned_lines, chosen_move.result.data.success.new_front);
-    }
 
     return true;
 }
@@ -312,7 +264,7 @@ static void vehicle_entering_decision_making(Vehicle* vehicle, Parking* parking)
     }
 }
 
-static void vehicle_parking_spot_pathfinding(Vehicle* vehicle, Parking* parking, Arena* arena) {
+static void vehicle_parking_spot_pathfinding(Vehicle* vehicle, Parking* parking) {
     MoveWithResult move_results[STEER_DIRECTION_COUNT];
     vehicle_collect_moves(vehicle, parking, move_results);
 
@@ -360,7 +312,7 @@ static void vehicle_parking_spot_pathfinding(Vehicle* vehicle, Parking* parking,
         }
     }
 
-    if (!vehicle_random_move(vehicle, parking, arena, move_results)) {
+    if (!vehicle_random_move(vehicle, parking, move_results)) {
         if (move_results[STEER_STRAIGHT].result.kind == VEHICLE_MOVEMENT_RESULT_BLOCKED) {
             Move reverse_move = (Move){ .drive_dir = DRIVE_REVERSE, .steer_dir = STEER_STRAIGHT };
             if (vehicle_check_move(vehicle, parking->map, reverse_move).kind ==
@@ -433,7 +385,7 @@ static void vehicle_parked_decision_making(Vehicle* vehicle, Parking* parking) {
     }
 }
 
-static void vehicle_exit_pathfinding(Vehicle* vehicle, Parking* parking, Arena* arena) {
+static void vehicle_exit_pathfinding(Vehicle* vehicle, Parking* parking) {
     MoveWithResult move_results[STEER_DIRECTION_COUNT];
     vehicle_collect_moves(vehicle, parking, move_results);
 
@@ -470,7 +422,7 @@ static void vehicle_exit_pathfinding(Vehicle* vehicle, Parking* parking, Arena* 
         }
     }
 
-    if (!vehicle_random_move(vehicle, parking, arena, move_results)) {
+    if (!vehicle_random_move(vehicle, parking, move_results)) {
         if (move_results[STEER_STRAIGHT].result.kind == VEHICLE_MOVEMENT_RESULT_BLOCKED) {
             Move reverse_move = (Move){ .drive_dir = DRIVE_REVERSE, .steer_dir = STEER_STRAIGHT };
             if (vehicle_check_move(vehicle, parking->map, reverse_move).kind ==
@@ -489,13 +441,13 @@ static void vehicle_exiting_decision_making(Vehicle* vehicle, Parking* parking) 
     }
 }
 
-static void vehicle_tick_move(Vehicle* vehicle, Parking* parking, Arena* arena) {
+static void vehicle_tick_move(Vehicle* vehicle, Parking* parking) {
     switch (vehicle->state.kind) {
         case VEHICLE_STATE_ENTERING:
             vehicle_entering_decision_making(vehicle, parking);
             break;
         case VEHICLE_STATE_SEARCHING:
-            vehicle_parking_spot_pathfinding(vehicle, parking, arena);
+            vehicle_parking_spot_pathfinding(vehicle, parking);
             break;
         case VEHICLE_STATE_PARKED:
             vehicle_parked_decision_making(vehicle, parking);
@@ -505,7 +457,7 @@ static void vehicle_tick_move(Vehicle* vehicle, Parking* parking, Arena* arena) 
                 vehicle_determine_leaving_exit(vehicle, parking);
             }
 
-            vehicle_exit_pathfinding(vehicle, parking, arena);
+            vehicle_exit_pathfinding(vehicle, parking);
             break;
         case VEHICLE_STATE_EXITING:
             vehicle_exiting_decision_making(vehicle, parking);
@@ -541,7 +493,6 @@ static VehicleStateKind vehicle_manager_tick_vehicle_check_transition(VehicleMan
                 vehicle->state.kind = VEHICLE_STATE_SEARCHING;
                 vehicle->state.data.searching.parking_slot = NULL;
                 vehicle->state.data.searching.in_parking_slot = false;
-                DYNAMIC_ARRAY_INIT(vehicle->state.data.searching.random_turned_lines);
             }
             break;
         case VEHICLE_STATE_SEARCHING:
@@ -577,7 +528,6 @@ static VehicleStateKind vehicle_manager_tick_vehicle_check_transition(VehicleMan
                 vehicle->state.kind = VEHICLE_STATE_LEAVING;
                 vehicle->state.data.leaving.moving_to_exit = NULL;
                 vehicle->state.data.leaving.exit_line_same_line = false;
-                DYNAMIC_ARRAY_INIT(vehicle->state.data.leaving.random_turned_lines);
             }
             break;
         case VEHICLE_STATE_LEAVING:
@@ -641,8 +591,7 @@ VehicleStateKind vehicle_manager_tick_vehicle(VehicleManager* manager,
 #ifdef DEBUG
     if (!manager->manual_vehicle_control) {
 #endif
-        Arena* arena = manager->arena;
-        vehicle_tick_move(current, parking, arena);
+        vehicle_tick_move(current, parking);
 #ifdef DEBUG
     }
 #endif
@@ -820,57 +769,36 @@ void vehicle_manager_cleanup(VehicleManager* manager) {
 }
 
 static VehicleProfile roll_vehicle_profile(SessionState* state) {
-    // Base probabilities for each profile
     double profile_weights[VEHICLE_PROFILE_COUNT] = {
         [VEHICLE_PROFILE_SHORT_STAY] = 0,
         [VEHICLE_PROFILE_MEDIUM_STAY] = 0,
         [VEHICLE_PROFILE_LONG_STAY] = 0,
-        [VEHICLE_PROFILE_ABANDONED] = 0,
     };
 
-    uint8_t prestige_level = (uint8_t)(state->modifiers.prestige * 10);
-    switch (prestige_level) {
-        case 10:
-        case 9:
-        case 8:
-            profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0;
-            profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.2;
-            profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0.799;
-            profile_weights[VEHICLE_PROFILE_ABANDONED] = 0.001;
-            break;
-        case 7:
-        case 6:
-            profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0.05;
-            profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.6;
-            profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0.354;
-            profile_weights[VEHICLE_PROFILE_ABANDONED] = 0.001;
-            break;
-        case 5:
-        case 4:
-            profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0.1;
-            profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.7;
-            profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0.199;
-            profile_weights[VEHICLE_PROFILE_ABANDONED] = 0.001;
-            break;
-        case 3:
-            profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0.299;
-            profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.7;
-            profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0;
-            profile_weights[VEHICLE_PROFILE_ABANDONED] = 0.001;
-            break;
-        case 2:
-            profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0.7;
-            profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.299;
-            profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0;
-            profile_weights[VEHICLE_PROFILE_ABANDONED] = 0.001;
-            break;
-        case 1:
-        default:
-            profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0.999;
-            profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0;
-            profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0;
-            profile_weights[VEHICLE_PROFILE_ABANDONED] = 0.001;
-            break;
+    if (state->modifiers.prestige >= 1.0) {
+        profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0;
+        profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.2;
+        profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0.8;
+    } else if (state->modifiers.prestige >= 0.7) {
+        profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0.05;
+        profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.6;
+        profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0.35;
+    } else if (state->modifiers.prestige >= 0.5) {
+        profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0.15;
+        profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.7;
+        profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0.15;
+    } else if (state->modifiers.prestige >= 0.3) {
+        profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0.3;
+        profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.7;
+        profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0;
+    } else if (state->modifiers.prestige >= 0.1) {
+        profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0.7;
+        profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.3;
+        profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0;
+    } else {
+        profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 1;
+        profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0;
+        profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0;
     }
 
     double random_value = random_0_to_1();
@@ -895,41 +823,47 @@ static bool vehicle_should_leave_parking_lot(Vehicle* vehicle) {
                    PARKING_LOT_CHECK_INTERVAL +
                  vehicle->since_spawn.minutes / PARKING_LOT_CHECK_INTERVAL);
 
+    const uint16_t total_hours_since_spawn =
+      vehicle->since_spawn.days * SESSION_TIME_HOURS_PER_DAY + vehicle->since_spawn.hours;
+
     double leave_rate;
     switch (vehicle->profile) {
-        // (0H - 4H)
+        // (2H - 12H)
         case VEHICLE_PROFILE_SHORT_STAY:
-            const uint16_t SHORT_STAY_MAX_HOURS = 4;
-            if (vehicle->since_spawn.hours >= SHORT_STAY_MAX_HOURS) {
-                return true;
-            } else {
-                const uint16_t FIFTEEN_MINUTES_RATE = 3;
-                leave_rate = FIFTEEN_MINUTES_RATE * fifteen_minutes_ticks / 100.0;
-            }
-            break;
-        // (4H - 8H)
-        case VEHICLE_PROFILE_MEDIUM_STAY:
-            const uint16_t MEDIUM_STAY_MIN_HOUR = 4;
-            const uint16_t MEDIUM_STAY_MAX_HOURS = 8;
-            if (vehicle->since_spawn.hours <= MEDIUM_STAY_MIN_HOUR) {
+            const uint16_t SHORT_STAY_MIN_HOUR = 2;
+            const uint16_t SHORT_STAY_MAX_HOURS = 12;
+            if (total_hours_since_spawn <= SHORT_STAY_MIN_HOUR) {
                 return false;
-            } else if (vehicle->since_spawn.hours >= MEDIUM_STAY_MAX_HOURS) {
+            } else if (total_hours_since_spawn >= SHORT_STAY_MAX_HOURS) {
                 return true;
             } else {
                 const uint16_t FIFTEEN_MINUTES_RATE = 2;
+                leave_rate = FIFTEEN_MINUTES_RATE * fifteen_minutes_ticks / 100.0;
+            }
+            break;
+        // (12H - 24H)
+        case VEHICLE_PROFILE_MEDIUM_STAY:
+            const uint16_t MEDIUM_STAY_MIN_HOUR = 12;
+            const uint16_t MEDIUM_STAY_MAX_HOURS = 24;
+            if (total_hours_since_spawn <= MEDIUM_STAY_MIN_HOUR) {
+                return false;
+            } else if (total_hours_since_spawn >= MEDIUM_STAY_MAX_HOURS) {
+                return true;
+            } else {
+                const uint16_t FIFTEEN_MINUTES_RATE = 1;
                 uint16_t ticks_since_min_stay =
                   (uint16_t)(fifteen_minutes_ticks -
                              MEDIUM_STAY_MIN_HOUR * PARKING_LOT_CHECKS_PER_HOUR);
                 leave_rate = FIFTEEN_MINUTES_RATE * ticks_since_min_stay / 100.0;
             }
             break;
-        // (10H - 20H)
+        // (24H - 48H)
         case VEHICLE_PROFILE_LONG_STAY:
-            const uint16_t LONG_STAY_MIN_HOUR = 10;
-            const uint16_t LONG_STAY_MAX_HOURS = 20;
-            if (vehicle->since_spawn.hours <= LONG_STAY_MIN_HOUR) {
+            const uint16_t LONG_STAY_MIN_HOUR = 24;
+            const uint16_t LONG_STAY_MAX_HOURS = 48;
+            if (total_hours_since_spawn <= LONG_STAY_MIN_HOUR) {
                 return false;
-            } else if (vehicle->since_spawn.hours >= LONG_STAY_MAX_HOURS) {
+            } else if (total_hours_since_spawn >= LONG_STAY_MAX_HOURS) {
                 return true;
             } else {
                 const uint16_t FIFTEEN_MINUTES_RATE = 1;
@@ -938,10 +872,6 @@ static bool vehicle_should_leave_parking_lot(Vehicle* vehicle) {
                   (uint16_t)(LONG_STAY_MIN_HOUR * PARKING_LOT_CHECKS_PER_HOUR);
                 leave_rate = FIFTEEN_MINUTES_RATE * ticks_since_min_stay / 100.0;
             }
-            break;
-        case VEHICLE_PROFILE_ABANDONED:
-            // Constant 0.1% chance that abandoned vehicle leaves
-            leave_rate = 0.001;
             break;
     }
     return random_0_to_1() <= leave_rate;

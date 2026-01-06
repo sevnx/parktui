@@ -99,8 +99,6 @@ typedef union VehicleStateData {
     struct {
         // Is in parking slot
         bool in_parking_slot;
-        // List of position lines that we made decisions
-        PositionLineArray random_turned_lines;
 
         // These attributes are set once we are in the parking slot
         ParkingSlot* parking_slot;
@@ -115,7 +113,6 @@ typedef union VehicleStateData {
         EntryExitSlot* moving_to_exit;
         PositionLine exit_line;
         bool exit_line_same_line;
-        PositionLineArray random_turned_lines;
     } leaving;
     struct {
         EntryExitSlot* exit;
@@ -158,11 +155,9 @@ typedef enum {
     VEHICLE_PROFILE_MEDIUM_STAY,
     // Longest stays
     VEHICLE_PROFILE_LONG_STAY,
-    // Abandons the car on the parking lot
-    VEHICLE_PROFILE_ABANDONED,
 } VehicleProfile;
 
-#define VEHICLE_PROFILE_COUNT 4
+#define VEHICLE_PROFILE_COUNT 3
 
 typedef struct Vehicle {
     SessionTime since_spawn;

@@ -60,12 +60,14 @@ void fsm_state_playing_on_frame(FSM* fsm, Action* action) {
     SessionState* session_state = &fsm->current_session->session_state;
     assert(session_state != NULL);
 
-    if (session_state_should_spawn_vehicle(session_state)) {
-        vehicle_manager_spawn_vehicle(&fsm->current_session->vehicle_manager,
-                                      &fsm->current_session->parking);
-    }
-
     session_state_handle_tick(session_state);
+
+    if (session_state->modifiers.waiting_to_spawn_count > 0) {
+        if (vehicle_manager_spawn_vehicle(&fsm->current_session->vehicle_manager,
+                                          &fsm->current_session->parking)) {
+            session_state->modifiers.waiting_to_spawn_count--;
+        }
+    }
 
     // Tick vehicles
     VehicleManagerIterator iterator;

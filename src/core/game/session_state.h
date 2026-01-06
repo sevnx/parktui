@@ -24,7 +24,7 @@ typedef struct {
     double hourly_rate;
     // (0.0 - 1.0) Prestige of the parking, affects stay duration
     double prestige;
-    // (0.0 - 1.0) Attractiveness of the parking, affects spawn rate
+    // (0.0 - X.X) Attractiveness of the parking, affects spawn rate
     double attractiveness;
     // (0.0 - 1.0) Current satisfaction
     double satisfaction;
@@ -36,6 +36,8 @@ typedef struct {
     double daily_expenses;
     // Random event occurrence probability
     double random_event_occurrence_probability;
+    // Number of cars waiting to enter the parking lot
+    uint16_t waiting_to_spawn_count;
 } SessionModifiers;
 
 typedef struct {
@@ -47,7 +49,5 @@ typedef struct {
 void session_state_init(SessionState* session_state, SessionModifiers base_modifiers);
 
 void session_state_apply_modifiers(SessionState* session_state, const SessionModifiers* modifiers);
-
-bool session_state_should_spawn_vehicle(SessionState* session_state);
 
 void session_state_handle_tick(SessionState* session_state);
