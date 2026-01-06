@@ -123,24 +123,6 @@ PHONY += clean
 clean:
 	rm -dr ${BUILD_DIR}
 
-
-CONTAINER_ENGINE ?= docker
-CONTAINER_FILE ?= Containerfile
-IMAGE_NAME ?= ${TARGET}:${VERSION}
-
-PHONY += container
-container:
-	${CONTAINER_ENGINE} build -t ${IMAGE_NAME} -f ${CONTAINER_FILE} .
-
-
-# Black Magic, use container to build the binary and take out from container.
-PHONY += build-static
-build-static: container | ${BUILD_DIR}
-	${CONTAINER_ENGINE} create --name tmp-${TARGET} ${IMAGE_NAME}
-	${CONTAINER_ENGINE} export tmp-${TARGET} | tar -x --to-stdout app > ${BUILD_DIR}/${TARGET}
-	${CONTAINER_ENGINE} rm tmp-${TARGET}
-	chmod +x ${BUILD_DIR}/${TARGET}
-
 # ---
 #  Dev utils
 # ---
