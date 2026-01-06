@@ -30,11 +30,9 @@ static const char* VEHICLE_MODEL_DIRECTORY = "resources/vehicles/cars";
 
 static bool is_vehicle_out_of_entrance(Vehicle* vehicle, EntryExitSlot* exit);
 
-/** Returns the index of the parking spot the vehicle is in, -1 if not in a parking spot */
-static int16_t get_vehicle_in_parking_spot(Vehicle* vehicle, Parking* parking);
+static ParkingSlot* get_vehicle_at_parking_slot_front(Vehicle* vehicle, Parking* parking);
 
-/** Returns the index of the exit the vehicle is in, -1 if not in an exit */
-static int16_t get_vehicle_in_exit(Vehicle* vehicle, Parking* parking);
+static EntryExitSlot* get_vehicle_in_exit(Vehicle* vehicle, Parking* parking);
 
 static bool is_position_line_equal(PositionLine line1, PositionLine line2);
 
@@ -344,7 +342,6 @@ static void vehicle_parking_spot_pathfinding(Vehicle* vehicle, Parking* parking,
         }
     }
 
-    // Check for each exit that if we move forward, we enter it
     for (int i = 0; i < parking->exit_count; i++) {
         EntryExitSlot* exit = &parking->exits[i];
         PositionLine exit_line = parking_get_exit_slot_enter_line(exit);
@@ -548,11 +545,10 @@ static VehicleStateKind vehicle_manager_tick_vehicle_check_transition(VehicleMan
             }
             break;
         case VEHICLE_STATE_SEARCHING:
-            int16_t parking_spot_index = get_vehicle_in_parking_spot(vehicle, parking);
-            if (parking_spot_index != -1) {
+            ParkingSlot* parking_slot = get_vehicle_at_parking_slot_front(vehicle, parking);
+            if (parking_slot != NULL) {
                 vehicle->state.kind = VEHICLE_STATE_PARKED;
-                vehicle->state.data.parked.parking_slot =
-                  &parking->parking_slots[parking_spot_index];
+                vehicle->state.data.parked.parking_slot = parking_slot;
                 vehicle->state.data.parked.parking_slot->slot.occupied_by = vehicle->id;
                 dirty_tracker_mark_parking_slot(&parking->dirty_tracker,
                                                 vehicle->state.data.parked.parking_slot);
@@ -561,12 +557,13 @@ static VehicleStateKind vehicle_manager_tick_vehicle_check_transition(VehicleMan
                   vehicle->state.data.searching.steer_into_slot == STEER_LEFT ? STEER_RIGHT
                                                                               : STEER_LEFT;
             } else {
-                int16_t exit_index = get_vehicle_in_exit(vehicle, parking);
-                if (exit_index != -1) {
-                    LOG_ERROR("VEHICLE - TICK | EXIT %d | OCCUPIED", exit_index);
+                EntryExitSlot* in_exit = get_vehicle_in_exit(vehicle, parking);
+                if (in_exit != NULL) {
+                    LOG_WARN("VEHICLE | %d | DID NOT PARK - BUT LEFT");
                     vehicle->state.kind = VEHICLE_STATE_EXITING;
-                    vehicle->state.data.exiting.exit = &parking->exits[exit_index];
+                    vehicle->state.data.exiting.exit = in_exit;
                     vehicle->state.data.exiting.exit->slot.occupied_by = vehicle->id;
+                    vehicle->state.data.exiting.is_in_front_of_barrier = false;
                 }
             }
 
@@ -584,11 +581,12 @@ static VehicleStateKind vehicle_manager_tick_vehicle_check_transition(VehicleMan
             }
             break;
         case VEHICLE_STATE_LEAVING:
-            int16_t exit_index = get_vehicle_in_exit(vehicle, parking);
-            if (exit_index != -1) {
+            EntryExitSlot* in_exit = get_vehicle_in_exit(vehicle, parking);
+            if (in_exit != NULL) {
                 vehicle->state.kind = VEHICLE_STATE_EXITING;
-                vehicle->state.data.exiting.exit = &parking->exits[exit_index];
+                vehicle->state.data.exiting.exit = in_exit;
                 vehicle->state.data.exiting.exit->slot.occupied_by = vehicle->id;
+                vehicle->state.data.exiting.is_in_front_of_barrier = false;
                 dirty_tracker_mark_entry_exit_slot(&parking->dirty_tracker,
                                                    vehicle->state.data.exiting.exit);
             }
@@ -621,10 +619,11 @@ static VehicleStateKind vehicle_manager_tick_vehicle_check_transition(VehicleMan
             }
             break;
         case VEHICLE_STATE_EXITED:
-            EXIT_WITH_MESSAGE("VEHICLE | TICK | VEHICLE HAS ALREADY EXITED");
+            EXIT_WITH_MESSAGE("VEHICLE | %d | TICK | VEHICLE HAS ALREADY EXITED", vehicle->id);
             break;
         default:
-            EXIT_WITH_MESSAGE("VEHICLE | TICK | UNKNOWN STATE %d", vehicle->state.kind);
+            EXIT_WITH_MESSAGE(
+              "VEHICLE | %d | TICK | UNKNOWN STATE %d", vehicle->id, vehicle->state.kind);
             break;
     }
 
@@ -752,29 +751,27 @@ static bool is_vehicle_out_of_parking_slot(Vehicle* vehicle, Parking* parking, P
     return !is_in_position_line;
 }
 
-static int16_t get_vehicle_in_parking_spot(Vehicle* vehicle, Parking* parking) {
+static ParkingSlot* get_vehicle_at_parking_slot_front(Vehicle* vehicle, Parking* parking) {
     PositionLine front = vehicle->front;
 
-    for (uint16_t i = 0; i < parking->parking_slot_count; i++) {
-        ParkingSlot* slot = &parking->parking_slots[i];
-        PositionLine slot_front = parking_get_parking_slot_front(slot);
-        if (is_position_line_equal(front, slot_front)) {
-            return (int16_t)i;
+    Cell* cell = &parking->map->cells[front.start.y][front.start.x];
+    if (cell->type == PARKING_SLOT) {
+        ParkingSlot* parking_slot = cell->data.parking_slot.parking_slot;
+        PositionLine parking_slot_front = parking_get_parking_slot_front(parking_slot);
+        if (is_position_line_equal(front, parking_slot_front)) {
+            return parking_slot;
         }
     }
-    return -1;
+    return NULL;
 }
 
-static int16_t get_vehicle_in_exit(Vehicle* vehicle, Parking* parking) {
+static EntryExitSlot* get_vehicle_in_exit(Vehicle* vehicle, Parking* parking) {
     PositionLine front = vehicle->front;
-    for (uint16_t i = 0; i < parking->exit_count; i++) {
-        EntryExitSlot* slot = &parking->exits[i];
-        PositionLine slot_front = parking_get_exit_slot_front(slot);
-        if (is_position_line_equal(front, slot_front)) {
-            return (int16_t)i;
-        }
+    Cell* cell = &parking->map->cells[front.start.y][front.start.x];
+    if (cell->type == EXIT) {
+        return cell->data.exit.exit;
     }
-    return -1;
+    return NULL;
 }
 
 #ifdef DEBUG
