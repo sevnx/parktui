@@ -170,6 +170,8 @@ void dialog_view_draw(void* view_ptr, Arena* frame) {
 void dialog_view_replace_option_view_by_confirm(DialogView* view) {
     assert(view != NULL);
 
+    view->previous_option = PREVIOUS_OPTION_NONE;
+
     ParkTuiWindow* options_window = view->dialog.childs[DIALOG_WINDOW_OPTIONS];
 
     // Destroy old windows
