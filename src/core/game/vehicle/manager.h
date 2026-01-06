@@ -30,7 +30,6 @@ typedef struct VehicleManager {
 
     /** Session state */
     SessionState* state;
-
 #ifdef DEBUG
     /** Manual vehicle control */
     bool manual_vehicle_control;
@@ -50,7 +49,7 @@ void vehicle_manager_init(VehicleManager* manager, Arena* arena, SessionState* s
 
 void vehicle_manager_load_models(VehicleManager* manager);
 
-void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking);
+bool vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking);
 
 void vehicle_manager_iterator_init(VehicleManagerIterator* iterator, VehicleManager* manager);
 

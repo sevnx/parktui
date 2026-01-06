@@ -94,7 +94,7 @@ void vehicle_manager_init(VehicleManager* manager, Arena* arena, SessionState* s
 
 DYNAMIC_ARRAY_DEFINE(uint16_t);
 
-void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking) {
+bool vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking) {
     LOG_TRACE("VEHICLE - SPAWN");
 
     Arena* temp_arena = scratch_arena_get();
@@ -110,8 +110,7 @@ void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking) {
 
     size_t entry_count = DYNAMIC_ARRAY_COUNT(entries);
     if (entry_count == 0) {
-        LOG_WARN("VEHICLE - SPAWN | NO ENTRIES AVAILABLE");
-        return;
+        return false;
     }
 
     int16_t vehicle_id = manager->next_vehicle_id++;
@@ -171,6 +170,7 @@ void vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking) {
     vehicle_set_road_occupancy(vehicle, temp_arena, parking->map, true);
 
     arena_clear(temp_arena);
+    return true;
 }
 
 void vehicle_manager_load_models(VehicleManager* manager) {
@@ -828,7 +828,7 @@ static VehicleProfile roll_vehicle_profile(SessionState* state) {
         [VEHICLE_PROFILE_ABANDONED] = 0,
     };
 
-    uint8_t prestige_level = (uint8_t)(state->modifiers.prestige * 10);
+    uint8_t prestige_level = (uint8_t)(state->modifiers.prestige * 5);
     switch (prestige_level) {
         case 10:
         case 9:
@@ -897,9 +897,9 @@ static bool vehicle_should_leave_parking_lot(Vehicle* vehicle) {
 
     double leave_rate;
     switch (vehicle->profile) {
-        // (0H - 4H)
+        // (0H - 8H)
         case VEHICLE_PROFILE_SHORT_STAY:
-            const uint16_t SHORT_STAY_MAX_HOURS = 4;
+            const uint16_t SHORT_STAY_MAX_HOURS = 8;
             if (vehicle->since_spawn.hours >= SHORT_STAY_MAX_HOURS) {
                 return true;
             } else {
@@ -907,10 +907,10 @@ static bool vehicle_should_leave_parking_lot(Vehicle* vehicle) {
                 leave_rate = FIFTEEN_MINUTES_RATE * fifteen_minutes_ticks / 100.0;
             }
             break;
-        // (4H - 8H)
+        // (8H - 16H)
         case VEHICLE_PROFILE_MEDIUM_STAY:
-            const uint16_t MEDIUM_STAY_MIN_HOUR = 4;
-            const uint16_t MEDIUM_STAY_MAX_HOURS = 8;
+            const uint16_t MEDIUM_STAY_MIN_HOUR = 8;
+            const uint16_t MEDIUM_STAY_MAX_HOURS = 16;
             if (vehicle->since_spawn.hours <= MEDIUM_STAY_MIN_HOUR) {
                 return false;
             } else if (vehicle->since_spawn.hours >= MEDIUM_STAY_MAX_HOURS) {
@@ -923,10 +923,10 @@ static bool vehicle_should_leave_parking_lot(Vehicle* vehicle) {
                 leave_rate = FIFTEEN_MINUTES_RATE * ticks_since_min_stay / 100.0;
             }
             break;
-        // (10H - 20H)
+        // (20H - 40H)
         case VEHICLE_PROFILE_LONG_STAY:
-            const uint16_t LONG_STAY_MIN_HOUR = 10;
-            const uint16_t LONG_STAY_MAX_HOURS = 20;
+            const uint16_t LONG_STAY_MIN_HOUR = 20;
+            const uint16_t LONG_STAY_MAX_HOURS = 40;
             if (vehicle->since_spawn.hours <= LONG_STAY_MIN_HOUR) {
                 return false;
             } else if (vehicle->since_spawn.hours >= LONG_STAY_MAX_HOURS) {
