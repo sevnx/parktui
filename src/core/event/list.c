@@ -69,10 +69,6 @@ bool check_condition_bankrupt(const SessionState* session_state) {
     return session_state->modifiers.balance < -1000.0;
 }
 
-bool check_condition_enough_days(const SessionState* session_state) {
-    return session_state->time.days >= 60;
-}
-
 bool check_condition_rich_enough(const SessionState* session_state) {
     return session_state->modifiers.balance >= 100000.0;
 }
@@ -112,23 +108,6 @@ EventDescription CONDITIONAL_EVENTS[] = {
             },
         },
     },
-        {
-        .title = L"Congratulations !",
-        .description = L"After 30 days, you have successfully managed your parking lot. You win the game.",
-        .occurrence = {
-            .conditonal = {
-                .check_condition = check_condition_enough_days,
-            },
-        },
-        .occurrence_kind = EVENT_OCCURRENCE_CONDITONAL,
-        .outcome = {
-            .direct = {
-                .modifier = {
-                    .status = SESSION_STATUS_WON,
-                },
-            },
-        },
-    }
 };
 
 const size_t CONDITIONAL_EVENT_COUNT = sizeof(CONDITIONAL_EVENTS) / sizeof(CONDITIONAL_EVENTS[0]);

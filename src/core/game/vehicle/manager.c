@@ -820,7 +820,6 @@ void vehicle_manager_cleanup(VehicleManager* manager) {
 }
 
 static VehicleProfile roll_vehicle_profile(SessionState* state) {
-    // Base probabilities for each profile
     double profile_weights[VEHICLE_PROFILE_COUNT] = {
         [VEHICLE_PROFILE_SHORT_STAY] = 0,
         [VEHICLE_PROFILE_MEDIUM_STAY] = 0,
@@ -828,49 +827,36 @@ static VehicleProfile roll_vehicle_profile(SessionState* state) {
         [VEHICLE_PROFILE_ABANDONED] = 0,
     };
 
-    uint8_t prestige_level = (uint8_t)(state->modifiers.prestige * 5);
-    switch (prestige_level) {
-        case 10:
-        case 9:
-        case 8:
-            profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0;
-            profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.2;
-            profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0.799;
-            profile_weights[VEHICLE_PROFILE_ABANDONED] = 0.001;
-            break;
-        case 7:
-        case 6:
-            profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0.05;
-            profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.6;
-            profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0.354;
-            profile_weights[VEHICLE_PROFILE_ABANDONED] = 0.001;
-            break;
-        case 5:
-        case 4:
-            profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0.1;
-            profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.7;
-            profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0.199;
-            profile_weights[VEHICLE_PROFILE_ABANDONED] = 0.001;
-            break;
-        case 3:
-            profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0.299;
-            profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.7;
-            profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0;
-            profile_weights[VEHICLE_PROFILE_ABANDONED] = 0.001;
-            break;
-        case 2:
-            profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0.7;
-            profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.299;
-            profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0;
-            profile_weights[VEHICLE_PROFILE_ABANDONED] = 0.001;
-            break;
-        case 1:
-        default:
-            profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0.999;
-            profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0;
-            profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0;
-            profile_weights[VEHICLE_PROFILE_ABANDONED] = 0.001;
-            break;
+    if (state->modifiers.prestige >= 1.0) {
+        profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0;
+        profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.2;
+        profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0.799;
+        profile_weights[VEHICLE_PROFILE_ABANDONED] = 0.001;
+    } else if (state->modifiers.prestige >= 0.7) {
+        profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0.05;
+        profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.6;
+        profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0.354;
+        profile_weights[VEHICLE_PROFILE_ABANDONED] = 0.001;
+    } else if (state->modifiers.prestige >= 0.5) {
+        profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0.1;
+        profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.7;
+        profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0.199;
+        profile_weights[VEHICLE_PROFILE_ABANDONED] = 0.001;
+    } else if (state->modifiers.prestige >= 0.3) {
+        profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0.299;
+        profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.7;
+        profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0;
+        profile_weights[VEHICLE_PROFILE_ABANDONED] = 0.001;
+    } else if (state->modifiers.prestige >= 0.1) {
+        profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0.7;
+        profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0.299;
+        profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0;
+        profile_weights[VEHICLE_PROFILE_ABANDONED] = 0.001;
+    } else {
+        profile_weights[VEHICLE_PROFILE_SHORT_STAY] = 0.999;
+        profile_weights[VEHICLE_PROFILE_MEDIUM_STAY] = 0;
+        profile_weights[VEHICLE_PROFILE_LONG_STAY] = 0;
+        profile_weights[VEHICLE_PROFILE_ABANDONED] = 0.001;
     }
 
     double random_value = random_0_to_1();
@@ -899,24 +885,27 @@ static bool vehicle_should_leave_parking_lot(Vehicle* vehicle) {
     switch (vehicle->profile) {
         // (0H - 8H)
         case VEHICLE_PROFILE_SHORT_STAY:
-            const uint16_t SHORT_STAY_MAX_HOURS = 8;
-            if (vehicle->since_spawn.hours >= SHORT_STAY_MAX_HOURS) {
+            const uint16_t SHORT_STAY_MIN_HOUR = 2;
+            const uint16_t SHORT_STAY_MAX_HOURS = 12;
+            if (vehicle->since_spawn.hours <= SHORT_STAY_MIN_HOUR) {
+                return false;
+            } else if (vehicle->since_spawn.hours >= SHORT_STAY_MAX_HOURS) {
                 return true;
             } else {
-                const uint16_t FIFTEEN_MINUTES_RATE = 3;
+                const uint16_t FIFTEEN_MINUTES_RATE = 2;
                 leave_rate = FIFTEEN_MINUTES_RATE * fifteen_minutes_ticks / 100.0;
             }
             break;
         // (8H - 16H)
         case VEHICLE_PROFILE_MEDIUM_STAY:
-            const uint16_t MEDIUM_STAY_MIN_HOUR = 8;
-            const uint16_t MEDIUM_STAY_MAX_HOURS = 16;
+            const uint16_t MEDIUM_STAY_MIN_HOUR = 12;
+            const uint16_t MEDIUM_STAY_MAX_HOURS = 24;
             if (vehicle->since_spawn.hours <= MEDIUM_STAY_MIN_HOUR) {
                 return false;
             } else if (vehicle->since_spawn.hours >= MEDIUM_STAY_MAX_HOURS) {
                 return true;
             } else {
-                const uint16_t FIFTEEN_MINUTES_RATE = 2;
+                const uint16_t FIFTEEN_MINUTES_RATE = 1;
                 uint16_t ticks_since_min_stay =
                   (uint16_t)(fifteen_minutes_ticks -
                              MEDIUM_STAY_MIN_HOUR * PARKING_LOT_CHECKS_PER_HOUR);
@@ -925,8 +914,8 @@ static bool vehicle_should_leave_parking_lot(Vehicle* vehicle) {
             break;
         // (20H - 40H)
         case VEHICLE_PROFILE_LONG_STAY:
-            const uint16_t LONG_STAY_MIN_HOUR = 20;
-            const uint16_t LONG_STAY_MAX_HOURS = 40;
+            const uint16_t LONG_STAY_MIN_HOUR = 24;
+            const uint16_t LONG_STAY_MAX_HOURS = 48;
             if (vehicle->since_spawn.hours <= LONG_STAY_MIN_HOUR) {
                 return false;
             } else if (vehicle->since_spawn.hours >= LONG_STAY_MAX_HOURS) {

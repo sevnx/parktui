@@ -45,7 +45,7 @@ void session_state_apply_modifiers(SessionState* session_state, const SessionMod
       session_state->modifiers.satisfaction + modifiers->satisfaction, 0.0, 1.0);
 
     session_state->modifiers.attractiveness = double_apply_or_wrap_at_bounds(
-      session_state->modifiers.attractiveness + modifiers->attractiveness, 0.0, 1.0);
+      session_state->modifiers.attractiveness + modifiers->attractiveness, 0.0, 2.0);
 
     session_state->modifiers.satisfaction_daily_change = double_apply_or_wrap_at_bounds(
       session_state->modifiers.satisfaction_daily_change + modifiers->satisfaction_daily_change,
@@ -64,33 +64,14 @@ void session_state_apply_modifiers(SessionState* session_state, const SessionMod
 }
 
 double apply_multiplier(double modifier, double multiplier) {
-    const double NEGATIVE_THRESHOLD = 0.3;
+    const double NEGATIVE_THRESHOLD = 0.4;
     if (modifier < NEGATIVE_THRESHOLD) {
-        return 1.0 + modifier * multiplier;
+        const double base_positive_multiplier = 1.0;
+        return base_positive_multiplier + modifier * multiplier;
     } else {
-        return 1.0 - (NEGATIVE_THRESHOLD - modifier) * multiplier;
+        const double base_negative_multiplier = 0.75;
+        return base_negative_multiplier - (NEGATIVE_THRESHOLD - modifier) * multiplier;
     }
-}
-
-bool session_state_should_spawn_vehicle(SessionState* session_state) {
-    assert(session_state != NULL);
-
-    const double ATTRACTIVENESS_MULTIPLIER = 1;
-    const double SATISFACTION_MULTIPLIER = 0.5;
-
-    double attractiveness_multiplier =
-      apply_multiplier(session_state->modifiers.attractiveness, ATTRACTIVENESS_MULTIPLIER);
-    double satisfaction_multiplier =
-      apply_multiplier(session_state->modifiers.satisfaction, SATISFACTION_MULTIPLIER);
-    double spawn_rate = session_state->modifiers.base_spawn_rate * attractiveness_multiplier *
-                        satisfaction_multiplier;
-
-    if (spawn_rate >= 1.0) {
-        return true;
-    }
-
-    double random_value = random_0_to_1();
-    return random_value < spawn_rate;
 }
 
 void session_state_handle_tick(SessionState* session_state) {
@@ -120,5 +101,25 @@ void session_state_handle_tick(SessionState* session_state) {
         case SESSION_TIME_TICK_NEW_HOUR:
         case SESSION_TIME_TICK_NEW_MINUTE:
             break;
+    }
+
+    const double ATTRACTIVENESS_MULTIPLIER = 1.5;
+    const double SATISFACTION_MULTIPLIER = 1.0;
+
+    double attractiveness_multiplier =
+      apply_multiplier(session_state->modifiers.attractiveness, ATTRACTIVENESS_MULTIPLIER);
+    double satisfaction_multiplier =
+      apply_multiplier(session_state->modifiers.satisfaction, SATISFACTION_MULTIPLIER);
+
+    double spawn_rate = session_state->modifiers.base_spawn_rate * attractiveness_multiplier *
+                        satisfaction_multiplier;
+
+    if (spawn_rate >= 1.0) {
+        session_state->modifiers.waiting_to_spawn_count++;
+    }
+
+    double random_value = random_0_to_1();
+    if (random_value < spawn_rate) {
+        session_state->modifiers.waiting_to_spawn_count++;
     }
 }
