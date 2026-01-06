@@ -13,7 +13,7 @@ const SessionModifiers SESSION_MODIFIERS_BY_LEVEL[LEVEL_COUNT] = {
         .satisfaction_daily_change = -0.005,
         .balance = 8000.0,
         .daily_expenses = 1000.0,
-        .random_event_occurrence_probability = 0.0
+        .random_event_occurrence_probability = 0.001
     },
     [LEVEL_BUSY] = {
         .base_spawn_rate = 0.04,
@@ -25,7 +25,7 @@ const SessionModifiers SESSION_MODIFIERS_BY_LEVEL[LEVEL_COUNT] = {
         .satisfaction_daily_change = -0.0075,
         .balance = 10000.0,
         .daily_expenses = 2000.0,
-        .random_event_occurrence_probability = 0.0,
+        .random_event_occurrence_probability = 0.001,
     },
     [LEVEL_DIFFICULT] = {
         .base_spawn_rate = 0.01,
@@ -37,7 +37,7 @@ const SessionModifiers SESSION_MODIFIERS_BY_LEVEL[LEVEL_COUNT] = {
         .satisfaction_daily_change = -0.01,
         .balance = 25000.0,
         .daily_expenses = 2500.0,
-        .random_event_occurrence_probability = 0.0,
+        .random_event_occurrence_probability = 0.002,
     },
 };
 

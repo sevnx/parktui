@@ -131,12 +131,15 @@ void dialog_view_draw(void* view_ptr, Arena* frame) {
               view->dialog_context->title);
 
     // Draw message
-    werase(view->dialog.childs[DIALOG_WINDOW_MESSAGE]->content_win.win);
-    text_draw(frame,
-              view->dialog.childs[DIALOG_WINDOW_MESSAGE],
-              &text_config,
-              L"%ls",
-              view->dialog_context->message);
+    const ParkTuiWindow* message_window = view->dialog.childs[DIALOG_WINDOW_MESSAGE];
+    werase(message_window->content_win.win);
+    TextConfig message_text_config =
+      (TextConfig){ .vertical_alignment = TEXT_VERTICAL_ABSOLUTE,
+                    .horizontal_alignment = TEXT_HORIZONTAL_ABSOLUTE,
+                    .wrap = true,
+                    .absolute = { .x = 0,
+                                  .y = (uint16_t)(message_window->content_win.size.height / 2) } };
+    text_draw(frame, message_window, &message_text_config, L"%ls", view->dialog_context->message);
 
     // Draw options
     werase(view->dialog.childs[DIALOG_WINDOW_OPTIONS]->content_win.win);

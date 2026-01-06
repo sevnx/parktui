@@ -3,6 +3,13 @@
 #include "lib/random/random.h"
 #include <assert.h>
 
+uint8_t uint8_apply_or_wrap_at_bounds(uint8_t value, uint8_t min, uint8_t max) {
+    if (value + min > max) {
+        return max;
+    }
+    return value + min;
+}
+
 int8_t int8_apply_or_wrap_at_bounds(int8_t value, int8_t min, int8_t max) {
     if (value < min) {
         return min;
@@ -61,6 +68,15 @@ void session_state_apply_modifiers(SessionState* session_state, const SessionMod
       session_state->modifiers.frames_to_open_barrier + modifiers->frames_to_open_barrier,
       0,
       INT8_MAX);
+
+    session_state->modifiers.waiting_to_spawn_count =
+      uint8_apply_or_wrap_at_bounds((uint8_t)(session_state->modifiers.waiting_to_spawn_count +
+                                              modifiers->waiting_to_spawn_count),
+                                    0,
+                                    UINT8_MAX);
+
+    session_state->modifiers.base_spawn_rate = double_apply_or_wrap_at_bounds(
+      session_state->modifiers.base_spawn_rate + modifiers->base_spawn_rate, 0.0, 1.0);
 }
 
 double apply_multiplier(double modifier, double multiplier) {

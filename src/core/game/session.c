@@ -6,6 +6,8 @@
 #include <assert.h>
 #include <stdlib.h>
 
+#define RANDOM_EVENT_HOUR_CHECK_INTERVAL 4
+
 void session_init(Session* session, Arena* arena, SessionConfig session_config) {
     assert(session != NULL);
     assert(arena != NULL);
@@ -29,19 +31,21 @@ Event* session_try_trigger_event(Session* session) {
 
     EventManager* event_manager = &session->event_manager;
 
+    // It makes sense to always check conditional events every tick since they are not affected by
+    // randomness.
     Event* conditional_event =
       event_manager_try_trigger_conditional(event_manager, &session->session_state);
     if (conditional_event != NULL) {
         return conditional_event;
     }
 
-    Event* random_event = event_manager_try_trigger_random(
-      event_manager, session->session_state.modifiers.random_event_occurrence_probability);
-    if (random_event != NULL) {
+    if (session->session_state.time.hours % RANDOM_EVENT_HOUR_CHECK_INTERVAL != 0) {
+        return NULL;
+    } else {
+        Event* random_event = event_manager_try_trigger_random(
+          event_manager, session->session_state.modifiers.random_event_occurrence_probability);
         return random_event;
     }
-
-    return NULL;
 }
 
 void session_cleanup(Session* session) {
