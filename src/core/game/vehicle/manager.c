@@ -205,7 +205,6 @@ static void vehicle_determine_leaving_exit(Vehicle* vehicle, Parking* parking) {
 
 static bool vehicle_random_move(Vehicle* vehicle,
                                 Parking* parking,
-                                Arena* arena,
                                 MoveWithResult moves[STEER_DIRECTION_COUNT]) {
     MoveWithResult valid_moves[STEER_DIRECTION_COUNT];
     uint8_t valid_move_count = 0;
@@ -230,56 +229,9 @@ static bool vehicle_random_move(Vehicle* vehicle,
         return true;
     }
 
-    // Get the array to track already-tried moves (if applicable)
-    PositionLineArray* random_turned_lines = NULL;
-    switch (vehicle->state.kind) {
-        case VEHICLE_STATE_SEARCHING:
-            random_turned_lines = &vehicle->state.data.searching.random_turned_lines;
-            break;
-        case VEHICLE_STATE_LEAVING:
-            random_turned_lines = &vehicle->state.data.leaving.random_turned_lines;
-            break;
-        case VEHICLE_STATE_ENTERING:
-        case VEHICLE_STATE_PARKED:
-        case VEHICLE_STATE_EXITING:
-        case VEHICLE_STATE_EXITED:
-            random_turned_lines = NULL;
-            break;
-    }
-
-    // Filter out moves we've already tried (if tracking is enabled)
-    MoveWithResult non_tried_moves[STEER_DIRECTION_COUNT];
-    uint8_t non_tried_move_count = 0;
-
-    if (random_turned_lines != NULL) {
-        for (uint8_t i = 0; i < valid_move_count; i++) {
-            if (!DYNAMIC_ARRAY_CONTAINS(*random_turned_lines,
-                                        valid_moves[i].result.data.success.new_front,
-                                        is_position_line_equal)) {
-                non_tried_moves[non_tried_move_count++] = valid_moves[i];
-            }
-        }
-    }
-
-    // Choose from non-tried moves if available, otherwise from all valid moves
-    MoveWithResult* moves_to_choose_from;
-    uint8_t move_count;
-    if (non_tried_move_count > 0) {
-        moves_to_choose_from = non_tried_moves;
-        move_count = non_tried_move_count;
-    } else {
-        moves_to_choose_from = valid_moves;
-        move_count = valid_move_count;
-    }
-
-    uint16_t random_index = random_0_to_n(move_count - 1);
-    MoveWithResult chosen_move = moves_to_choose_from[random_index];
+    uint16_t random_index = random_0_to_n(valid_move_count - 1);
+    MoveWithResult chosen_move = valid_moves[random_index];
     vehicle_move(vehicle, parking, chosen_move.move);
-
-    // Track the chosen move if we're tracking and there are multiple valid moves
-    if (random_turned_lines != NULL && move_count > 1) {
-        DYNAMIC_ARRAY_PUSH(arena, *random_turned_lines, chosen_move.result.data.success.new_front);
-    }
 
     return true;
 }
@@ -312,7 +264,7 @@ static void vehicle_entering_decision_making(Vehicle* vehicle, Parking* parking)
     }
 }
 
-static void vehicle_parking_spot_pathfinding(Vehicle* vehicle, Parking* parking, Arena* arena) {
+static void vehicle_parking_spot_pathfinding(Vehicle* vehicle, Parking* parking) {
     MoveWithResult move_results[STEER_DIRECTION_COUNT];
     vehicle_collect_moves(vehicle, parking, move_results);
 
@@ -360,7 +312,7 @@ static void vehicle_parking_spot_pathfinding(Vehicle* vehicle, Parking* parking,
         }
     }
 
-    if (!vehicle_random_move(vehicle, parking, arena, move_results)) {
+    if (!vehicle_random_move(vehicle, parking, move_results)) {
         if (move_results[STEER_STRAIGHT].result.kind == VEHICLE_MOVEMENT_RESULT_BLOCKED) {
             Move reverse_move = (Move){ .drive_dir = DRIVE_REVERSE, .steer_dir = STEER_STRAIGHT };
             if (vehicle_check_move(vehicle, parking->map, reverse_move).kind ==
@@ -433,7 +385,7 @@ static void vehicle_parked_decision_making(Vehicle* vehicle, Parking* parking) {
     }
 }
 
-static void vehicle_exit_pathfinding(Vehicle* vehicle, Parking* parking, Arena* arena) {
+static void vehicle_exit_pathfinding(Vehicle* vehicle, Parking* parking) {
     MoveWithResult move_results[STEER_DIRECTION_COUNT];
     vehicle_collect_moves(vehicle, parking, move_results);
 
@@ -470,7 +422,7 @@ static void vehicle_exit_pathfinding(Vehicle* vehicle, Parking* parking, Arena* 
         }
     }
 
-    if (!vehicle_random_move(vehicle, parking, arena, move_results)) {
+    if (!vehicle_random_move(vehicle, parking, move_results)) {
         if (move_results[STEER_STRAIGHT].result.kind == VEHICLE_MOVEMENT_RESULT_BLOCKED) {
             Move reverse_move = (Move){ .drive_dir = DRIVE_REVERSE, .steer_dir = STEER_STRAIGHT };
             if (vehicle_check_move(vehicle, parking->map, reverse_move).kind ==
@@ -489,13 +441,13 @@ static void vehicle_exiting_decision_making(Vehicle* vehicle, Parking* parking) 
     }
 }
 
-static void vehicle_tick_move(Vehicle* vehicle, Parking* parking, Arena* arena) {
+static void vehicle_tick_move(Vehicle* vehicle, Parking* parking) {
     switch (vehicle->state.kind) {
         case VEHICLE_STATE_ENTERING:
             vehicle_entering_decision_making(vehicle, parking);
             break;
         case VEHICLE_STATE_SEARCHING:
-            vehicle_parking_spot_pathfinding(vehicle, parking, arena);
+            vehicle_parking_spot_pathfinding(vehicle, parking);
             break;
         case VEHICLE_STATE_PARKED:
             vehicle_parked_decision_making(vehicle, parking);
@@ -505,7 +457,7 @@ static void vehicle_tick_move(Vehicle* vehicle, Parking* parking, Arena* arena) 
                 vehicle_determine_leaving_exit(vehicle, parking);
             }
 
-            vehicle_exit_pathfinding(vehicle, parking, arena);
+            vehicle_exit_pathfinding(vehicle, parking);
             break;
         case VEHICLE_STATE_EXITING:
             vehicle_exiting_decision_making(vehicle, parking);
@@ -541,7 +493,6 @@ static VehicleStateKind vehicle_manager_tick_vehicle_check_transition(VehicleMan
                 vehicle->state.kind = VEHICLE_STATE_SEARCHING;
                 vehicle->state.data.searching.parking_slot = NULL;
                 vehicle->state.data.searching.in_parking_slot = false;
-                DYNAMIC_ARRAY_INIT(vehicle->state.data.searching.random_turned_lines);
             }
             break;
         case VEHICLE_STATE_SEARCHING:
@@ -577,7 +528,6 @@ static VehicleStateKind vehicle_manager_tick_vehicle_check_transition(VehicleMan
                 vehicle->state.kind = VEHICLE_STATE_LEAVING;
                 vehicle->state.data.leaving.moving_to_exit = NULL;
                 vehicle->state.data.leaving.exit_line_same_line = false;
-                DYNAMIC_ARRAY_INIT(vehicle->state.data.leaving.random_turned_lines);
             }
             break;
         case VEHICLE_STATE_LEAVING:
@@ -641,8 +591,7 @@ VehicleStateKind vehicle_manager_tick_vehicle(VehicleManager* manager,
 #ifdef DEBUG
     if (!manager->manual_vehicle_control) {
 #endif
-        Arena* arena = manager->arena;
-        vehicle_tick_move(current, parking, arena);
+        vehicle_tick_move(current, parking);
 #ifdef DEBUG
     }
 #endif

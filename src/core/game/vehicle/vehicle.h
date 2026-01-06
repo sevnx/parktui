@@ -99,8 +99,6 @@ typedef union VehicleStateData {
     struct {
         // Is in parking slot
         bool in_parking_slot;
-        // List of position lines that we made decisions
-        PositionLineArray random_turned_lines;
 
         // These attributes are set once we are in the parking slot
         ParkingSlot* parking_slot;
@@ -115,7 +113,6 @@ typedef union VehicleStateData {
         EntryExitSlot* moving_to_exit;
         PositionLine exit_line;
         bool exit_line_same_line;
-        PositionLineArray random_turned_lines;
     } leaving;
     struct {
         EntryExitSlot* exit;

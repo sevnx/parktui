@@ -24,7 +24,7 @@ typedef struct {
     double hourly_rate;
     // (0.0 - 1.0) Prestige of the parking, affects stay duration
     double prestige;
-    // (0.0 - 2.0) Attractiveness of the parking, affects spawn rate
+    // (0.0 - X.X) Attractiveness of the parking, affects spawn rate
     double attractiveness;
     // (0.0 - 1.0) Current satisfaction
     double satisfaction;
