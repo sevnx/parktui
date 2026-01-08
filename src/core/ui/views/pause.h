@@ -6,7 +6,7 @@
 
 typedef enum : int8_t {
     PAUSE_OPTION_RESUME = 0,
-    PAUSE_OPTION_RETURN_TO_MENU,
+    PAUSE_OPTION_ABANDON_SESSION,
     PAUSE_OPTION_QUIT,
 } PauseOption;
 

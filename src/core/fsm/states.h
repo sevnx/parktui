@@ -2,6 +2,7 @@
 
 /** Overlay discriminator for STATE_PAUSE */
 #include "core/fsm/dialog.h"
+#include "core/game/session_state.h"
 
 typedef enum {
     OVERLAY_PAUSE,
@@ -38,7 +39,7 @@ typedef union {
         PausePayload pause;
     } paused;
     struct {
-        char unused;
+        SessionStatus status;
     } finished;
 } StateEnterPayload;
 

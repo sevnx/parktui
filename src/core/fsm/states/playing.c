@@ -103,7 +103,7 @@ void fsm_state_playing_on_frame(FSM* fsm, Action* action) {
     if (session_state->modifiers.status != SESSION_STATUS_RUNNING) {
         action->tag = ACTION_TRANSITION_TO;
         action->data.transition_to.state = STATE_FINISHED;
-        action->data.transition_to.payload.finished.unused = 0;
+        action->data.transition_to.payload.finished.status = session_state->modifiers.status;
     }
 
     fsm->ui->needs_refresh = true;

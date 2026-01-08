@@ -23,8 +23,8 @@ const wchar_t* get_pause_option_string(void* context, PauseOption option) {
     switch (option) {
         case PAUSE_OPTION_RESUME:
             return L"RESUME";
-        case PAUSE_OPTION_RETURN_TO_MENU:
-            return L"RETURN TO MENU";
+        case PAUSE_OPTION_ABANDON_SESSION:
+            return L"ABANDON SESSION";
         case PAUSE_OPTION_QUIT:
             return L"QUIT";
         default:
@@ -103,9 +103,9 @@ void pause_view_handle_input(void* view_ptr, Action* action, bool* needs_redraw,
                     action->data.transition_to.state = STATE_PLAYING;
                     action->data.transition_to.payload.playing.unused = 0;
                     break;
-                case PAUSE_OPTION_RETURN_TO_MENU:
-                    action->data.transition_to.state = STATE_CONFIGURING;
-                    action->data.transition_to.payload.configuring.unused = 0;
+                case PAUSE_OPTION_ABANDON_SESSION:
+                    action->data.transition_to.state = STATE_FINISHED;
+                    action->data.transition_to.payload.finished.status = SESSION_STATUS_ABANDONED;
                     break;
                 case PAUSE_OPTION_QUIT:
                     action->tag = ACTION_QUIT;
