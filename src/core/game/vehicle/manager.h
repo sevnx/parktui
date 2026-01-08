@@ -30,14 +30,13 @@ typedef struct VehicleManager {
 
     /** Session state */
     SessionState* state;
-#ifdef DEBUG
-    /** Manual vehicle control */
-    bool manual_vehicle_control;
-    /** Manual vehicle */
+
+    /** Whether manual mode is active */
+    bool is_manual_mode;
+    /** Currently selected manual vehicle */
     Vehicle* manual_vehicle;
     /** Reverse manual vehicle control */
     bool reverse_manual_vehicle_control;
-#endif
 } VehicleManager;
 
 typedef struct VehicleManagerIterator {
@@ -45,7 +44,10 @@ typedef struct VehicleManagerIterator {
     Vehicle* prev;
 } VehicleManagerIterator;
 
-void vehicle_manager_init(VehicleManager* manager, Arena* arena, SessionState* state);
+void vehicle_manager_init(VehicleManager* manager,
+                          Arena* arena,
+                          SessionState* state,
+                          bool is_manual_mode);
 
 void vehicle_manager_load_models(VehicleManager* manager);
 
@@ -61,14 +63,10 @@ VehicleStateKind vehicle_manager_tick_vehicle(VehicleManager* manager,
                                               VehicleManagerIterator* iterator,
                                               Parking* parking);
 
-#ifdef DEBUG
-void vehicle_manager_toggle_manual_vehicle_control(VehicleManager* manager);
-
 void vehicle_manager_manual_next(VehicleManager* manager);
 
 void vehicle_manager_manual_move(VehicleManager* manager, Parking* parking, Move move);
 
 void vehicle_manager_toggle_reverse(VehicleManager* manager);
-#endif
 
 void vehicle_manager_cleanup(VehicleManager* manager);

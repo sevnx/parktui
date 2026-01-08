@@ -51,6 +51,7 @@ typedef union VehicleMovementResultData {
     } success;
     struct {
         int16_t blocked_by;
+        CellType blocked_cell_type;
     } blocked;
     struct {
         char unused;
@@ -68,7 +69,6 @@ typedef struct VehicleMovementResult {
 typedef enum {
     VEHICLE_PARKED_IDLING,
     VEHICLE_PARKED_REVERSING,
-    VEHICLE_PARKED_TURNING_INTO_ROAD,
     VEHICLE_PARKED_GOING_BACK_IN,
     VEHICLE_PARKED_AFTER_GOING_BACK_IN,
 } VehicleParkedStatus;
@@ -102,12 +102,10 @@ typedef union VehicleStateData {
 
         // These attributes are set once we are in the parking slot
         ParkingSlot* parking_slot;
-        SteeringDirection steer_into_slot;
     } searching;
     struct {
         ParkingSlot* parking_slot;
         VehicleParkedStatus parked_status;
-        SteeringDirection steer_out_of_slot;
     } parked;
     struct {
         EntryExitSlot* moving_to_exit;
@@ -159,6 +157,11 @@ typedef enum {
 
 #define VEHICLE_PROFILE_COUNT 3
 
+typedef enum {
+    VEHICLE_HANDLED_BY_GAME,
+    VEHICLE_HANDLED_BY_PLAYER,
+} VehicleHandler;
+
 typedef struct Vehicle {
     SessionTime since_spawn;
     int16_t id;
@@ -169,6 +172,7 @@ typedef struct Vehicle {
     VehicleColor color;
     VehicleState state;
     VehicleProfile profile;
+    VehicleHandler handled_by;
     struct Vehicle* next;
 } Vehicle;
 

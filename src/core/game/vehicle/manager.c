@@ -28,23 +28,18 @@ typedef struct {
 
 static const char* VEHICLE_MODEL_DIRECTORY = "resources/vehicles/cars";
 
-static bool is_vehicle_out_of_entrance(Vehicle* vehicle, EntryExitSlot* exit);
-
-static ParkingSlot* get_vehicle_at_parking_slot_front(Vehicle* vehicle, Parking* parking);
-
-static EntryExitSlot* get_vehicle_in_exit(Vehicle* vehicle, Parking* parking);
-
 static bool is_position_line_equal(PositionLine line1, PositionLine line2);
 
 static bool is_position_line_on_same_axis(PositionLine line1,
                                           PositionLine line2,
                                           CardinalDirection facing);
 
-static bool is_vehicle_out_of_parking_slot(Vehicle* vehicle, Parking* parking, ParkingSlot* slot);
-
 static void vehicle_collect_moves(Vehicle* vehicle,
                                   Parking* parking,
                                   MoveWithResult moves[STEER_DIRECTION_COUNT]);
+
+static SteeringDirection vehicle_get_out_of_parking_slot_direction(ParkingSlot* slot,
+                                                                   Direction adjacent_road);
 
 static VehicleProfile roll_vehicle_profile(SessionState* state);
 
@@ -78,16 +73,17 @@ void vehicle_model_list_load(VehicleModelList* list, Arena* arena, const char* d
     closedir(dir);
 }
 
-void vehicle_manager_init(VehicleManager* manager, Arena* arena, SessionState* state) {
+void vehicle_manager_init(VehicleManager* manager,
+                          Arena* arena,
+                          SessionState* state,
+                          bool is_manual_mode) {
     manager->free_head = NULL;
     manager->active_head = NULL;
     manager->active_tail = NULL;
     manager->arena = arena;
-#ifdef DEBUG
-    manager->manual_vehicle_control = false;
+    manager->is_manual_mode = is_manual_mode;
     manager->manual_vehicle = NULL;
     manager->reverse_manual_vehicle_control = false;
-#endif
     manager->next_vehicle_id = 0;
     manager->state = state;
 }
@@ -141,12 +137,6 @@ bool vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking) {
         manager->active_tail = vehicle;
     }
 
-#ifdef DEBUG
-    if (manager->manual_vehicle_control && manager->manual_vehicle == NULL) {
-        manager->manual_vehicle = vehicle;
-    }
-#endif
-
     size_t model_count = DYNAMIC_ARRAY_COUNT(manager->models.models);
     if (model_count == 0) {
         EXIT_WITH_MESSAGE("No models available");
@@ -165,8 +155,17 @@ bool vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking) {
       (uint8_t)manager->state->modifiers.frames_to_open_barrier;
     vehicle->next = NULL;
     vehicle->profile = roll_vehicle_profile(manager->state);
+    vehicle->handled_by =
+      manager->is_manual_mode ? VEHICLE_HANDLED_BY_PLAYER : VEHICLE_HANDLED_BY_GAME;
 
-    LOG_INFO("VEHICLE - SPAWNED | ID %d | PROFILE %d", vehicle->id, vehicle->profile);
+    if (manager->is_manual_mode && manager->manual_vehicle == NULL) {
+        manager->manual_vehicle = vehicle;
+    }
+
+    LOG_INFO("VEHICLE - SPAWNED | ID %d | PROFILE %d | HANDLED_BY %s",
+             vehicle->id,
+             vehicle->profile,
+             vehicle->handled_by == VEHICLE_HANDLED_BY_PLAYER ? "PLAYER" : "GAME");
     vehicle_set_road_occupancy(vehicle, temp_arena, parking->map, true);
 
     arena_clear(temp_arena);
@@ -275,7 +274,7 @@ static void vehicle_parking_spot_pathfinding(Vehicle* vehicle, Parking* parking)
         return;
     }
 
-    // Only check the turns, not the forward move
+    // Only check the turns
     for (int i = 0; i < STEER_DIRECTION_COUNT - 1; i++) {
         MoveWithResult move = move_results[i];
         if (move.result.kind == VEHICLE_MOVEMENT_RESULT_SUCCESS) {
@@ -288,7 +287,6 @@ static void vehicle_parking_spot_pathfinding(Vehicle* vehicle, Parking* parking)
                 }
                 vehicle->state.data.searching.parking_slot = cell->data.parking_slot.parking_slot;
                 vehicle->state.data.searching.in_parking_slot = true;
-                vehicle->state.data.searching.steer_into_slot = move.move.steer_dir;
                 return;
             }
         }
@@ -323,6 +321,12 @@ static void vehicle_parking_spot_pathfinding(Vehicle* vehicle, Parking* parking)
     }
 }
 
+static bool vehicle_parked_should_turn_into_road(VehicleMovementResult result) {
+    return result.kind == VEHICLE_MOVEMENT_RESULT_CANNOT_MOVE ||
+           (result.kind == VEHICLE_MOVEMENT_RESULT_BLOCKED &&
+            result.data.blocked.blocked_cell_type != ROAD);
+}
+
 static void vehicle_parked_decision_making(Vehicle* vehicle, Parking* parking) {
     switch (vehicle->state.data.parked.parked_status) {
         case VEHICLE_PARKED_IDLING:
@@ -331,33 +335,31 @@ static void vehicle_parked_decision_making(Vehicle* vehicle, Parking* parking) {
             }
             break;
         case VEHICLE_PARKED_REVERSING:
+            Move reverse_move = (Move){ .drive_dir = DRIVE_REVERSE, .steer_dir = STEER_STRAIGHT };
             VehicleMovementResult reverse_move_result =
-              vehicle_check_move(vehicle,
-                                 parking->map,
-                                 (Move){ .drive_dir = DRIVE_REVERSE, .steer_dir = STEER_STRAIGHT });
-            LOG_DEBUG("VEHICLE - PARKED | %d | TRYING TO REVERSE", vehicle->id);
+              vehicle_check_move(vehicle, parking->map, reverse_move);
             if (reverse_move_result.kind == VEHICLE_MOVEMENT_RESULT_SUCCESS) {
-                vehicle_move(vehicle,
-                             parking,
-                             (Move){ .drive_dir = DRIVE_REVERSE, .steer_dir = STEER_STRAIGHT });
-            } else {
-                LOG_DEBUG("VEHICLE - PARKED | %d | CANNOT MOVE, TURNING INTO ROAD", vehicle->id);
-                vehicle->state.data.parked.parked_status = VEHICLE_PARKED_TURNING_INTO_ROAD;
-            }
-            break;
-        case VEHICLE_PARKED_TURNING_INTO_ROAD:
-            Move parked_turn_move =
-              (Move){ .drive_dir = DRIVE_REVERSE,
-                      .steer_dir = vehicle->state.data.parked.steer_out_of_slot };
-            VehicleMovementResult turn_move_result =
-              vehicle_check_move(vehicle, parking->map, parked_turn_move);
-            if (turn_move_result.kind == VEHICLE_MOVEMENT_RESULT_SUCCESS) {
-                LOG_DEBUG("VEHICLE - PARKED | %d | TURNING INTO ROAD SUCCESS, MOVING FORWARD",
-                          vehicle->id);
-                vehicle_move(vehicle, parking, parked_turn_move);
-            } else {
-                LOG_DEBUG("VEHICLE - PARKED | %d | TURNING INTO ROAD BLOCKED, GOING BACK IN",
-                          vehicle->id);
+                vehicle_move(vehicle, parking, reverse_move);
+            } else if (vehicle_parked_should_turn_into_road(reverse_move_result)) {
+                PositionLine rear = vehicle_get_rear_line(vehicle->facing, vehicle->front);
+                Cell* rear_cell = &parking->map->cells[rear.start.y][rear.start.x];
+                if (rear_cell->type != ROAD) {
+                    EXIT_WITH_MESSAGE("VEHICLE - PARKED | %d | REAR CELL IS NOT A ROAD",
+                                      vehicle->id);
+                }
+                Move parked_turn_move =
+                  (Move){ .drive_dir = DRIVE_REVERSE,
+                          .steer_dir = vehicle_get_out_of_parking_slot_direction(
+                            vehicle->state.data.parked.parking_slot,
+                            rear_cell->data.road.direction) };
+                VehicleMovementResult turn_move_result =
+                  vehicle_check_move(vehicle, parking->map, parked_turn_move);
+                if (turn_move_result.kind == VEHICLE_MOVEMENT_RESULT_SUCCESS) {
+                    vehicle_move(vehicle, parking, parked_turn_move);
+                } else {
+                    vehicle->state.data.parked.parked_status = VEHICLE_PARKED_GOING_BACK_IN;
+                }
+            } else if (reverse_move_result.kind == VEHICLE_MOVEMENT_RESULT_BLOCKED) {
                 vehicle->state.data.parked.parked_status = VEHICLE_PARKED_GOING_BACK_IN;
             }
             break;
@@ -365,7 +367,6 @@ static void vehicle_parked_decision_making(Vehicle* vehicle, Parking* parking) {
             PositionLine parking_slot_enter_line =
               parking_get_parking_slot_front(vehicle->state.data.parked.parking_slot);
             if (is_position_line_equal(vehicle->front, parking_slot_enter_line)) {
-                LOG_DEBUG("VEHICLE | %d | REACHED PARKING SLOT ENTER LINE, REVERSING", vehicle->id);
                 vehicle->state.data.parked.parked_status = VEHICLE_PARKED_AFTER_GOING_BACK_IN;
             } else {
                 Move into_slot_move =
@@ -474,6 +475,12 @@ static void vehicle_tick_move(Vehicle* vehicle, Parking* parking) {
 static VehicleStateKind vehicle_manager_tick_vehicle_check_transition(VehicleManager* manager,
                                                                       Vehicle* vehicle,
                                                                       Parking* parking) {
+    PositionLine front = vehicle->front;
+    Cell* front_cell = &parking->map->cells[front.start.y][front.start.x];
+
+    PositionLine rear = vehicle_get_rear_line(vehicle->facing, vehicle->front);
+    Cell* rear_cell = &parking->map->cells[rear.start.y][rear.start.x];
+
     switch (vehicle->state.kind) {
         case VEHICLE_STATE_ENTERING:
             if (vehicle->state.data.entering.frames_to_open_barrier > 0) {
@@ -484,8 +491,7 @@ static VehicleStateKind vehicle_manager_tick_vehicle_check_transition(VehicleMan
                                                    vehicle->state.data.entering.entry);
             }
 
-            // Check if out of entrance
-            if (is_vehicle_out_of_entrance(vehicle, vehicle->state.data.entering.entry)) {
+            if (rear_cell->type != ENTRY && rear_cell->type != BARRIER) {
                 vehicle->state.data.entering.entry->barrier_state = BARRIER_STATE_CLOSED;
                 vehicle->state.data.entering.entry->slot.occupied_by = SLOT_UNOCCUPIED;
                 dirty_tracker_mark_entry_exit_slot(&parking->dirty_tracker,
@@ -496,32 +502,31 @@ static VehicleStateKind vehicle_manager_tick_vehicle_check_transition(VehicleMan
             }
             break;
         case VEHICLE_STATE_SEARCHING:
-            ParkingSlot* parking_slot = get_vehicle_at_parking_slot_front(vehicle, parking);
-            if (parking_slot != NULL) {
-                vehicle->state.kind = VEHICLE_STATE_PARKED;
-                vehicle->state.data.parked.parking_slot = parking_slot;
-                vehicle->state.data.parked.parking_slot->slot.occupied_by = vehicle->id;
-                dirty_tracker_mark_parking_slot(&parking->dirty_tracker,
-                                                vehicle->state.data.parked.parking_slot);
-                vehicle->state.data.parked.parked_status = VEHICLE_PARKED_IDLING;
-                vehicle->state.data.parked.steer_out_of_slot =
-                  vehicle->state.data.searching.steer_into_slot == STEER_LEFT ? STEER_RIGHT
-                                                                              : STEER_LEFT;
-            } else {
-                EntryExitSlot* in_exit = get_vehicle_in_exit(vehicle, parking);
-                if (in_exit != NULL) {
-                    LOG_WARN("VEHICLE | %d | DID NOT PARK - BUT LEFT");
-                    vehicle->state.kind = VEHICLE_STATE_EXITING;
-                    vehicle->state.data.exiting.exit = in_exit;
-                    vehicle->state.data.exiting.exit->slot.occupied_by = vehicle->id;
-                    vehicle->state.data.exiting.is_in_front_of_barrier = false;
+            if (front_cell->type == PARKING_SLOT) {
+                ParkingSlot* parking_slot = front_cell->data.parking_slot.parking_slot;
+                if (vehicle->state.data.searching.parking_slot == NULL) {
+                    vehicle->state.data.searching.parking_slot = parking_slot;
+                } else {
+                    PositionLine parking_slot_front = parking_get_parking_slot_front(parking_slot);
+                    if (is_position_line_equal(front, parking_slot_front)) {
+                        vehicle->state.kind = VEHICLE_STATE_PARKED;
+                        vehicle->state.data.parked.parking_slot = parking_slot;
+                        vehicle->state.data.parked.parking_slot->slot.occupied_by = vehicle->id;
+                        dirty_tracker_mark_parking_slot(&parking->dirty_tracker,
+                                                        vehicle->state.data.parked.parking_slot);
+                        vehicle->state.data.parked.parked_status = VEHICLE_PARKED_IDLING;
+                    }
                 }
+            } else if (front_cell->type == EXIT) {
+                EntryExitSlot* exit = front_cell->data.exit.exit;
+                vehicle->state.kind = VEHICLE_STATE_EXITING;
+                vehicle->state.data.exiting.exit = exit;
+                vehicle->state.data.exiting.exit->slot.occupied_by = vehicle->id;
+                vehicle->state.data.exiting.is_in_front_of_barrier = false;
             }
-
             break;
         case VEHICLE_STATE_PARKED:
-            if (is_vehicle_out_of_parking_slot(
-                  vehicle, parking, vehicle->state.data.parked.parking_slot)) {
+            if (front_cell->type != PARKING_SLOT) {
                 vehicle->state.data.parked.parking_slot->slot.occupied_by = SLOT_UNOCCUPIED;
                 dirty_tracker_mark_parking_slot(&parking->dirty_tracker,
                                                 vehicle->state.data.parked.parking_slot);
@@ -531,10 +536,10 @@ static VehicleStateKind vehicle_manager_tick_vehicle_check_transition(VehicleMan
             }
             break;
         case VEHICLE_STATE_LEAVING:
-            EntryExitSlot* in_exit = get_vehicle_in_exit(vehicle, parking);
-            if (in_exit != NULL) {
+            if (front_cell->type == EXIT) {
+                EntryExitSlot* exit = front_cell->data.exit.exit;
                 vehicle->state.kind = VEHICLE_STATE_EXITING;
-                vehicle->state.data.exiting.exit = in_exit;
+                vehicle->state.data.exiting.exit = exit;
                 vehicle->state.data.exiting.exit->slot.occupied_by = vehicle->id;
                 vehicle->state.data.exiting.is_in_front_of_barrier = false;
                 dirty_tracker_mark_entry_exit_slot(&parking->dirty_tracker,
@@ -588,13 +593,11 @@ VehicleStateKind vehicle_manager_tick_vehicle(VehicleManager* manager,
 
     session_time_tick(&current->since_spawn);
 
-#ifdef DEBUG
-    if (!manager->manual_vehicle_control) {
-#endif
+    // Only tick vehicles handled by the game
+    if (current->handled_by == VEHICLE_HANDLED_BY_GAME) {
         vehicle_tick_move(current, parking);
-#ifdef DEBUG
     }
-#endif
+
     VehicleStateKind current_state = current->state.kind;
     VehicleStateKind new_state =
       vehicle_manager_tick_vehicle_check_transition(manager, current, parking);
@@ -603,6 +606,12 @@ VehicleStateKind vehicle_manager_tick_vehicle(VehicleManager* manager,
             case VEHICLE_STATE_PARKED:
                 LOG_INFO("VEHICLE %d - NOW PARKED", current->id);
                 parking->parked_vehicle_count++;
+                if (current->handled_by == VEHICLE_HANDLED_BY_PLAYER) {
+                    current->handled_by = VEHICLE_HANDLED_BY_GAME;
+                    if (manager->manual_vehicle == current) {
+                        vehicle_manager_manual_next(manager);
+                    }
+                }
                 break;
             case VEHICLE_STATE_LEAVING:
                 LOG_INFO("VEHICLE %d - NOW LEAVING", current->id);
@@ -618,11 +627,10 @@ VehicleStateKind vehicle_manager_tick_vehicle(VehicleManager* manager,
                 LOG_INFO("VEHICLE %d - NOW EXITING", current->id);
                 break;
             case VEHICLE_STATE_EXITED:
-#ifdef DEBUG
-                if (manager->manual_vehicle_control) {
+                // Clear manual vehicle reference if this was the selected vehicle
+                if (manager->manual_vehicle == current) {
                     manager->manual_vehicle = NULL;
                 }
-#endif
                 break;
         }
     }
@@ -665,23 +673,6 @@ static void vehicle_collect_moves(Vehicle* vehicle,
     }
 }
 
-static bool is_vehicle_out_of_entrance(Vehicle* vehicle, EntryExitSlot* entrance) {
-    PositionLine rear = vehicle_get_rear_line(vehicle->facing, vehicle->front);
-    Position entrance_barrier = entrance->barrier_positions[0];
-    switch (entrance->orientation) {
-        case CARDINAL_DIRECTION_NORTH:
-            return rear.start.y < entrance_barrier.y;
-        case CARDINAL_DIRECTION_SOUTH:
-            return rear.start.y > entrance_barrier.y;
-        case CARDINAL_DIRECTION_EAST:
-            return rear.start.x > entrance_barrier.x;
-        case CARDINAL_DIRECTION_WEST:
-            return rear.start.x < entrance_barrier.x;
-        default:
-            EXIT_WITH_MESSAGE("VEHICLE - OUT OF ENTRANCE | INVALID ORIENTATION");
-    }
-}
-
 static bool is_position_line_equal(PositionLine line1, PositionLine line2) {
     return (line1.start.x == line2.start.x && line1.start.y == line2.start.y &&
             line1.end.x == line2.end.x && line1.end.y == line2.end.y) ||
@@ -689,62 +680,44 @@ static bool is_position_line_equal(PositionLine line1, PositionLine line2) {
             line1.end.x == line2.start.x && line1.end.y == line2.start.y);
 }
 
-static bool is_vehicle_out_of_parking_slot(Vehicle* vehicle, Parking* parking, ParkingSlot* slot) {
-    PositionLine slot_front = parking_get_parking_slot_enter_line(slot);
+void vehicle_manager_manual_next(VehicleManager* manager) {
+    if (!manager->is_manual_mode) {
+        return;
+    }
 
-    Arena* temp_arena = scratch_arena_get();
-    bool is_in_position_line =
-      vehicle_is_in_position_line(vehicle, slot_front, parking->map, temp_arena);
-    arena_clear(temp_arena);
+    Vehicle* start = manager->manual_vehicle;
+    Vehicle* current = start ? start->next : manager->active_head;
 
-    return !is_in_position_line;
-}
+    // Search for next player-controlled vehicle
+    while (current != NULL && current != start) {
+        if (current->handled_by == VEHICLE_HANDLED_BY_PLAYER) {
+            manager->manual_vehicle = current;
+            return;
+        }
+        current = current->next;
+    }
 
-static ParkingSlot* get_vehicle_at_parking_slot_front(Vehicle* vehicle, Parking* parking) {
-    PositionLine front = vehicle->front;
-
-    Cell* cell = &parking->map->cells[front.start.y][front.start.x];
-    if (cell->type == PARKING_SLOT) {
-        ParkingSlot* parking_slot = cell->data.parking_slot.parking_slot;
-        PositionLine parking_slot_front = parking_get_parking_slot_front(parking_slot);
-        if (is_position_line_equal(front, parking_slot_front)) {
-            return parking_slot;
+    // Wrap around from the beginning if needed
+    if (start != NULL) {
+        current = manager->active_head;
+        while (current != NULL && current != start) {
+            if (current->handled_by == VEHICLE_HANDLED_BY_PLAYER) {
+                manager->manual_vehicle = current;
+                return;
+            }
+            current = current->next;
         }
     }
-    return NULL;
-}
 
-static EntryExitSlot* get_vehicle_in_exit(Vehicle* vehicle, Parking* parking) {
-    PositionLine front = vehicle->front;
-    Cell* cell = &parking->map->cells[front.start.y][front.start.x];
-    if (cell->type == EXIT) {
-        return cell->data.exit.exit;
-    }
-    return NULL;
-}
-
-#ifdef DEBUG
-void vehicle_manager_toggle_manual_vehicle_control(VehicleManager* manager) {
-    manager->manual_vehicle_control = !manager->manual_vehicle_control;
-    if (manager->manual_vehicle_control) {
-        manager->manual_vehicle = manager->active_head;
+    if (start != NULL && start->handled_by == VEHICLE_HANDLED_BY_PLAYER) {
+        manager->manual_vehicle = start;
     } else {
         manager->manual_vehicle = NULL;
     }
 }
 
-void vehicle_manager_manual_next(VehicleManager* manager) {
-    if (manager->manual_vehicle == NULL) {
-        return;
-    }
-    manager->manual_vehicle = manager->manual_vehicle->next;
-    if (manager->manual_vehicle == NULL) {
-        manager->manual_vehicle = manager->active_head;
-    }
-}
-
 void vehicle_manager_manual_move(VehicleManager* manager, Parking* parking, Move move) {
-    if (manager->manual_vehicle == NULL) {
+    if (!manager->is_manual_mode || manager->manual_vehicle == NULL) {
         return;
     }
 
@@ -759,8 +732,6 @@ void vehicle_manager_manual_move(VehicleManager* manager, Parking* parking, Move
 void vehicle_manager_toggle_reverse(VehicleManager* manager) {
     manager->reverse_manual_vehicle_control = !manager->reverse_manual_vehicle_control;
 }
-
-#endif
 
 void vehicle_manager_cleanup(VehicleManager* manager) {
     manager->active_head = NULL;
@@ -891,4 +862,35 @@ static bool is_position_line_on_same_axis(PositionLine line1,
     }
 
     EXIT_WITH_MESSAGE("Invalid cardinal direction %d", facing);
+}
+
+static SteeringDirection vehicle_get_out_of_parking_slot_direction(ParkingSlot* slot,
+                                                                   Direction adjacent_road) {
+    switch (slot->orientation) {
+        case CARDINAL_DIRECTION_NORTH:
+            if (adjacent_road == EAST) {
+                return STEER_RIGHT;
+            } else {
+                return STEER_LEFT;
+            }
+        case CARDINAL_DIRECTION_SOUTH:
+            if (adjacent_road == EAST) {
+                return STEER_LEFT;
+            } else {
+                return STEER_RIGHT;
+            }
+        case CARDINAL_DIRECTION_EAST:
+            if (adjacent_road == NORTH) {
+                return STEER_LEFT;
+            } else {
+                return STEER_RIGHT;
+            }
+        case CARDINAL_DIRECTION_WEST:
+            if (adjacent_road == NORTH) {
+                return STEER_RIGHT;
+            } else {
+                return STEER_LEFT;
+            }
+        default:
+    }
 }

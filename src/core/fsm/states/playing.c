@@ -110,11 +110,11 @@ void fsm_state_playing_on_frame(FSM* fsm, Action* action) {
 
 void fsm_state_playing_on_input(FSM* fsm, Action* action, int ch) {
     Session* session = fsm->current_session;
+    VehicleManager* manager = &session->vehicle_manager;
 
-#ifdef DEBUG
     DriveDirection drive_dir =
-      session->vehicle_manager.reverse_manual_vehicle_control ? DRIVE_REVERSE : DRIVE_FORWARD;
-#endif
+      manager->reverse_manual_vehicle_control ? DRIVE_REVERSE : DRIVE_FORWARD;
+
     switch (ch) {
         case TERM_ESC_KEY:
             action->tag = ACTION_TRANSITION_TO;
@@ -126,36 +126,40 @@ void fsm_state_playing_on_input(FSM* fsm, Action* action, int ch) {
             action->data.transition_to.state = STATE_PAUSE;
             action->data.transition_to.payload.paused.pause.kind = OVERLAY_UPGRADE;
             break;
-#ifdef DEBUG
-        case 'c':
-            vehicle_manager_spawn_vehicle(&session->vehicle_manager, &session->parking);
-            break;
-        case 's':
-            vehicle_manager_toggle_manual_vehicle_control(&session->vehicle_manager);
-            break;
         case 'n':
-            vehicle_manager_manual_next(&session->vehicle_manager);
+            if (manager->is_manual_mode) {
+                vehicle_manager_manual_next(manager);
+            }
             break;
         case 'r':
-            vehicle_manager_toggle_reverse(&session->vehicle_manager);
+            if (manager->is_manual_mode) {
+                vehicle_manager_toggle_reverse(manager);
+            }
             break;
         case KEY_LEFT:
-            vehicle_manager_manual_move(&session->vehicle_manager,
-                                        &session->parking,
-                                        (Move){ .drive_dir = drive_dir, .steer_dir = STEER_LEFT });
+            if (manager->is_manual_mode) {
+                vehicle_manager_manual_move(
+                  manager,
+                  &session->parking,
+                  (Move){ .drive_dir = drive_dir, .steer_dir = STEER_LEFT });
+            }
             break;
         case KEY_RIGHT:
-            vehicle_manager_manual_move(&session->vehicle_manager,
-                                        &session->parking,
-                                        (Move){ .drive_dir = drive_dir, .steer_dir = STEER_RIGHT });
+            if (manager->is_manual_mode) {
+                vehicle_manager_manual_move(
+                  manager,
+                  &session->parking,
+                  (Move){ .drive_dir = drive_dir, .steer_dir = STEER_RIGHT });
+            }
             break;
         case KEY_UP:
-            vehicle_manager_manual_move(
-              &session->vehicle_manager,
-              &session->parking,
-              (Move){ .drive_dir = drive_dir, .steer_dir = STEER_STRAIGHT });
+            if (manager->is_manual_mode) {
+                vehicle_manager_manual_move(
+                  manager,
+                  &session->parking,
+                  (Move){ .drive_dir = drive_dir, .steer_dir = STEER_STRAIGHT });
+            }
             break;
-#endif
         default:
             break;
     }

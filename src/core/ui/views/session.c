@@ -374,23 +374,14 @@ void game_view_refresh_status_bar(Arena* frame, const SessionView* view) {
     TextConfig text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
                                            .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
                                            .absolute = { .x = 0, .y = 0 } };
-#ifdef DEBUG
-    if (view->vehicle_manager->manual_vehicle_control) {
+    if (view->vehicle_manager->is_manual_mode) {
         text_draw(frame,
                   &view->status_bar,
                   &text_config,
-                  L"'s' - TOGGLE MANUAL (OFF) | 'e' - UPGRADES | 'r' TOGGLE REVERSE | 'n' - NEXT | "
-                  L"'c' - SPAWN "
-                  L"| '↑ / ← / →' - MOVE");
+                  L"ESC - PAUSE | 'e' - UPGRADES | 'n' - NEXT CAR | 'r' - REVERSE | ↑/←/→ - MOVE");
     } else {
-        text_draw(frame,
-                  &view->status_bar,
-                  &text_config,
-                  L"'s' - TOGGLE MANUAL (ON) | 'e' - UPGRADES | 'c' - SPAWN VEHICLE");
+        text_draw(frame, &view->status_bar, &text_config, L"ESC - PAUSE | 'e' - UPGRADES");
     }
-#else
-    text_draw(frame, &view->status_bar, &text_config, L"ESC - PAUSE | 'e' - UPGRADES");
-#endif
 }
 
 void game_view_update_hud_content(Arena* frame, const SessionView* view) {
@@ -482,14 +473,12 @@ void game_view_refresh_vehicles(SessionView* view) {
         vehicle = next;
     }
 
-#ifdef DEBUG
-    if (view->vehicle_manager->manual_vehicle_control) {
+    if (view->vehicle_manager->is_manual_mode) {
         Vehicle* manual_vehicle = view->vehicle_manager->manual_vehicle;
         if (manual_vehicle != NULL) {
             game_view_draw_vehicle(&view->middle.content_win, manual_vehicle, TERM_COLOR_BLACK);
         }
     }
-#endif
 
     UNWRAP_RESULT(wnoutrefresh(view->middle.content_win.win));
 }
