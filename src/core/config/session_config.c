@@ -41,15 +41,15 @@ const SessionModifiers SESSION_MODIFIERS_BY_LEVEL[LEVEL_COUNT] = {
     },
     [LEVEL_MANUAL] = {
         .base_spawn_rate = 0.005,
-        .frames_to_open_barrier = 80,
-        .hourly_rate = 5,
-        .prestige = 0.0,
+        .frames_to_open_barrier = 35,
+        .hourly_rate = 5.0,
+        .prestige = 0.5,
         .attractiveness = 0.2,
-        .satisfaction = 0.7,
-        .satisfaction_daily_change = -0.003,
-        .balance = 15000.0,
-        .daily_expenses = 800.0,
-        .random_event_occurrence_probability = 0.0005,
+        .satisfaction = 0.6,
+        .satisfaction_daily_change = 0.00,
+        .balance = 6000.0,
+        .daily_expenses = 500.0,
+        .random_event_occurrence_probability = 0.0,
     },
 };
 
