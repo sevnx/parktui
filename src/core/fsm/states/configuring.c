@@ -93,7 +93,6 @@ void fsm_state_configuring_on_input(FSM* fsm, Action* action, int ch) {
             } else if (current_view == SCREEN_MAP_SELECT) {
                 action->tag = ACTION_TRANSITION_TO;
                 action->data.transition_to.state = STATE_PLAYING;
-                action->data.transition_to.payload.playing.unused = 0;
             }
             break;
         case 'q':

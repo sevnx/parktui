@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/fsm/action.h"
+#include "core/game/session_state.h"
 #include "core/ui/components/menu_select.h"
 #include "lib/ui/window.h"
 
@@ -16,9 +17,10 @@ typedef struct {
     ParkTuiWindow title;
     int8_t selected_option;
     MenuSelect option_select;
+    SessionStatus* session_status;
 } PauseView;
 
-void pause_view_init_data(PauseView* view);
+void pause_view_init_data(PauseView* view, SessionStatus* session_status);
 
 void pause_view_init_windows(void* view_ptr, Arena* arena, Size size);
 

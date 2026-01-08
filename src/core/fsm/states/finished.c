@@ -17,7 +17,7 @@ void fsm_state_finished_on_enter(FSM* fsm, StateEnterPayload* payload) {
         EXIT_WITH_MESSAGE("Failed to allocate game over view");
     }
 
-    game_over_view_init_data(game_over_view, session_state, payload->finished.status);
+    game_over_view_init_data(game_over_view, session_state, session_state->modifiers.status);
     ui_reset_base(fsm->ui);
     ui_set_base(fsm->ui, game_over_view, SCREEN_GAME_OVER, fsm->ui->term_size);
 }
@@ -40,5 +40,4 @@ void fsm_state_finished_on_input(FSM* fsm, Action* action, int ch) {
 
     action->tag = ACTION_TRANSITION_TO;
     action->data.transition_to.state = STATE_CONFIGURING;
-    action->data.transition_to.payload.configuring.unused = 0;
 }

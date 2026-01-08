@@ -11,7 +11,6 @@ typedef enum {
     SESSION_STATUS_RUNNING,
     SESSION_STATUS_WON,
     SESSION_STATUS_LOST,
-    SESSION_STATUS_ABANDONED,
 } SessionStatus;
 
 typedef struct {

@@ -103,7 +103,6 @@ void fsm_state_playing_on_frame(FSM* fsm, Action* action) {
     if (session_state->modifiers.status != SESSION_STATUS_RUNNING) {
         action->tag = ACTION_TRANSITION_TO;
         action->data.transition_to.state = STATE_FINISHED;
-        action->data.transition_to.payload.finished.status = session_state->modifiers.status;
     }
 
     fsm->ui->needs_refresh = true;
@@ -121,13 +120,11 @@ void fsm_state_playing_on_input(FSM* fsm, Action* action, int ch) {
             action->tag = ACTION_TRANSITION_TO;
             action->data.transition_to.state = STATE_PAUSE;
             action->data.transition_to.payload.paused.pause.kind = OVERLAY_PAUSE;
-            action->data.transition_to.payload.paused.pause.data.pause.unused = 0;
             break;
         case 'e':
             action->tag = ACTION_TRANSITION_TO;
             action->data.transition_to.state = STATE_PAUSE;
             action->data.transition_to.payload.paused.pause.kind = OVERLAY_UPGRADE;
-            action->data.transition_to.payload.paused.pause.data.upgrade.unused = 0;
             break;
 #ifdef DEBUG
         case 'c':
