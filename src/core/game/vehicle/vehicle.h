@@ -156,6 +156,7 @@ typedef enum {
 } VehicleProfile;
 
 #define VEHICLE_PROFILE_COUNT 3
+#define VEHICLE_BLOCKED_BY_PATIENCE_MAX 30
 
 typedef enum {
     VEHICLE_HANDLED_BY_GAME,
@@ -173,6 +174,7 @@ typedef struct Vehicle {
     VehicleState state;
     VehicleProfile profile;
     VehicleHandler handled_by;
+    int8_t blocked_patience;
     struct Vehicle* next;
 } Vehicle;
 

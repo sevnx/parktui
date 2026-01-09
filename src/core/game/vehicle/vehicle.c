@@ -225,6 +225,7 @@ VehicleMovementResult vehicle_check_move(const Vehicle* vehicle, const Map* map,
 }
 
 void vehicle_move(Vehicle* vehicle, Parking* parking, Move move) {
+    vehicle->blocked_patience = 0;
     switch (move.steer_dir) {
         case STEER_RIGHT:
             assert(vehicle_turn_check(vehicle, parking->map, move.drive_dir, STEER_RIGHT).kind ==
