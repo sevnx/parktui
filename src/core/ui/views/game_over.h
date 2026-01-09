@@ -18,9 +18,12 @@ typedef struct {
     StatCard stat_cards[STAT_CARD_KIND_COUNT];
     ParkTuiWindow footer;
     SessionState* session_state;
+    SessionStatus status;
 } GameOverView;
 
-void game_over_view_init_data(GameOverView* view, SessionState* session_state);
+void game_over_view_init_data(GameOverView* view,
+                              SessionState* session_state,
+                              SessionStatus status);
 
 void game_over_view_init_windows(void* view_ptr, Arena* arena, Size size);
 

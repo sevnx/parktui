@@ -61,8 +61,11 @@ const wchar_t** get_game_over_title(SessionStatus status) {
 
 static const wchar_t* FOOTER_TEXT = L"Press any key to return to MENU";
 
-void game_over_view_init_data(GameOverView* view, SessionState* session_state) {
+void game_over_view_init_data(GameOverView* view,
+                              SessionState* session_state,
+                              SessionStatus status) {
     view->session_state = session_state;
+    view->status = status;
 }
 
 void game_over_view_init_windows(void* view_ptr, Arena* arena, Size size) {

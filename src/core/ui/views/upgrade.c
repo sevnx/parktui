@@ -144,7 +144,6 @@ void upgrade_view_handle_input(void* view_ptr, Action* action, bool* needs_redra
         case TERM_ESC_KEY:
             action->tag = ACTION_TRANSITION_TO;
             action->data.transition_to.state = STATE_PLAYING;
-            action->data.transition_to.payload.playing.unused = 0;
             break;
         case '\n':
             action->tag = ACTION_UPGRADE_PURCHASED;

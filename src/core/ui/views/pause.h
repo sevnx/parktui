@@ -1,12 +1,13 @@
 #pragma once
 
 #include "core/fsm/action.h"
+#include "core/game/session_state.h"
 #include "core/ui/components/menu_select.h"
 #include "lib/ui/window.h"
 
 typedef enum : int8_t {
     PAUSE_OPTION_RESUME = 0,
-    PAUSE_OPTION_RETURN_TO_MENU,
+    PAUSE_OPTION_ABANDON_SESSION,
     PAUSE_OPTION_QUIT,
 } PauseOption;
 
@@ -16,9 +17,10 @@ typedef struct {
     ParkTuiWindow title;
     int8_t selected_option;
     MenuSelect option_select;
+    SessionStatus* session_status;
 } PauseView;
 
-void pause_view_init_data(PauseView* view);
+void pause_view_init_data(PauseView* view, SessionStatus* session_status);
 
 void pause_view_init_windows(void* view_ptr, Arena* arena, Size size);
 

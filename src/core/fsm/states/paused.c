@@ -15,7 +15,7 @@ void fsm_state_paused_on_enter(FSM* fsm, StateEnterPayload* payload) {
             if (pause_view == NULL) {
                 EXIT_WITH_MESSAGE("Failed to allocate pause view");
             }
-            pause_view_init_data(pause_view);
+            pause_view_init_data(pause_view, &fsm->current_session->session_state.modifiers.status);
             ui_push_overlay(fsm->ui, pause_view, SCREEN_PAUSE, fsm->ui->term_size);
             break;
         }

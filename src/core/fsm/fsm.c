@@ -59,7 +59,7 @@ void fsm_init(FSM* fsm,
     fsm->game_config = game_config;
     DYNAMIC_ARRAY_INIT(fsm->maps);
     map_list_load(&fsm->maps, game_config.map_directory, fsm->arenas->game);
-    StateEnterPayload initial_payload = { .configuring = { .unused = 0 } };
+    StateEnterPayload initial_payload = { .configuring = {} };
     fsm_transition_to(fsm, initial_state, &initial_payload);
 }
 

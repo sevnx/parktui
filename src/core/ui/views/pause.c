@@ -23,8 +23,8 @@ const wchar_t* get_pause_option_string(void* context, PauseOption option) {
     switch (option) {
         case PAUSE_OPTION_RESUME:
             return L"RESUME";
-        case PAUSE_OPTION_RETURN_TO_MENU:
-            return L"RETURN TO MENU";
+        case PAUSE_OPTION_ABANDON_SESSION:
+            return L"ABANDON SESSION";
         case PAUSE_OPTION_QUIT:
             return L"QUIT";
         default:
@@ -32,7 +32,7 @@ const wchar_t* get_pause_option_string(void* context, PauseOption option) {
     }
 }
 
-void pause_view_init_data(PauseView* view) {
+void pause_view_init_data(PauseView* view, SessionStatus* session_status) {
     view->selected_option = PAUSE_OPTION_RESUME;
     menu_select_init_data(&view->option_select,
                           &view->selected_option,
@@ -40,6 +40,7 @@ void pause_view_init_data(PauseView* view) {
                           TERM_COLOR_MAGENTA,
                           get_pause_option_string,
                           NULL);
+    view->session_status = session_status;
 }
 
 void pause_view_init_windows(void* view_ptr, Arena* arena, Size size) {
@@ -101,11 +102,11 @@ void pause_view_handle_input(void* view_ptr, Action* action, bool* needs_redraw,
             switch ((PauseOption)view->selected_option) {
                 case PAUSE_OPTION_RESUME:
                     action->data.transition_to.state = STATE_PLAYING;
-                    action->data.transition_to.payload.playing.unused = 0;
                     break;
-                case PAUSE_OPTION_RETURN_TO_MENU:
-                    action->data.transition_to.state = STATE_CONFIGURING;
-                    action->data.transition_to.payload.configuring.unused = 0;
+                case PAUSE_OPTION_ABANDON_SESSION:
+                    *view->session_status = SESSION_STATUS_LOST;
+                    action->tag = ACTION_TRANSITION_TO;
+                    action->data.transition_to.state = STATE_FINISHED;
                     break;
                 case PAUSE_OPTION_QUIT:
                     action->tag = ACTION_QUIT;
