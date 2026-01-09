@@ -157,6 +157,7 @@ bool vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking) {
     vehicle->profile = roll_vehicle_profile(manager->state);
     vehicle->handled_by =
       manager->is_manual_mode ? VEHICLE_HANDLED_BY_PLAYER : VEHICLE_HANDLED_BY_GAME;
+    vehicle->blocked_patience = 0;
 
     if (manager->is_manual_mode && manager->manual_vehicle == NULL) {
         manager->manual_vehicle = vehicle;
@@ -312,10 +313,16 @@ static void vehicle_parking_spot_pathfinding(Vehicle* vehicle, Parking* parking)
 
     if (!vehicle_random_move(vehicle, parking, move_results)) {
         if (move_results[STEER_STRAIGHT].result.kind == VEHICLE_MOVEMENT_RESULT_BLOCKED) {
-            Move reverse_move = (Move){ .drive_dir = DRIVE_REVERSE, .steer_dir = STEER_STRAIGHT };
-            if (vehicle_check_move(vehicle, parking->map, reverse_move).kind ==
-                VEHICLE_MOVEMENT_RESULT_SUCCESS) {
-                vehicle_move(vehicle, parking, reverse_move);
+            if (vehicle->blocked_patience < VEHICLE_BLOCKED_BY_PATIENCE_MAX) {
+                vehicle->blocked_patience++;
+            } else {
+                Move reverse_move =
+                  (Move){ .drive_dir = DRIVE_REVERSE, .steer_dir = STEER_STRAIGHT };
+                if (vehicle_check_move(vehicle, parking->map, reverse_move).kind ==
+                    VEHICLE_MOVEMENT_RESULT_SUCCESS) {
+                    vehicle->blocked_patience = 0;
+                    vehicle_move(vehicle, parking, reverse_move);
+                }
             }
         }
     }
@@ -425,10 +432,16 @@ static void vehicle_exit_pathfinding(Vehicle* vehicle, Parking* parking) {
 
     if (!vehicle_random_move(vehicle, parking, move_results)) {
         if (move_results[STEER_STRAIGHT].result.kind == VEHICLE_MOVEMENT_RESULT_BLOCKED) {
-            Move reverse_move = (Move){ .drive_dir = DRIVE_REVERSE, .steer_dir = STEER_STRAIGHT };
-            if (vehicle_check_move(vehicle, parking->map, reverse_move).kind ==
-                VEHICLE_MOVEMENT_RESULT_SUCCESS) {
-                vehicle_move(vehicle, parking, reverse_move);
+            if (vehicle->blocked_patience < VEHICLE_BLOCKED_BY_PATIENCE_MAX) {
+                vehicle->blocked_patience++;
+            } else {
+                Move reverse_move =
+                  (Move){ .drive_dir = DRIVE_REVERSE, .steer_dir = STEER_STRAIGHT };
+                if (vehicle_check_move(vehicle, parking->map, reverse_move).kind ==
+                    VEHICLE_MOVEMENT_RESULT_SUCCESS) {
+                    vehicle->blocked_patience = 0;
+                    vehicle_move(vehicle, parking, reverse_move);
+                }
             }
         }
     }
