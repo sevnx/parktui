@@ -68,7 +68,6 @@ void session_view_init_data(SessionView* view,
     view->hud_data = hud_data;
     view->map = parking->map;
     view->parking = parking;
-    view->mode = SESSION_VIEW_MODE_VEHICLES;
 }
 
 void session_view_init_windows(void* view_ptr, Arena* arena, Size size) {
@@ -126,7 +125,7 @@ void session_view_draw(void* view_ptr, Arena* frame) {
     SessionView* view = (SessionView*)view_ptr;
 
     game_view_draw_hud_windows(view);
-    game_view_draw_map(view); // Draw full map on initial draw
+    game_view_draw_map(view);
     game_view_draw_status_bar(frame, view);
 }
 
@@ -162,33 +161,14 @@ void session_view_refresh(void* view_ptr, Arena* frame) {
     UNWRAP_RESULT(wnoutrefresh(view->middle.content_win.win));
     dirty_tracker_clear(tracker);
     game_view_refresh_status_bar(frame, view);
-    switch (view->mode) {
-#ifdef DEBUG
-        case SESSION_VIEW_MODE_OCCUPANCY:
-            game_view_refresh_occupancy(view);
-            break;
-#endif
-        case SESSION_VIEW_MODE_VEHICLES:
-            game_view_refresh_vehicles(view);
-            break;
-    }
+    game_view_refresh_vehicles(view);
 }
 
 void session_view_handle_input(void* view_ptr, Action* action, bool* needs_redraw, int ch) {
-    SessionView* view = (SessionView*)view_ptr;
+    (void)view_ptr;
     (void)action;
-
-    switch (ch) {
-#ifdef DEBUG
-        case 'v':
-        case 'V':
-            view->mode = NEXT_VIEW_MODE(view->mode);
-            *needs_redraw = true;
-            break;
-#endif
-        default:
-            break;
-    }
+    (void)needs_redraw;
+    (void)ch;
 }
 
 void game_view_draw_hud_windows(const SessionView* view) {
@@ -216,16 +196,7 @@ static void draw_cell_at_position(const SessionView* view, Position pos) {
         case WALL:
             ch = L'█';
             break;
-
         case ROAD:
-#ifdef DEBUG
-            if (view->mode == SESSION_VIEW_MODE_OCCUPANCY &&
-                cell->data.road.occupied_by != SLOT_UNOCCUPIED) {
-                ch = L'█';
-                color = TERM_COLOR_RED;
-                break;
-            }
-#endif
             switch (cell->data.road.direction) {
                 case NORTH:
                     ch = L'⇧';
@@ -250,28 +221,9 @@ static void draw_cell_at_position(const SessionView* view, Position pos) {
                     break;
             }
             break;
-
         case PARKING_SLOT:
-            switch (view->mode) {
-                case SESSION_VIEW_MODE_VEHICLES:
-                    ch = L'⁞';
-                    break;
-#ifdef DEBUG
-                case SESSION_VIEW_MODE_OCCUPANCY:
-                    color = TERM_COLOR_RED;
-                    if (cell->data.parking_slot.parking_slot->slot.occupied_by != SLOT_UNOCCUPIED) {
-                        ch = L'█';
-                    } else {
-                        ch = L' ';
-                    }
-                    break;
-#endif
-                default:
-                    assert(false);
-                    break;
-            }
+            ch = L'⁞';
             break;
-
         case PARKING_SLOT_INDICATOR:
             ch = L'░';
             if (cell->data.indicator.indicator->slot.occupied_by != SLOT_UNOCCUPIED) {
@@ -280,41 +232,11 @@ static void draw_cell_at_position(const SessionView* view, Position pos) {
                 color = TERM_COLOR_GREEN;
             }
             break;
-
         case ENTRY:
             ch = L'⁙';
-            switch (view->mode) {
-#ifdef DEBUG
-                case SESSION_VIEW_MODE_OCCUPANCY:
-                    if (cell->data.entry.entry->slot.occupied_by != SLOT_UNOCCUPIED) {
-                        ch = L'█';
-                        color = TERM_COLOR_RED;
-                    }
-                    break;
-#endif
-                case SESSION_VIEW_MODE_VEHICLES:
-                    break;
-                default:
-                    assert(false);
-            }
             break;
         case EXIT:
             ch = L'⁙';
-            switch (view->mode) {
-#ifdef DEBUG
-                case SESSION_VIEW_MODE_OCCUPANCY:
-                    if (cell->data.exit.exit->slot.occupied_by != SLOT_UNOCCUPIED) {
-                        ch = L'█';
-                        color = TERM_COLOR_RED;
-                    }
-                    break;
-#endif
-                case SESSION_VIEW_MODE_VEHICLES:
-                    break;
-                default:
-                    assert(false);
-                    break;
-            }
             break;
         case BARRIER:
             wchar_t barrier_ch;
@@ -374,23 +296,14 @@ void game_view_refresh_status_bar(Arena* frame, const SessionView* view) {
     TextConfig text_config = (TextConfig){ .vertical_alignment = TEXT_VERTICAL_CENTER,
                                            .horizontal_alignment = TEXT_HORIZONTAL_CENTER,
                                            .absolute = { .x = 0, .y = 0 } };
-#ifdef DEBUG
-    if (view->vehicle_manager->manual_vehicle_control) {
+    if (view->vehicle_manager->is_manual_mode) {
         text_draw(frame,
                   &view->status_bar,
                   &text_config,
-                  L"'s' - TOGGLE MANUAL (OFF) | 'e' - UPGRADES | 'r' TOGGLE REVERSE | 'n' - NEXT | "
-                  L"'c' - SPAWN "
-                  L"| '↑ / ← / →' - MOVE");
+                  L"ESC - PAUSE | 'e' - UPGRADES | 'n' - NEXT CAR | 'r' - REVERSE | ↑/←/→ - MOVE");
     } else {
-        text_draw(frame,
-                  &view->status_bar,
-                  &text_config,
-                  L"'s' - TOGGLE MANUAL (ON) | 'e' - UPGRADES | 'c' - SPAWN VEHICLE");
+        text_draw(frame, &view->status_bar, &text_config, L"ESC - PAUSE | 'e' - UPGRADES");
     }
-#else
-    text_draw(frame, &view->status_bar, &text_config, L"ESC - PAUSE | 'e' - UPGRADES");
-#endif
 }
 
 void game_view_update_hud_content(Arena* frame, const SessionView* view) {
@@ -482,14 +395,12 @@ void game_view_refresh_vehicles(SessionView* view) {
         vehicle = next;
     }
 
-#ifdef DEBUG
-    if (view->vehicle_manager->manual_vehicle_control) {
+    if (view->vehicle_manager->is_manual_mode) {
         Vehicle* manual_vehicle = view->vehicle_manager->manual_vehicle;
         if (manual_vehicle != NULL) {
             game_view_draw_vehicle(&view->middle.content_win, manual_vehicle, TERM_COLOR_BLACK);
         }
     }
-#endif
 
     UNWRAP_RESULT(wnoutrefresh(view->middle.content_win.win));
 }

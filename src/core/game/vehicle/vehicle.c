@@ -310,10 +310,10 @@ static VehicleMovementResult check_move_internal(int16_t vehicle_id,
     for (size_t i = 0; i < DYNAMIC_ARRAY_COUNT(cells); i++) {
         Cell* cell = DYNAMIC_ARRAY_GET(cells, i);
         if (!cell_can_move_into(cell, vehicle_id)) {
-            return (VehicleMovementResult){
-                .kind = VEHICLE_MOVEMENT_RESULT_BLOCKED,
-                .data = { .blocked = { .blocked_by = cell->data.road.occupied_by } }
-            };
+            return (VehicleMovementResult){ .kind = VEHICLE_MOVEMENT_RESULT_BLOCKED,
+                                            .data = { .blocked = {
+                                                        .blocked_by = cell->data.road.occupied_by,
+                                                        .blocked_cell_type = cell->type } } };
         }
     }
 

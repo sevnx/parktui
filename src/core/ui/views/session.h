@@ -8,19 +8,6 @@
 #include "lib/ncurses/ncurses_portable.h"
 #include "lib/ui/window.h"
 
-typedef enum {
-    SESSION_VIEW_MODE_VEHICLES = 0,
-#ifdef DEBUG
-    SESSION_VIEW_MODE_OCCUPANCY = 1
-#endif
-} SessionViewMode;
-
-#ifdef DEBUG
-#define NEXT_VIEW_MODE(mode)                                                                       \
-    ((mode == SESSION_VIEW_MODE_OCCUPANCY) ? SESSION_VIEW_MODE_VEHICLES                            \
-                                           : SESSION_VIEW_MODE_OCCUPANCY)
-#endif
-
 /** Data displayed in the HUD. */
 typedef struct {
     uint8_t* occupied_places;
@@ -41,7 +28,6 @@ typedef struct {
     VehicleManager* vehicle_manager;
     Map* map;
     Parking* parking;
-    SessionViewMode mode;
 } SessionView;
 
 void session_view_init_data(SessionView* view,

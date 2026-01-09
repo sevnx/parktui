@@ -39,12 +39,25 @@ const SessionModifiers SESSION_MODIFIERS_BY_LEVEL[LEVEL_COUNT] = {
         .daily_expenses = 2500.0,
         .random_event_occurrence_probability = 0.002,
     },
+    [LEVEL_MANUAL] = {
+        .base_spawn_rate = 0.005,
+        .frames_to_open_barrier = 35,
+        .hourly_rate = 5.0,
+        .prestige = 0.5,
+        .attractiveness = 0.2,
+        .satisfaction = 0.6,
+        .satisfaction_daily_change = 0.00,
+        .balance = 6000.0,
+        .daily_expenses = 500.0,
+        .random_event_occurrence_probability = 0.0,
+    },
 };
 
 void session_config_init(SessionConfig* session_config, Level level, Map* selected_map) {
     assert(session_config != NULL);
-    assert(level >= LEVEL_NORMAL && level <= LEVEL_DIFFICULT);
+    assert(level >= LEVEL_NORMAL && level <= LEVEL_MANUAL);
 
     session_config->base_modifiers = SESSION_MODIFIERS_BY_LEVEL[level];
     session_config->selected_map = selected_map;
+    session_config->is_manual_mode = (level == LEVEL_MANUAL);
 }
