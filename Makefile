@@ -110,7 +110,7 @@ compile: ${OBJECTS}
 # https://www.gnu.org/software/make/manual/html_node/Prerequisite-Types.html
 ${BUILD_DIR}/${OBJDIR}/%.o: ${SRC_DIR}/%.c | ${BUILD_DIR}
 	mkdir -p $(dir $@)
-	${CC} ${CFLAGS} --embed-dir=${RESOURCES_DIR} -c -o $@ $<
+	${CC} ${CFLAGS} -c -o $@ $<
 
 ${OBJDIR}: | ${BUILD_DIR}
 	mkdir -p ${OBJDIR}
@@ -120,16 +120,17 @@ ${BUILD_DIR}:
 
 PHONY += clean
 clean:
-	rm -dr ${BUILD_DIR}
+	rm -dr ${BUILD_DIR} 2> /dev/null || true
+
+PHONY += run
+run: clean release
+	./${BUILD_DIR}/${TARGET}
 
 # ---
 #  Dev utils
 # ---
-PHONY += rebuild
-rebuild: clean compile
-
 PHONY += reload
-reload: rebuild
+reload: clean compile
 	./${BUILD_DIR}/${TARGET}
 
 PHONY += bear
@@ -140,8 +141,8 @@ PHONY += format
 format:
 	find src/ -iname '*.c' -o -iname '*.h' | xargs clang-format -i --style=file
 
-PHONY += debug
-debug: clean compile
+PHONY += gdb
+gdb: clean compile
 	gdb ./${BUILD_DIR}/${TARGET}
 
 PHONY += release
