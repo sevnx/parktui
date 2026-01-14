@@ -1,22 +1,24 @@
 #include "game_config.h"
 #include "lib/error/exit.h"
 #include <dirent.h>
+#include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <stdbool.h>
 
 typedef enum {
     CONFIG_FRAMES_PER_SECOND,
     CONFIG_MAP_DIRECTORY,
+    CONFIG_VEHICLE_MODEL_DIRECTORY,
 } ConfigKey;
 
-#define CONFIG_KEY_COUNT 2
+#define CONFIG_KEY_COUNT 3
 
 static const char* CONFIG_KEY_NAMES[CONFIG_KEY_COUNT] = {
     [CONFIG_FRAMES_PER_SECOND] = "frames_per_second",
     [CONFIG_MAP_DIRECTORY] = "map_directory",
+    [CONFIG_VEHICLE_MODEL_DIRECTORY] = "vehicle_model_directory",
 };
 
 static const char COMMENT_PREFIX = '#';
@@ -42,6 +44,7 @@ GameConfig game_config_load() {
     bool parsed_keys[CONFIG_KEY_COUNT] = {
         [CONFIG_FRAMES_PER_SECOND] = false,
         [CONFIG_MAP_DIRECTORY] = false,
+        [CONFIG_VEHICLE_MODEL_DIRECTORY] = false,
     };
 
     char line[512];
@@ -97,6 +100,34 @@ GameConfig game_config_load() {
             } else {
                 fclose(file);
                 EXIT_WITH_MESSAGE("Failed to parse default map path");
+            }
+        } else if (strncmp(line,
+                           CONFIG_KEY_NAMES[CONFIG_VEHICLE_MODEL_DIRECTORY],
+                           strlen(CONFIG_KEY_NAMES[CONFIG_VEHICLE_MODEL_DIRECTORY])) == 0) {
+            const char* vehicle_key = CONFIG_KEY_NAMES[CONFIG_VEHICLE_MODEL_DIRECTORY];
+
+            char* path = line + strlen(vehicle_key) + 1;
+            size_t path_len = strlen(path);
+            if (line[strlen(vehicle_key)] == '=' && path_len > 0 && path_len < PATH_MAX) {
+                int32_t whitespace_index = find_first_whitespace(path, path_len);
+                if (whitespace_index == -1) {
+                    whitespace_index = (int32_t)path_len;
+                }
+                strncpy(config.vehicle_model_directory, path, (size_t)(whitespace_index));
+                config.vehicle_model_directory[whitespace_index] = '\0';
+
+                DIR* dir = opendir(config.vehicle_model_directory);
+                if (dir == NULL) {
+                    fclose(file);
+                    EXIT_WITH_MESSAGE(
+                      "Vehicle model directory does not exist or is not accessible: %s", path);
+                }
+                closedir(dir);
+
+                parsed_keys[CONFIG_VEHICLE_MODEL_DIRECTORY] = true;
+            } else {
+                fclose(file);
+                EXIT_WITH_MESSAGE("Failed to parse vehicle model directory path");
             }
         }
     }

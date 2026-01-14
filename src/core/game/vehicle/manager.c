@@ -26,8 +26,6 @@ typedef struct {
     VehicleMovementResult result;
 } MoveWithResult;
 
-static const char* VEHICLE_MODEL_DIRECTORY = "resources/vehicles/cars";
-
 static bool is_position_line_equal(PositionLine line1, PositionLine line2);
 
 static bool is_position_line_on_same_axis(PositionLine line1,
@@ -173,8 +171,8 @@ bool vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking) {
     return true;
 }
 
-void vehicle_manager_load_models(VehicleManager* manager) {
-    vehicle_model_list_load(&manager->models, manager->arena, VEHICLE_MODEL_DIRECTORY);
+void vehicle_manager_load_models(VehicleManager* manager, const char* directory) {
+    vehicle_model_list_load(&manager->models, manager->arena, directory);
 }
 
 void vehicle_manager_iterator_init(VehicleManagerIterator* iterator, VehicleManager* manager) {

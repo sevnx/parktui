@@ -49,7 +49,7 @@ void vehicle_manager_init(VehicleManager* manager,
                           SessionState* state,
                           bool is_manual_mode);
 
-void vehicle_manager_load_models(VehicleManager* manager);
+void vehicle_manager_load_models(VehicleManager* manager, const char* directory);
 
 bool vehicle_manager_spawn_vehicle(VehicleManager* manager, Parking* parking);
 

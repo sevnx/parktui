@@ -53,11 +53,15 @@ const SessionModifiers SESSION_MODIFIERS_BY_LEVEL[LEVEL_COUNT] = {
     },
 };
 
-void session_config_init(SessionConfig* session_config, Level level, Map* selected_map) {
+void session_config_init(SessionConfig* session_config,
+                         Level level,
+                         Map* selected_map,
+                         const char* vehicle_model_directory) {
     assert(session_config != NULL);
     assert(level >= LEVEL_NORMAL && level <= LEVEL_MANUAL);
 
     session_config->base_modifiers = SESSION_MODIFIERS_BY_LEVEL[level];
     session_config->selected_map = selected_map;
     session_config->is_manual_mode = (level == LEVEL_MANUAL);
+    session_config->vehicle_model_directory = vehicle_model_directory;
 }

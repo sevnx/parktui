@@ -22,7 +22,7 @@ void session_init(Session* session, Arena* arena, SessionConfig session_config) 
                        CONDITIONAL_EVENT_COUNT);
     vehicle_manager_init(
       &session->vehicle_manager, arena, &session->session_state, session_config.is_manual_mode);
-    vehicle_manager_load_models(&session->vehicle_manager);
+    vehicle_manager_load_models(&session->vehicle_manager, session_config.vehicle_model_directory);
     upgrade_manager_init(&session->upgrade_manager, arena, UPGRADES, UPGRADE_COUNT);
     session->arena = arena;
 }
