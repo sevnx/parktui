@@ -16,7 +16,6 @@ CFLAGS ?= -Wall \
 		 -Wshadow \
 		 -Wpointer-arith \
 		 -Wcast-align \
-		 -Wstrict-prototypes \
 		 -Wstrict-overflow=5 \
 		 -Wwrite-strings \
 		 -Wcast-qual \
@@ -26,7 +25,7 @@ CFLAGS ?= -Wall \
 		 -I${SRC_DIR} \
 		 -D_XOPEN_SOURCE_EXTENDED \
 		 -D_XOPEN_SOURCE=700 \
-		 -std=c23
+		 -std=c11
 LDFLAGS ?=
 LDLIBS ?= -lncursesw
 
