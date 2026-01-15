@@ -2,7 +2,7 @@
 #include <assert.h>
 #include <wchar.h>
 
-#define UPGRADE_PRICE_MULTIPLIER_PERCENT 125
+#define UPGRADE_PRICE_MULTIPLIER_PERCENT 110
 
 void upgrade_init(Upgrade* upgrade, UpgradeDescription* description) {
     assert(upgrade != NULL);
