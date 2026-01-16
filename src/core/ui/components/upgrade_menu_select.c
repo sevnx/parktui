@@ -252,9 +252,9 @@ void upgrade_draw_card_content(ParkTuiWindow* win, Arena* frame, Upgrade* upgrad
         UNWRAP_RESULT(wattroff(win->content_win.win, COLOR_PAIR(TERM_COLOR_RED)));
     } else if (balance < upgrade->current_price) {
         UNWRAP_RESULT(wattron(win->content_win.win, COLOR_PAIR(TERM_COLOR_RED)));
-        text_draw(frame, win, &price_config, L"%2$.2f$", upgrade->current_price);
+        text_draw(frame, win, &price_config, L"%.2f$", upgrade->current_price);
         UNWRAP_RESULT(wattroff(win->content_win.win, COLOR_PAIR(TERM_COLOR_RED)));
     } else {
-        text_draw(frame, win, &price_config, L"%2$.2f$", upgrade->current_price);
+        text_draw(frame, win, &price_config, L"%.2f$", upgrade->current_price);
     }
 }
