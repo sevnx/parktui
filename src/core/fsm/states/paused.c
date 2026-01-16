@@ -4,6 +4,7 @@
 #include "core/ui/ui_handler.h"
 #include "core/ui/views/dialog.h"
 #include "core/ui/views/pause.h"
+#include "core/ui/views/stats.h"
 #include "core/ui/views/upgrade.h"
 #include "lib/error/exit.h"
 #include <stdlib.h>
@@ -45,6 +46,15 @@ void fsm_state_paused_on_enter(FSM* fsm, StateEnterPayload* payload) {
             dialog_view_init_data(
               dialog_view, fsm, &fsm->current_session->session_state, dialog_context);
             ui_push_overlay(fsm->ui, dialog_view, SCREEN_DIALOG, fsm->ui->term_size);
+            break;
+        }
+        case OVERLAY_STATS: {
+            StatsView* stats_view = arena_alloc(fsm->arenas->ui, sizeof(StatsView));
+            if (stats_view == NULL) {
+                EXIT_WITH_MESSAGE("Failed to allocate stats view");
+            }
+            stats_view_init_data(stats_view, &fsm->current_session->session_state.modifiers);
+            ui_push_overlay(fsm->ui, stats_view, SCREEN_STATS, fsm->ui->term_size);
             break;
         }
     }

@@ -81,9 +81,11 @@ SOURCES := \
 	core/ui/views/map_select.c \
 	core/ui/views/game_over.c \
 	core/ui/views/upgrade.c \
+	core/ui/views/stats.c \
 	core/ui/components/menu_select.c \
 	core/ui/components/stat_card.c \
 	core/ui/components/upgrade_menu_select.c \
+	core/ui/components/progress_bar.c \
 	core/map/map.c \
 	core/map/list.c \
 	core/map/cell.c \

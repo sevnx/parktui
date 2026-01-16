@@ -126,6 +126,11 @@ void fsm_state_playing_on_input(FSM* fsm, Action* action, int ch) {
             action->data.transition_to.state = STATE_PAUSE;
             action->data.transition_to.payload.paused.pause.kind = OVERLAY_UPGRADE;
             break;
+        case 'i':
+            action->tag = ACTION_TRANSITION_TO;
+            action->data.transition_to.state = STATE_PAUSE;
+            action->data.transition_to.payload.paused.pause.kind = OVERLAY_STATS;
+            break;
         case 'n':
             if (manager->is_manual_mode) {
                 vehicle_manager_manual_next(manager);

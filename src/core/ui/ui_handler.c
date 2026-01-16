@@ -6,6 +6,7 @@
 #include "core/ui/views/map_select.h"
 #include "core/ui/views/pause.h"
 #include "core/ui/views/session.h"
+#include "core/ui/views/stats.h"
 #include "core/ui/views/upgrade.h"
 #include "core/ui/views/welcome.h"
 #include "lib/alloc/arena.h"
@@ -86,6 +87,13 @@ static const ViewCallbacks view_callbacks[] = {
         .view_draw = upgrade_view_draw,
         .view_refresh = upgrade_view_refresh,
         .view_handle_input = upgrade_view_handle_input,
+    },
+    [SCREEN_STATS] = {
+        .view_cleanup_windows = stats_view_cleanup_windows,
+        .view_init_windows = stats_view_init_windows,
+        .view_draw = stats_view_draw,
+        .view_refresh = stats_view_refresh,
+        .view_handle_input = stats_view_handle_input,
     },
 };
 

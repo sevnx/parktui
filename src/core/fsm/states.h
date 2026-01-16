@@ -7,6 +7,7 @@ typedef enum {
     OVERLAY_PAUSE,
     OVERLAY_UPGRADE,
     OVERLAY_DIALOG,
+    OVERLAY_STATS,
 } OverlayKind;
 
 typedef union {

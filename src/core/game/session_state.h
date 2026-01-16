@@ -2,6 +2,24 @@
 
 #include "core/game/session_time.h"
 
+#define SATISFACTION_DAILY_CHANGE_MIN -0.2
+#define SATISFACTION_DAILY_CHANGE_MAX 0.2
+
+#define SATISFACTION_MIN 0.0
+#define SATISFACTION_MAX 1.0
+
+#define PRESTIGE_MIN 0.0
+#define PRESTIGE_MAX 1.0
+
+#define ATTRACTIVENESS_MIN 0.0
+#define ATTRACTIVENESS_MAX 2.0
+
+#define FRAMES_TO_OPEN_BARRIER_MIN 0
+#define FRAMES_TO_OPEN_BARRIER_MAX INT8_MAX
+
+#define DAILY_EXPENSES_MIN 0
+#define DAILY_EXPENSES_MAX 10000
+
 typedef struct {
     uint32_t total_cars_entered;
     double total_money_earned;

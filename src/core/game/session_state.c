@@ -44,30 +44,36 @@ void session_state_apply_modifiers(SessionState* session_state, const SessionMod
     session_state->modifiers.status = modifiers->status;
 
     session_state->modifiers.prestige = double_apply_or_wrap_at_bounds(
-      session_state->modifiers.prestige + modifiers->prestige, 0.0, 1.0);
+      session_state->modifiers.prestige + modifiers->prestige, PRESTIGE_MIN, PRESTIGE_MAX);
 
     session_state->modifiers.hourly_rate += modifiers->hourly_rate;
 
     session_state->modifiers.satisfaction = double_apply_or_wrap_at_bounds(
-      session_state->modifiers.satisfaction + modifiers->satisfaction, 0.0, 1.0);
+      session_state->modifiers.satisfaction + modifiers->satisfaction,
+      SATISFACTION_MIN,
+      SATISFACTION_MAX);
 
     session_state->modifiers.attractiveness = double_apply_or_wrap_at_bounds(
-      session_state->modifiers.attractiveness + modifiers->attractiveness, 0.0, 2.0);
+      session_state->modifiers.attractiveness + modifiers->attractiveness,
+      ATTRACTIVENESS_MIN,
+      ATTRACTIVENESS_MAX);
 
     session_state->modifiers.satisfaction_daily_change = double_apply_or_wrap_at_bounds(
       session_state->modifiers.satisfaction_daily_change + modifiers->satisfaction_daily_change,
-      -1.0,
-      1.0);
+      SATISFACTION_DAILY_CHANGE_MIN,
+      SATISFACTION_DAILY_CHANGE_MAX);
 
     session_state->modifiers.balance = session_state->modifiers.balance + modifiers->balance;
 
     session_state->modifiers.daily_expenses =
-      session_state->modifiers.daily_expenses + modifiers->daily_expenses;
+      double_apply_or_wrap_at_bounds(session_state->modifiers.daily_expenses + modifiers->daily_expenses,
+                                     DAILY_EXPENSES_MIN,
+                                     DAILY_EXPENSES_MAX);
 
     session_state->modifiers.frames_to_open_barrier = int8_apply_or_wrap_at_bounds(
       session_state->modifiers.frames_to_open_barrier + modifiers->frames_to_open_barrier,
-      0,
-      INT8_MAX);
+      FRAMES_TO_OPEN_BARRIER_MIN,
+      FRAMES_TO_OPEN_BARRIER_MAX);
 
     session_state->modifiers.waiting_to_spawn_count =
       uint8_apply_or_wrap_at_bounds((uint8_t)(session_state->modifiers.waiting_to_spawn_count +
